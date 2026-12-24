@@ -91,6 +91,9 @@ oneultop/
    ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (sample: true 로만 사용)
    ├─ run_collect.bat   14곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
    ├─ run_domestic.bat  국내 4곳(에펨·루리웹·뽐뿌·웃긴대학)만 수집 + git pull/commit/push 까지 한 번에 (갤럭시북용)
+   ├─ crosshot.mjs      「N곳 동시 HOT」 교차 급상승 키워드 클러스터러 (feed.json 의 crossHot·지금 화제 계산)
+   ├─ threads_draft.mjs Threads(@oneultop.kr) 글 초안 생성기 — feed.json 만 읽는 로컬 로직, 기본 드라이런
+   ├─ threads_draft.test.mjs  위 생성기 단위 테스트 (node --test collector/threads_draft.test.mjs)
    └─ README.md         이 문서
 ```
 
@@ -216,3 +219,35 @@ npx cap open ios         # Xcode → Signing & Capabilities → Product > Archiv
 - [ ] 갤럭시북(국내 IP)에서 `run_collect.bat` 1회 실행 → **에펨·루리웹·뽐뿌**가 성공하는지, 건수가 몇 건인지 확인.
 - [ ] 실패하는 사이트가 있으면 `meta.status`의 `error`를 그대로 전달 → 파서/URL 조정.
 - [ ] 성공 3곳(개드립·더쿠·네이트판)은 해외 IP에서도 매 실행마다 새 글이 들어오는지 확인.
+
+---
+
+## 7. Threads(@oneultop.kr) 글 초안 생성기 — `threads_draft.mjs`
+
+`app/data/feed.json` 만 읽어 **500자 이내의 Threads 글 한 편**을 만듭니다(외부 유료 API 0원 · 순수 로컬 로직).
+「지금 화제」 동시 이슈 최대 2개 + 전체 인기 TOP 5(정치·민감·욕설·성인·핫딜·중복 제외, 커뮤니티명·제목·댓글/조회수 포함), 맨 끝에 `더 보기는 프로필 링크 (oneultop.vercel.app)`.
+
+```bash
+# 기본: 지금 시각(KST 정오 전 morning / 이후 evening) 기준 + 드라이런
+node collector/threads_draft.mjs          # 콘솔 출력 + downloads/oneultop_threads_sample.txt 저장
+node collector/threads_draft.mjs --slot morning
+node collector/threads_draft.mjs --slot=evening --out=downloads/custom.txt
+node --test collector/threads_draft.test.mjs
+```
+
+### 실제 발행 (스위치 3개가 "모두" 있을 때만)
+스토어 출시 전까지는 아래를 켜지 않습니다. 하나라도 없으면 `--dry-run=false` 로 불러도 **드라이런으로 조용히 끝납니다(종료코드 0)**.
+
+| 환경변수 | 값 |
+|---|---|
+| `ENABLE_THREADS_PUBLISH` | `true` (기본·워크플로 템플릿은 `false`) |
+| `THREADS_USER_ID` | `@oneultop.kr` Threads user id |
+| `THREADS_ACCESS_TOKEN` | Threads Graph API 장기 토큰 |
+
+```bash
+ENABLE_THREADS_PUBLISH=true THREADS_USER_ID=... THREADS_ACCESS_TOKEN=... \
+  node collector/threads_draft.mjs --slot evening --dry-run=false
+```
+- 공식 Threads Graph API 2단계: `POST /v1.0/{user-id}/threads`(media_type=TEXT, text) → `POST /v1.0/{user-id}/threads_publish`(creation_id).
+- 워크플로 템플릿: `downloads/threads-post.yml` → 저장소 `.github/workflows/threads-post.yml` 에 올리면 매일 KST **08:15 · 18:15**(UTC `15 23 * * *` · `15 9 * * *`)에 돌고, 기본 `ENABLE_THREADS_PUBLISH: "false"` 라 초안만 Actions 요약에 남깁니다. 토큰 2개를 Secrets에 꽂고 이 한 줄을 `"true"`로 바꾸는 날부터 자동 발행.
+- 필터: 앱의 정치·민감·욕설 숨기기 기준(`app/js/app.js SENSITIVE_RE`) + Threads용 보강(시국·성인 표현, 에펨 `유머 - 이슈` 게시판, 핫딜) → 후보에서 제외.

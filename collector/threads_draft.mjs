@@ -1,0 +1,529 @@
+#!/usr/bin/env node
+/**
+ * 오늘의탑 — Threads(@oneultop.kr) 자동 글 초안 생성기 (외부 유료 API 0원 · 순수 로컬 로직)
+ * ---------------------------------------------------------------------------------------
+ * app/data/feed.json 만 읽어서
+ *   ① 「지금 화제」 동시 이슈(최대 2개)  ② 전체 인기 TOP 5
+ * 를 담은 500자 이내의 Threads 글 한 편을 만든다.
+ *
+ * - 기본 동작은 항상 드라이런(dry-run): 콘솔 출력 + downloads/oneultop_threads_sample.txt 저장.
+ * - 실제 발행은 아래 3개가 "모두" 준비되고 --dry-run=false(--publish) 로 실행했을 때만
+ *   공식 Threads Graph API(v1.0)를 호출한다. 하나라도 없으면 조용히 드라이런으로 끝난다(종료코드 0).
+ *       ENABLE_THREADS_PUBLISH=true   THREADS_USER_ID=...   THREADS_ACCESS_TOKEN=...
+ *
+ * 사용법:
+ *   node collector/threads_draft.mjs                         # 지금 시각 기준 아침/저녁 자동 + 드라이런
+ *   node collector/threads_draft.mjs --slot morning          # slot 강제
+ *   node collector/threads_draft.mjs --slot=evening --dry-run=false   # (환경변수 3개 있을 때만 실제 발행)
+ *   node collector/threads_draft.mjs --out=downloads/custom.txt
+ */
+
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url));
+export const REPO_ROOT = path.resolve(HERE, '..');
+export const DEFAULT_FEED_PATH = path.resolve(REPO_ROOT, 'app', 'data', 'feed.json');
+export const DEFAULT_OUT_NAME = 'oneultop_threads_sample.txt';
+export const MAX_CHARS = 500;
+export const PROFILE_LINE = '더 보기는 프로필 링크 (oneultop.vercel.app)';
+export const DEFAULT_SITE_COUNT = 14;
+export const TOP_N = 5;
+export const MAX_TOPICS = 2;
+export const GRAPH_BASE = 'https://graph.threads.net/v1.0';
+export const SLOTS = ['morning', 'evening'];
+
+/* 앱(app/js/app.js SENSITIVE_RE)과 같은 기준 + Threads 브랜드 계정에 올리지 않을
+   정치·시국·성인 표현 보강. 제목 / crossHot 키워드에 하나라도 걸리면 후보에서 뺀다. */
+export const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|자살|사망|성폭행|성폭력|마약|음주운전|학폭|학교폭력|살인|피해자|尹|존나|ㅈㄴ|시발|ㅅㅂ|씨발|씨팔|애새끼|새끼|병신|ㅂㅅ|미친년|미친놈|야동|섹스|성교|자위|음란|야짤|야겜|후방|ㅇㅎ|19금|좆|엠창|걸레|창녀|음몽|음담|김어준|유시민|전한길|이언주|곽상언|조희대|김명수|김건희|시국선언|시위|집회|지지율|여론조사|정당|대선|총선|국힘|내란|재판|판사|고소|고발|한녀|한남|총학생회장|학생총회|그들|섹시|요염|비키니|노출|ㅆㄷ|🍆|대진연|에타|시국|소신발언|이지영|운동권|학생운동|시위대)/i;
+
+/* 에펨코리아 '유머 - 이슈' 게시판은 시국·정치 글이 몰리는 곳이라 통째로 뺀다 */
+const ISSUE_BOARD_RE = /(유머\s*-\s*이슈)/;
+
+/* 핫딜(뽐뿌 등) 글은 "같이 터진 글"로 보지 않는다 */
+const HOTDEAL_SITE_IDS = new Set(['ppomppu']);
+const HOTDEAL_CAT_RE = /(핫딜|지름|할인\s*정보|쇼핑)/;
+
+/* 중복 판정에서 빼는 흔한 말 */
+const DEDUPE_STOP = new Set([
+  '오늘', '어제', '내일', '오늘자', '진짜', '정말', '완전', '너무', '요즘', '근황',
+  '이슈', '사진', '영상', '단독', '속보', '공식', '논란', '반응', '모음', '정리',
+  '모든', '내년', '올해', '이번', '지금', '다시', '그리고', '하지만', '그런데',
+]);
+
+const EXT_PIC_RE = /\p{Extended_Pictographic}/gu;
+
+/** 사람이 읽는 글자 수(=코드포인트 수). Threads 500자 제한과 같은 셈법 */
+export function charLen(s) {
+  return [...String(s ?? '')].length;
+}
+
+/* ────────────────────────── 슬롯(아침/저녁) ────────────────────────── */
+
+/** KST 시각 기준 자동 슬롯: 정오 전이면 morning, 아니면 evening */
+export function autoSlot(now = new Date()) {
+  const t = now instanceof Date ? now.getTime() : Date.parse(now);
+  const ms = Number.isFinite(t) ? t : Date.now();
+  const kstHour = new Date(ms + 9 * 3600 * 1000).getUTCHours();
+  return kstHour < 12 ? 'morning' : 'evening';
+}
+
+export function normalizeSlot(slot) {
+  const s = String(slot ?? '').trim().toLowerCase();
+  return SLOTS.includes(s) ? s : null;
+}
+
+/* ────────────────────────── 정제·필터 ────────────────────────── */
+
+export function isHotdeal(it) {
+  if (!it) return false;
+  if (it.hotdeal === true || HOTDEAL_SITE_IDS.has(it.site)) return true;
+  return HOTDEAL_CAT_RE.test(String(it.category || ''));
+}
+
+/** 정치·민감·욕설·성인·핫딜·예시·제목 없음 → 후보에서 제외 */
+export function isExcludedItem(it) {
+  if (!it || !it.id) return true;
+  if (it.sample === true) return true;
+  const title = String(it.title ?? '').trim();
+  if (!title) return true;
+  if (it.sensitive === true) return true;
+  const category = String(it.category ?? '');
+  if (category.includes('정치')) return true;
+  if (ISSUE_BOARD_RE.test(category)) return true;
+  if (isHotdeal(it)) return true;
+  if (SENSITIVE_RE.test(title)) return true;
+  const kw = it.crossHot?.keyword;
+  if (kw && SENSITIVE_RE.test(String(kw))) return true;
+  return false;
+}
+
+/** 제목에서 광고성 머리표·확장자·초성 웃음·이모지를 걷어낸다 */
+export function cleanTitle(raw) {
+  return String(raw ?? '')
+    .replace(/^\s*(?:\[(?:속보|단독|공식|특보|오늘자|영상|사진|종합|인터뷰|자료)\]\s*)+/gi, '')
+    .replace(EXT_PIC_RE, '')
+    .replace(/^\s*(?:ㅇㅎ|ㅇㅎㅂ|ㅆㄷ)\s*[)）]\s*/g, '')
+    .replace(/\.(?:jpg|jpeg|png|gif|webp|mp4|mov|webm|m4v|manhwa)\b/gi, '')
+    .replace(/[ㅋㅎ]{2,}/g, '')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-–—:·.,]+/, '')
+    .replace(/[\s\-–—:·.,]+$/, '')
+    .trim();
+}
+
+export function truncate(s, max) {
+  const arr = [...String(s ?? '')];
+  if (arr.length <= max) return arr.join('');
+  if (max <= 1) return arr.slice(0, Math.max(0, max)).join('');
+  return arr.slice(0, max - 1).join('').trimEnd() + '…';
+}
+
+/** 1234 → 1,234 · 44718 → 4.5만 · 79140 → 7.9만 */
+export function fmtCount(n) {
+  const v = Number(n);
+  if (n == null || !Number.isFinite(v) || v <= 0) return '';
+  if (v >= 10000) {
+    const w = v / 10000;
+    const rounded = w >= 10 ? Math.round(w) : Math.round(w * 10) / 10;
+    return `${rounded}만`;
+  }
+  return v.toLocaleString('ko-KR');
+}
+
+/* ────────────────────────── 인기 점수·중복 ────────────────────────── */
+
+/** 댓글 가중 + 추천 + 조회(100회=1점) + 교차 화제 보너스 */
+export function hotScore(it) {
+  const comments = Number(it?.comments) || 0;
+  const votes = Number(it?.votes) || 0;
+  const views = Number(it?.views) || 0;
+  const cross = it?.crossHot && it.crossHot.count >= 2 ? 1 : 0;
+  return comments * 2 + votes + views / 100 + cross * 150;
+}
+
+function titleKey(title) {
+  return cleanTitle(title).toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+function wordsOf(title) {
+  const out = new Set();
+  for (const w of cleanTitle(title).toLowerCase().split(/[^\p{L}\p{N}]+/u)) {
+    if ([...w].length >= 2 && !DEDUPE_STOP.has(w)) out.add(w);
+  }
+  return out;
+}
+
+function bigramJaccard(a, b) {
+  const grams = (s) => {
+    const arr = [...s];
+    const g = new Set();
+    for (let i = 0; i < arr.length - 1; i++) g.add(arr[i] + arr[i + 1]);
+    return g;
+  };
+  const ga = grams(a);
+  const gb = grams(b);
+  if (!ga.size || !gb.size) return 0;
+  let inter = 0;
+  for (const x of ga) if (gb.has(x)) inter++;
+  return inter / (ga.size + gb.size - inter);
+}
+
+/** 같은 사건·같은 글을 두 번 싣지 않는다 (제목 유사 · 핵심 단어 겹침 · 같은 교차 키워드) */
+export function isDuplicate(a, b) {
+  const ta = typeof a === 'string' ? a : a?.title;
+  const tb = typeof b === 'string' ? b : b?.title;
+  const ka = titleKey(ta);
+  const kb = titleKey(tb);
+  if (!ka || !kb) return false;
+  if (ka === kb) return true;
+  if (Math.min(ka.length, kb.length) >= 8 && (ka.includes(kb) || kb.includes(ka))) return true;
+  if (bigramJaccard(ka, kb) >= 0.55) return true;
+  const wa = wordsOf(ta);
+  const wb = wordsOf(tb);
+  if (wa.size && wb.size) {
+    let shared = 0;
+    for (const w of wa) if (wb.has(w)) shared++;
+    if (shared >= 2 && shared / Math.min(wa.size, wb.size) >= 0.3) return true;
+  }
+  const kwa = a && typeof a === 'object' ? a.crossHot?.keyword : null;
+  const kwb = b && typeof b === 'object' ? b.crossHot?.keyword : null;
+  if (kwa && kwb && kwa === kwb && [...String(kwa)].length >= 2) return true;
+  return false;
+}
+
+/* ────────────────────────── 선정 ────────────────────────── */
+
+/** 후보(이미 정제된 항목)에서 「지금 화제」 동시 이슈를 고른다 — 서로 다른 2곳 이상에서 겹친 키워드 */
+export function pickTopics(eligible, max = MAX_TOPICS) {
+  const groups = new Map();
+  for (const it of eligible) {
+    const c = it?.crossHot;
+    const kw = String(c?.keyword ?? '').trim();
+    if (!kw || !(Number(c?.count) >= 2)) continue;
+    if (SENSITIVE_RE.test(kw)) continue;
+    let g = groups.get(kw);
+    if (!g) {
+      g = { keyword: kw, sites: new Set(), items: [] };
+      groups.set(kw, g);
+    }
+    g.items.push(it);
+    if (it.site) g.sites.add(it.site);
+  }
+  const list = [];
+  for (const g of groups.values()) {
+    // 정제 후 남은 글이 서로 다른 2개 커뮤니티 이상에 있어야 "동시 이슈"로 본다
+    if (g.sites.size < 2) continue;
+    list.push({ keyword: g.keyword, sites: [...g.sites], siteCount: g.sites.size, itemCount: g.items.length });
+  }
+  list.sort((a, b) =>
+    b.siteCount - a.siteCount ||
+    b.itemCount - a.itemCount ||
+    a.keyword.localeCompare(b.keyword, 'ko'));
+  return list.slice(0, Math.max(0, max));
+}
+
+/** 전체 인기 TOP N — 점수 순, 중복 제외 */
+export function pickTopPosts(eligible, n = TOP_N) {
+  const ranked = [...eligible].sort((a, b) =>
+    hotScore(b) - hotScore(a) ||
+    (Number(a.rank) || 999) - (Number(b.rank) || 999) ||
+    String(a.id).localeCompare(String(b.id)));
+  const picked = [];
+  for (const it of ranked) {
+    if (picked.length >= n) break;
+    if (picked.some((p) => p.id === it.id || isDuplicate(p, it))) continue;
+    picked.push(it);
+  }
+  return picked;
+}
+
+/* ────────────────────────── 글쓰기 ────────────────────────── */
+
+/** 항목 메타 한 줄: 커뮤니티명 · 댓글 · 조회(없으면 추천) */
+export function itemMeta(it) {
+  const parts = [];
+  const site = String(it.short || it.siteName || it.site || '').trim();
+  if (site) parts.push(site);
+  const c = fmtCount(it.comments);
+  if (c) parts.push(`댓글 ${c}`);
+  const v = fmtCount(it.views);
+  if (v) parts.push(`조회 ${v}`);
+  else {
+    const vote = fmtCount(it.votes);
+    if (vote) parts.push(`추천 ${vote}`);
+  }
+  return parts.join(' · ');
+}
+
+function composePost({ slot, siteCount, topics, posts, titleMax }) {
+  const when = slot === 'morning' ? '아침' : '저녁';
+  const lines = [`오늘 ${when} ${siteCount}곳에서 같이 터진 글 ${posts.length}개`];
+  if (topics.length) {
+    lines.push('');
+    lines.push(`지금 화제: ${topics.map((t) => `${t.keyword} ${t.siteCount}곳`).join(' · ')}`);
+  }
+  lines.push('');
+  posts.forEach((it, i) => {
+    const title = truncate(cleanTitle(it.title), titleMax);
+    lines.push(`${i + 1}. ${title}`);
+    const meta = itemMeta(it);
+    if (meta) lines.push(meta);
+  });
+  lines.push('');
+  lines.push(PROFILE_LINE);
+  return lines.join('\n');
+}
+
+function feedSiteCount(feed, items) {
+  const sites = Array.isArray(feed?.meta?.sites) ? feed.meta.sites.length : 0;
+  if (sites > 0) return sites;
+  const ids = new Set(items.map((it) => it?.site).filter(Boolean));
+  return ids.size || DEFAULT_SITE_COUNT;
+}
+
+/**
+ * feed.json → Threads 글 한 편.
+ * @param {object} feed app/data/feed.json 객체
+ * @param {{slot?: 'morning'|'evening', now?: Date|string|number, maxChars?: number, topN?: number, maxTopics?: number}} [opts]
+ * @returns {{ok: boolean, text: string, slot: 'morning'|'evening', reason?: string,
+ *            meta: {charCount: number, siteCount: number, topics: Array, posts: Array}}}
+ */
+export function buildPost(feed, opts = {}) {
+  const now = opts.now instanceof Date || opts.now != null ? new Date(opts.now) : new Date();
+  const slot = normalizeSlot(opts.slot) || autoSlot(Number.isNaN(now.getTime()) ? new Date() : now);
+  const maxChars = Number.isFinite(Number(opts.maxChars)) ? Number(opts.maxChars) : MAX_CHARS;
+  const topN = Number.isFinite(Number(opts.topN)) ? Number(opts.topN) : TOP_N;
+  const maxTopics = Number.isFinite(Number(opts.maxTopics)) ? Number(opts.maxTopics) : MAX_TOPICS;
+
+  const items = Array.isArray(feed?.items) ? feed.items : [];
+  const siteCount = feedSiteCount(feed, items);
+  const eligible = items.filter((it) => !isExcludedItem(it));
+
+  const topics = pickTopics(eligible, maxTopics);
+  let posts = pickTopPosts(eligible, topN);
+
+  if (!posts.length) {
+    return {
+      ok: false,
+      text: '',
+      slot,
+      reason: '표시할 수 있는 글이 없습니다',
+      meta: { charCount: 0, siteCount, topics: [], posts: [] },
+    };
+  }
+
+  let useTopics = topics;
+  let titleMax = 46;
+  let text = composePost({ slot, siteCount, topics: useTopics, posts, titleMax });
+
+  /* 500자 예산에 맞추기: 제목 길이 → 주제 수 → 글 수 순으로 줄인다 */
+  while (charLen(text) > maxChars && titleMax > 18) {
+    titleMax -= 4;
+    text = composePost({ slot, siteCount, topics: useTopics, posts, titleMax });
+  }
+  while (charLen(text) > maxChars && useTopics.length > 1) {
+    useTopics = useTopics.slice(0, 1);
+    text = composePost({ slot, siteCount, topics: useTopics, posts, titleMax });
+  }
+  while (charLen(text) > maxChars && useTopics.length > 0) {
+    useTopics = [];
+    text = composePost({ slot, siteCount, topics: useTopics, posts, titleMax });
+  }
+  while (charLen(text) > maxChars && posts.length > 1) {
+    posts = posts.slice(0, -1);
+    text = composePost({ slot, siteCount, topics: useTopics, posts, titleMax });
+  }
+  while (charLen(text) > maxChars && titleMax > 6) {
+    titleMax -= 2;
+    text = composePost({ slot, siteCount, topics: useTopics, posts, titleMax });
+  }
+
+  return {
+    ok: true,
+    text,
+    slot,
+    meta: {
+      charCount: charLen(text),
+      siteCount,
+      topics: useTopics,
+      posts: posts.map((it) => ({ id: it.id, site: it.site, short: it.short, title: cleanTitle(it.title), comments: it.comments ?? null, views: it.views ?? null, votes: it.votes ?? null })),
+    },
+  };
+}
+
+/* ────────────────────────── 발행 가드 & Threads Graph API ────────────────────────── */
+
+const hasValue = (v) => typeof v === 'string' && v.trim().length > 0;
+
+/** 세 조건이 모두 참일 때만 true */
+export function shouldPublish(env = process.env) {
+  return env?.ENABLE_THREADS_PUBLISH === 'true' &&
+    hasValue(env?.THREADS_USER_ID) &&
+    hasValue(env?.THREADS_ACCESS_TOKEN);
+}
+
+/** 실행 모드 결정: 기본은 항상 드라이런, --dry-run=false + 환경변수 3개일 때만 발행 */
+export function resolvePublishMode({ dryRun = true, env = process.env } = {}) {
+  if (dryRun) return { publish: false, mode: 'dry-run', reason: '드라이런(기본)' };
+  if (env?.ENABLE_THREADS_PUBLISH !== 'true') return { publish: false, mode: 'dry-run', reason: 'ENABLE_THREADS_PUBLISH가 true가 아님' };
+  if (!hasValue(env?.THREADS_USER_ID) || !hasValue(env?.THREADS_ACCESS_TOKEN)) {
+    return { publish: false, mode: 'dry-run', reason: 'THREADS_USER_ID / THREADS_ACCESS_TOKEN 없음' };
+  }
+  return { publish: true, mode: 'publish', reason: '발행 스위치 ON' };
+}
+
+async function readJsonSafe(res) {
+  try {
+    return typeof res?.json === 'function' ? await res.json() : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 공식 Threads Graph API 2단계 발행 (컨테이너 생성 → 게시).
+ * 가드(shouldPublish)가 false면 fetch를 "절대" 호출하지 않고 skipped로 끝난다.
+ */
+export async function publishThread(text, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  if (!shouldPublish(env)) {
+    return { ok: false, skipped: true, reason: '발행 스위치 OFF 또는 Threads 인증 정보 없음' };
+  }
+  const body = String(text ?? '');
+  if (!body.trim()) return { ok: false, skipped: true, reason: '빈 글은 발행하지 않습니다' };
+  if (charLen(body) > MAX_CHARS) {
+    return { ok: false, skipped: true, reason: `글자 수 초과(${charLen(body)} > ${MAX_CHARS})` };
+  }
+  if (typeof fetchImpl !== 'function') return { ok: false, skipped: true, reason: 'fetch를 쓸 수 없습니다' };
+
+  const userId = encodeURIComponent(String(env.THREADS_USER_ID).trim());
+  const token = String(env.THREADS_ACCESS_TOKEN).trim();
+  const headers = { Authorization: `Bearer ${token}` };
+
+  // 1) 미디어 컨테이너 생성 (텍스트 글)
+  const createRes = await fetchImpl(`${GRAPH_BASE}/${userId}/threads`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ media_type: 'TEXT', text: body }).toString(),
+  });
+  const created = await readJsonSafe(createRes);
+  if (!createRes.ok || !created?.id) {
+    return {
+      ok: false,
+      step: 'create',
+      status: createRes.status,
+      error: created?.error?.message || `HTTP ${createRes.status}`,
+    };
+  }
+
+  // 2) 게시
+  const publishRes = await fetchImpl(`${GRAPH_BASE}/${userId}/threads_publish`, {
+    method: 'POST',
+    headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({ creation_id: String(created.id) }).toString(),
+  });
+  const published = await readJsonSafe(publishRes);
+  if (!publishRes.ok || !published?.id) {
+    return {
+      ok: false,
+      step: 'publish',
+      status: publishRes.status,
+      creationId: created.id,
+      error: published?.error?.message || `HTTP ${publishRes.status}`,
+    };
+  }
+  return { ok: true, id: published.id, creationId: created.id };
+}
+
+/* ────────────────────────── CLI ────────────────────────── */
+
+export function parseArgs(argv = []) {
+  const out = { slot: null, dryRun: true, out: null, feed: null, help: false };
+  const tokens = argv.map(String);
+  for (let i = 0; i < tokens.length; i++) {
+    const a = tokens[i];
+    if (a === '--dry-run') out.dryRun = true;
+    else if (a === '--dry-run=false' || a === '--publish') out.dryRun = false;
+    else if (a === '--help' || a === '-h') out.help = true;
+    else if (a.startsWith('--slot=')) out.slot = normalizeSlot(a.slice('--slot='.length));
+    else if (a === '--slot') out.slot = normalizeSlot(tokens[++i]);
+    else if (a.startsWith('--out=')) out.out = a.slice('--out='.length);
+    else if (a === '--out') out.out = tokens[++i] ?? null;
+    else if (a.startsWith('--feed=')) out.feed = a.slice('--feed='.length);
+    else if (a === '--feed') out.feed = tokens[++i] ?? null;
+  }
+  return out;
+}
+
+function usage() {
+  return [
+    '오늘의탑 Threads 초안 생성기 (기본 드라이런)',
+    '  node collector/threads_draft.mjs [--slot morning|evening] [--dry-run | --dry-run=false] [--out=경로] [--feed=경로]',
+    '  실제 발행: --dry-run=false + ENABLE_THREADS_PUBLISH=true + THREADS_USER_ID + THREADS_ACCESS_TOKEN',
+  ].join('\n');
+}
+
+export async function main(argv = process.argv.slice(2), env = process.env, deps = {}) {
+  const args = parseArgs(argv);
+  if (args.help) {
+    console.log(usage());
+    return 0;
+  }
+  const stdout = deps.stdout || console.log;
+  const stderr = deps.stderr || console.error;
+  const feedPath = args.feed ? path.resolve(args.feed) : DEFAULT_FEED_PATH;
+  const now = typeof deps.now === 'function' ? deps.now() : new Date();
+
+  let feed = null;
+  try {
+    feed = JSON.parse(readFileSync(feedPath, 'utf8'));
+  } catch (err) {
+    stderr(`[threads_draft] feed.json을 읽지 못했습니다: ${feedPath} (${err?.message || err})`);
+    return 0; // 드라이런 안전 종료
+  }
+
+  const result = buildPost(feed, { slot: args.slot || undefined, now });
+  if (!result.ok) {
+    stdout(`[threads_draft] 초안 없음: ${result.reason}`);
+    return 0;
+  }
+
+  stdout(result.text);
+  stdout('---');
+  stdout(`[threads_draft] 글자 수 ${result.meta.charCount}/${MAX_CHARS} · slot=${result.slot} · 주제 ${result.meta.topics.length}개 · 글 ${result.meta.posts.length}개`);
+
+  const outPath = path.resolve(args.out || path.join(process.cwd(), 'downloads', DEFAULT_OUT_NAME));
+  const verdict = resolvePublishMode({ dryRun: args.dryRun, env });
+
+  if (verdict.publish) {
+    // 발행 모드: 로그용으로 갱신본은 저장하되, 실패하면 0이 아닌 코드로 알린다
+    saveSample(outPath, result.text, stdout, stderr);
+    const pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl });
+    if (pub.ok) {
+      stdout(`[threads_draft] 발행 완료: Threads post id ${pub.id}`);
+      return 0;
+    }
+    stderr(`[threads_draft] 발행 실패(${pub.step || 'guard'}): ${pub.error || pub.reason || '알 수 없음'}`);
+    return pub.skipped ? 0 : 1;
+  }
+
+  saveSample(outPath, result.text, stdout, stderr);
+  if (!args.dryRun) stdout(`[threads_draft] 발행 스위치 OFF(${verdict.reason}) → 드라이런으로 안전 종료`);
+  return 0;
+}
+
+function saveSample(outPath, text, stdout, stderr) {
+  try {
+    mkdirSync(path.dirname(outPath), { recursive: true });
+    writeFileSync(outPath, text.endsWith('\n') ? text : `${text}\n`, 'utf8');
+    stdout(`[threads_draft] 저장: ${outPath}`);
+  } catch (err) {
+    stderr(`[threads_draft] 샘플 저장 실패: ${err?.message || err}`);
+  }
+}
+
+const isEntry = process.argv[1] && pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+if (isEntry) {
+  main().then((code) => { process.exitCode = code; });
+}
