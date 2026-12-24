@@ -733,7 +733,16 @@ function renderChips() {
   }
   el.siteChips.innerHTML = chips.join('');
   el.siteChips.scrollLeft = prevLeft;
+  /* v4.1 — '전체' ↔ 다른 커뮤니티 칩 전환: 새 활성 칩이 페이드 + 슬라이드로 들어온다 */
+  if (lastChipSite !== null && lastChipSite !== state.site && (lastChipSite === 'all' || state.site === 'all')) {
+    const activeEl = el.siteChips.querySelector('.chip.is-active');
+    if (activeEl) activeEl.classList.add(lastChipSite === 'all' ? 'is-chip-in-left' : 'is-chip-in-right');
+  }
+  lastChipSite = state.site;
 }
+
+/* v4.1 — 직전에 활성화돼 있던 칩 (전체↔커뮤니티 전환 방향 판정용) */
+let lastChipSite = null;
 
 function scrollActiveChip(smooth = true) {
   const active = el.siteChips.querySelector('.chip.is-active');
@@ -1041,6 +1050,35 @@ function renderTabs() {
     else btn.removeAttribute('aria-current');
   }
   updateTabIndicator(activeBtn);
+  updateDockPill(activeBtn);
+}
+
+/** v4.1 — 물방울(Liquid Pill) 인디케이터: translateX 슬라이드 + 중간 스트레치(scaleX 1.16 · scaleY 0.92) 스프링 안착 */
+function updateDockPill(activeBtn, { snap = false } = {}) {
+  if (!el.dockPill) return;
+  const btn = activeBtn || el.tabbar.querySelector('.tab.is-active');
+  if (!btn) return;
+  const x = Math.round(btn.offsetLeft + (btn.offsetWidth - el.dockPill.offsetWidth) / 2);
+  const prevRaw = el.dockPill.dataset.x;
+  const prev = prevRaw === undefined ? null : Number(prevRaw);
+  el.dockPill.dataset.x = String(x);
+  el.dockPill.dataset.tab = btn.dataset.tab || '';
+  const liquid = el.dockPill.firstElementChild;
+  if (prev === null || prev === x || snap || reducedMotion()) {
+    el.dockPill.style.transform = `translate3d(${Math.round(x)}px, 0, 0)`;
+    return;
+  }
+  el.dockPill.classList.add('is-ready');
+  el.dockPill.style.transform = `translate3d(${Math.round(x)}px, 0, 0)`;
+  if (liquid && typeof liquid.animate === 'function') {
+    /* 미끄러지는 중간 구간에 살짝 쫀득하게 늘었다가(1.16 · 0.92) 스프링으로 착 안착 */
+    liquid.animate([
+      { transform: 'translateZ(0) scale(1, 1)', offset: 0, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' },
+      { transform: 'translateZ(0) scale(1.16, 0.92)', offset: 0.24, easing: 'cubic-bezier(0.34, 1.36, 0.64, 1)' },
+      { transform: 'translateZ(0) scale(0.985, 1.02)', offset: 0.62, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
+      { transform: 'translateZ(0) scale(1, 1)', offset: 1 },
+    ], { duration: 440 });
+  }
 }
 
 /** v3.3 — 탭 선택 바를 선택된 탭 중앙으로 translateX 이동 */
@@ -2286,6 +2324,15 @@ function bindEvents() {
     if (btn) setTab(btn.dataset.tab);
   });
 
+  /* v4.1 — 탭 누름(:active) 시 알약이 살짝 눌렸다(scale 0.94) 튕기는 햅틱 느낌 */
+  const pillPressOn = (e) => { if (e.target.closest && e.target.closest('.tab')) el.dockPill?.classList.add('is-press'); };
+  const pillPressOff = () => el.dockPill?.classList.remove('is-press');
+  el.tabbar.addEventListener('pointerdown', pillPressOn, { passive: true });
+  el.tabbar.addEventListener('pointerup', pillPressOff, { passive: true });
+  el.tabbar.addEventListener('pointercancel', pillPressOff, { passive: true });
+  el.tabbar.addEventListener('pointerleave', pillPressOff, { passive: true });
+  window.addEventListener('resize', () => updateDockPill(null, { snap: true }), { passive: true });
+
   el.siteChips.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
     if (!chip) return;
@@ -2639,7 +2686,7 @@ async function init() {
     'setExtras', 'fontSeg', 'kwHighlightInput', 'kwHighlightAdd', 'kwHighlightChips',
     'kwMuteInput', 'kwMuteAdd', 'kwMuteChips', 'readResetBtn', 'readCount',
     'nextBar', 'nextBarPrev', 'nextBarNext', 'nextBarTitle', 'nextBarClose', 'nextBarDir',
-    'tabIndicator',
+    'tabIndicator', 'dockPill',
     /* v3.5 */
     'splash', 'offlineBanner', 'brandHome', 'themeSeg', 'hiddenFoot', 'hiddenResetBtn', 'hiddenCount',
     /* v4.0 */
@@ -2736,7 +2783,10 @@ async function init() {
   // 웹폰트가 준비되면 칩 너비가 바뀔 수 있어 화제 토글 버튼 노출을 다시 맞춘다
   document.fonts?.ready?.then(() => syncTrendToggle()).catch(() => {});
   // 탭 선택 바는 첫 위치를 잡은 뒤에야 transition을 켠다 (초기 슬라이드 방지)
-  requestAnimationFrame(() => setTimeout(() => el.tabbar?.classList.add('ready'), 80));
+  requestAnimationFrame(() => setTimeout(() => {
+    el.tabbar?.classList.add('ready');
+    el.dockPill?.classList.add('is-ready');
+  }, 80));
 
   /* v3.5 — 첫 실행 온보딩 팝업 제거: 앱을 열자마자 바로 인기글을 보여 준다.
      (커뮤니티 취향·화면 모드 등은 우상단 설정 버튼에서만 바꿔요. ?onboarding=1 은 설정 시트 테스트용) */

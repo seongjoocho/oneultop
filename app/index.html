@@ -76,8 +76,9 @@
       </div>
 
       <!-- v4.0 — 칩 바 + 오른쪽 끝 ∨ (14곳 3열 선택 시트) -->
-      <div class="chips-wrap">
-        <nav class="chips" id="siteChips" aria-label="커뮤니티 필터"></nav>
+      <!-- v4.1 — 가로 스크롤 칩(.site-chips)과 ∨ 버튼을 완전한 flex 형제로 분리 (PC 넓은 화면 침범 0) -->
+      <div class="chips-wrap chip-bar-wrap">
+        <nav class="chips site-chips" id="siteChips" aria-label="커뮤니티 필터"></nav>
         <button class="chips-more" id="siteSheetBtn" type="button" aria-label="커뮤니티 전체 선택" title="커뮤니티 전체 선택">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
@@ -121,6 +122,8 @@
     <!-- ───────── v4.0 캡슐형 플로팅 글래스 독 (초미니멀 아이콘 4개) ───────── -->
     <div class="dock" id="dock">
       <nav class="tabbar" id="tabbar" aria-label="메인 탭">
+        <!-- v4.1 — 물방울(Liquid Pill) 슬라이딩 인디케이터 -->
+        <span class="dock-pill" id="dockPill" aria-hidden="true"><span class="dock-pill-liquid"></span></span>
         <button class="tab is-active" type="button" data-tab="all" aria-current="page">
           <span class="tab-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>

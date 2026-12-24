@@ -2980,3 +2980,140 @@ html[data-theme="dark"] .splash-mark { box-shadow: 0 16px 36px rgba(0, 0, 0, 0.5
 /* v4.0 — 최근 본 글 히스토리 사이트 배지도 무채색 텍스트 */
 .recent-item .site-badge { font-size: 12px; font-weight: 600; color: var(--sub); background: transparent; }
 html[data-theme="dark"] .recent-item .site-badge { color: var(--sub); background: transparent; }
+
+/* ============================================================
+   오늘의탑 v4.1 — iOS 26 리퀴드 글래스 모션
+   - 물방울(Liquid Pill) 슬라이딩 인디케이터: translateX + 중간 스트레치(scaleX 1.16 · scaleY 0.92) → 스프링 안착
+   - 독·활성 알약 상단 유리 광택(Sheen) 1겹 · 탭 누름 시 알약 scale(0.94) 햅틱
+   - 바텀시트 미세 바운스 스프링 · '전체'↔다른 칩 전환 페이드+슬라이드
+   - GPU transform·opacity만 사용 · prefers-reduced-motion 존중(기존 미디어쿼리가 transition/animation 전부 해제)
+   ============================================================ */
+
+/* ── 칩 바: 가로 스크롤(.site-chips)과 ∨ 버튼을 완전한 flex 형제로 분리 ──
+   → 어떤 해상도(390px/PC 1000px+)에서도 ∨ 오른쪽으로 칩 글자가 1px도 침범할 수 없다 */
+.chip-bar-wrap {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+  padding-right: 6px;
+  overflow: hidden;
+}
+.chip-bar-wrap .site-chips {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 4px 6px 8px 16px;
+}
+.chip-bar-wrap .chips-more {
+  position: static;
+  flex: 0 0 auto;
+  transform: none;
+  width: 38px;
+  height: 38px;
+  margin: 0 0 4px 0;
+  background: transparent;
+  box-shadow: none;
+  color: var(--sub);
+  transition: background 140ms ease, transform 220ms cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+.chip-bar-wrap .chips-more:active {
+  background: var(--accent-tint);
+  transform: scale(0.94);
+}
+
+/* ── '전체' ↔ 다른 칩 전환: 부드러운 페이드 + 슬라이드 ── */
+@keyframes otop-chip-in-left {
+  0% { opacity: 0.3; transform: translateX(-10px) scale(0.94); }
+  62% { opacity: 1; transform: translateX(1.5px) scale(1.02); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes otop-chip-in-right {
+  0% { opacity: 0.3; transform: translateX(10px) scale(0.94); }
+  62% { opacity: 1; transform: translateX(-1.5px) scale(1.02); }
+  100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+.chip.is-chip-in-left { animation: otop-chip-in-left 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+.chip.is-chip-in-right { animation: otop-chip-in-right 300ms cubic-bezier(0.22, 1, 0.36, 1); }
+
+/* ── 독 상단 미세 반사광(Glass Sheen) 1겹 — 과한 네온·원색 금지 ── */
+.dock::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.72) 0%, rgba(255, 255, 255, 0.2) 32%, rgba(255, 255, 255, 0) 60%);
+}
+html[data-theme="dark"] .dock::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.09) 0%, rgba(255, 255, 255, 0.025) 36%, rgba(255, 255, 255, 0) 64%);
+}
+
+/* ── 물방울(Liquid Pill) 슬라이딩 인디케이터 ── */
+.dock-pill {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 0;
+  width: calc(25% - 10px);
+  z-index: 0;
+  pointer-events: none;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
+}
+.dock-pill.is-ready {
+  transition: transform 440ms cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+.dock-pill-liquid {
+  position: absolute;
+  inset: 0;
+  display: block;
+  border-radius: 9999px;
+  /* 라이트: 은은한 화이트 글래스 + 1px 하이라이트 림 + 상단 광택 1겹 */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.96) 0%, rgba(255, 255, 255, 0.66) 40%, rgba(249, 250, 253, 0.76) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 4px 12px rgba(31, 36, 48, 0.10),
+    0 1px 2px rgba(31, 36, 48, 0.06),
+    0 0 0 0.5px rgba(31, 36, 48, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    inset 0 -1px 0 rgba(31, 36, 48, 0.05);
+  transform: translateZ(0) scale(1, 1);
+  transform-origin: center center;
+  will-change: transform;
+  transition: transform 300ms cubic-bezier(0.34, 1.36, 0.64, 1);
+}
+html[data-theme="dark"] .dock-pill-liquid {
+  /* 다크: 은은한 프로스트 틴트(활성 라벨 대비 4.5:1 유지) + 미세 림 라이트 */
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.075) 0%, rgba(255, 255, 255, 0.035) 44%, rgba(255, 255, 255, 0.022) 100%);
+  border-color: rgba(255, 255, 255, 0.15);
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.22);
+}
+.tabbar > .tab { position: relative; z-index: 1; }
+
+/* 탭 누름(:active) — 알약이 살짝 눌렸다(scale 0.94) 스프링으로 튕겨 돌아오는 햅틱 */
+.dock-pill.is-press .dock-pill-liquid {
+  transform: translateZ(0) scale(0.94);
+  transition: transform 90ms ease-out;
+}
+
+/* ── 바텀시트: 부드러운 감속 + 미세 바운스 스프링 ── */
+.sheet {
+  transform: translateY(44px) scale(0.985);
+  opacity: 0;
+  transition: transform 480ms cubic-bezier(0.3, 1.22, 0.46, 1), opacity 220ms ease-out;
+  will-change: transform, opacity;
+}
+.sheet-backdrop.is-open .sheet {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+.sheet-backdrop:not(.is-open) .sheet {
+  transition: transform 220ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms ease-in;
+}
