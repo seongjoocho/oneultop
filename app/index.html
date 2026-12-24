@@ -150,6 +150,41 @@
 
         <p class="onb-hint" id="onbHint" hidden>최소 1곳 이상 선택해 주세요</p>
 
+        <!-- v3.2 — 설정 시트 전용: 글씨 크기 · 관심/차단 키워드 · 읽음 기록 초기화 -->
+        <div class="set-extras" id="setExtras" hidden>
+          <section class="set-sec" aria-label="글씨 크기">
+            <h3 class="set-h">글씨 크기</h3>
+            <div class="seg" id="fontSeg" role="group" aria-label="글씨 크기 선택">
+              <button class="seg-btn seg-sm" type="button" data-font-opt="sm" aria-pressed="false">작게</button>
+              <button class="seg-btn seg-md" type="button" data-font-opt="md" aria-pressed="true">보통</button>
+              <button class="seg-btn seg-lg" type="button" data-font-opt="lg" aria-pressed="false">크게</button>
+            </div>
+          </section>
+
+          <section class="set-sec" aria-label="관심 키워드">
+            <h3 class="set-h">관심 키워드 <span class="set-h-sub">제목에 옅은 노랑 형광펜 강조</span></h3>
+            <div class="kw-input-row">
+              <input class="kw-input" id="kwHighlightInput" type="text" placeholder="예: 집게손, 로보락" autocomplete="off" enterkeyhint="done" maxlength="80" aria-label="관심 키워드 입력">
+              <button class="kw-add" id="kwHighlightAdd" type="button">추가</button>
+            </div>
+            <div class="kw-chips" id="kwHighlightChips" aria-label="관심 키워드 목록"></div>
+          </section>
+
+          <section class="set-sec" aria-label="차단 키워드">
+            <h3 class="set-h">차단 키워드 <span class="set-h-sub">제목에 있으면 피드에서 숨김</span></h3>
+            <div class="kw-input-row">
+              <input class="kw-input" id="kwMuteInput" type="text" placeholder="예: 스포일러, 정치" autocomplete="off" enterkeyhint="done" maxlength="80" aria-label="차단 키워드 입력">
+              <button class="kw-add" id="kwMuteAdd" type="button">추가</button>
+            </div>
+            <div class="kw-chips" id="kwMuteChips" aria-label="차단 키워드 목록"></div>
+          </section>
+
+          <div class="set-foot">
+            <button class="read-reset" id="readResetBtn" type="button">읽음 기록 초기화</button>
+            <span class="read-count" id="readCount">읽은 글이 없어요</span>
+          </div>
+        </div>
+
         <button class="onb-start" id="onbStart" type="button">오늘의탑 시작하기</button>
         <button class="onb-skip" id="onbSkip" type="button">기본 설정으로 시작</button>
       </div>

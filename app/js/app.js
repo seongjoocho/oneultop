@@ -1,7 +1,9 @@
 /* ============================================================
-   오늘의탑 v3.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v3.2 — 앱 로직 (순수 ES 모듈, 의존성 없음)
    - feed.json 로드 → 탭(전체/유머·썰/핫딜/저장함) · 8곳 커뮤니티 칩 · 정치·민감 숨기기
    - v3.1: ⚡ N곳 동시 HOT 배지 · 지금 동시 화제 칩 줄 · 좌우 스와이프로 커뮤니티 칩 이동
+   - v3.2: 관심 키워드 하이라이트(<mark> XSS 안전) · 차단 키워드 숨김 · 읽은 글 흐리게 ·
+           탭/칩별 스크롤 위치 복원(이어보기) · 글씨 크기 3단계(작게/보통/크게)
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
    - 첫 실행 온보딩 · 카드 공유 · 당겨서 새로고침 · 새 글 배지 · 상대시간 자동 갱신
    - 광고 자리(네이티브 6번째 뒤 / 하단 배너)는 네이티브 앱에서 AdMob이 채움
@@ -13,6 +15,17 @@ const PREFS_KEY = 'oneultop.prefs.v1';
 const ONBOARD_KEY = 'oneultop.onboarded.v1';
 const SEEN_KEY = 'oneultop.seen.v1';
 const FEED_CACHE_KEY = 'oneultop.feed.cache.v1';
+
+/* v3.2 — 사용성 4종 (전부 localStorage, 서버 0원 · 로그인 0) */
+const KW_HIGHLIGHT_KEY = 'oneultop.keywords.highlight.v1';
+const KW_MUTE_KEY = 'oneultop.keywords.mute.v1';
+const READ_KEY = 'oneultop.read.v1';
+const FONT_KEY = 'oneultop.fontScale.v1';
+const KW_HIGHLIGHT_MAX = 20;
+const KW_MUTE_MAX = 30;
+const READ_MAX = 500;
+const FONT_SCALES = ['sm', 'md', 'lg'];
+const FONT_DEFAULT = 'md';
 
 /* 사이트별 포인트 색 (배지 점) */
 const SITE_COLORS = {
@@ -96,6 +109,14 @@ const state = {
   onbSelected: new Set(),
   suppressClickUntil: 0,
   slideTimer: null,
+  /* v3.2 */
+  hlKeywords: [],     // 관심 키워드 (제목 <mark> 강조)
+  muteKeywords: [],   // 차단 키워드 (피드에서 숨김)
+  readOrder: [],      // 읽은 글 id (오래된 순 → 최대 500개)
+  readSet: new Set(),
+  fontScale: FONT_DEFAULT,
+  scrollMem: new Map(), // '탭|칩' → window.scrollY (이어보기)
+  leaving: false,      // 창을 떠나는 중(백그라운드/외부 링크) — 복귀까지 스크롤 기억을 덮어쓰지 않는다
 };
 
 /* 좌우 스와이프로 커뮤니티 칩을 넘기는 제스처 상태 (당겨서 새로고침과 공유) */
@@ -130,6 +151,60 @@ function storageSet(key, value) {
   } catch {
     return false;
   }
+}
+
+/* 정규식 특수문자 이스케이프 (키워드에 . * ( ) 등이 들어가도 안전) */
+const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
+/* 키워드 목록 정리: 문자열만 · 앞뒤 공백 제거 · 중복 제거(대소문자 무시) · 상한 */
+function sanitizeKeywords(raw, cap) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const v of raw) {
+    if (typeof v !== 'string') continue;
+    const k = v.trim();
+    if (!k || k.length > 40) continue;
+    const low = k.toLowerCase();
+    if (seen.has(low)) continue;
+    seen.add(low);
+    out.push(k);
+    if (out.length >= cap) break;
+  }
+  return out;
+}
+
+/** 제목에 관심 키워드를 <mark>로 감싸 반환 — 모든 조각은 esc()로 이스케이프해 XSS 불가 */
+function highlightTitleHTML(title, keywords) {
+  const src = String(title ?? '');
+  const kws = (keywords || []).filter((k) => typeof k === 'string' && k.length > 0);
+  if (!kws.length) return esc(src);
+  let re;
+  try {
+    re = new RegExp(kws.slice().sort((a, b) => b.length - a.length).map(escapeRe).join('|'), 'gi');
+  } catch {
+    return esc(src);
+  }
+  let out = '';
+  let last = 0;
+  let m;
+  while ((m = re.exec(src)) !== null) {
+    if (!m[0]) { re.lastIndex += 1; continue; }
+    out += esc(src.slice(last, m.index));
+    out += `<mark class="kw-mark">${esc(m[0])}</mark>`;
+    last = m.index + m[0].length;
+  }
+  out += esc(src.slice(last));
+  return out;
+}
+
+function titleHasKeyword(title, keywords) {
+  const t = String(title ?? '').toLowerCase();
+  if (!t) return false;
+  for (const k of keywords || []) {
+    if (k && t.includes(k.toLowerCase())) return true;
+  }
+  return false;
 }
 
 function formatKst(iso) {
@@ -352,6 +427,10 @@ function cardHTML(item, rank, saved) {
   const short = item.short || siteMeta?.short || item.siteName || item.site;
   const isHero = rank === 1;
   const hot = (item.comments ?? 0) >= HOT_COMMENTS || (item.views ?? 0) >= HOT_VIEWS;
+  /* v3.2 — 관심 키워드 강조 · 읽은 글 흐리게 */
+  const kwHit = titleHasKeyword(item.title, state.hlKeywords);
+  const isRead = state.readSet.has(item.id);
+  const titleHTML = kwHit ? highlightTitleHTML(item.title, state.hlKeywords) : esc(item.title);
 
   const cat = item.category && item.category !== '핫딜' && item.category !== '인기' ? `<span class="cat">${esc(item.category)}</span>` : '';
   const popularTag = item.category === '인기' ? '<span class="cat">인기</span>' : '';
@@ -373,6 +452,7 @@ function cardHTML(item, rank, saved) {
     </div>`;
 
   const metas = [];
+  if (isRead) metas.push('<span class="read-tag" title="읽은 글">읽음</span>');
   const hotCls = hot ? ' hot' : '';
   if (item.comments != null) metas.push(`<span class="meta${hotCls}" title="댓글">${ICON.comment}${fmt(item.comments)}</span>`);
   if (item.views != null) metas.push(`<span class="meta${hotCls}" title="조회">${ICON.eye}${fmt(item.views)}</span>`);
@@ -383,7 +463,7 @@ function cardHTML(item, rank, saved) {
 
   /* 1위 — 딥 차콜→로열블루 다크 히어로 카드 (v3: 20%+ 압축) */
   if (isHero) {
-    return `<article class="card hero${saved ? ' is-saved' : ''}" data-id="${esc(item.id)}">
+    return `<article class="card hero${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}" data-id="${esc(item.id)}">
     ${hit}
     <div class="hero-top">
       <span class="hero-rank" aria-label="1위">1</span>
@@ -394,7 +474,7 @@ function cardHTML(item, rank, saved) {
       ${crossChip}
       ${actions}
     </div>
-    <h2 class="card-title">${esc(item.title)}</h2>
+    <h2 class="card-title">${titleHTML}</h2>
     <div class="card-meta">${metas.join('')}</div>
   </article>`;
   }
@@ -411,7 +491,7 @@ function cardHTML(item, rank, saved) {
     cls = ' no-rank';
   }
 
-  return `<article class="card${cls}${saved ? ' is-saved' : ''}" data-id="${esc(item.id)}">
+  return `<article class="card${cls}${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}" data-id="${esc(item.id)}">
     ${hit}
     ${rankCol}
     <div class="card-body">
@@ -422,7 +502,7 @@ function cardHTML(item, rank, saved) {
         ${popularTag}${cat}
         ${actions}
       </div>
-      <h2 class="card-title">${esc(item.title)}</h2>
+      <h2 class="card-title">${titleHTML}</h2>
       <div class="card-meta">${metas.join('')}</div>
     </div>
   </article>`;
@@ -547,17 +627,20 @@ function render() {
   renderSavedBadge();
 
   let list;
+  let hiddenCount = 0;
   if (state.tab === 'saved') {
     list = [...state.saved.values()].sort((a, b) => b.savedAt - a.savedAt).map((s) => s.item);
     el.filterCount.textContent = `저장 ${list.length}건`;
   } else {
-    let pre = items.filter((it) => enabled.has(it.site) && tabMatch(it, state.tab));
-    if (state.site !== 'all') pre = pre.filter((it) => it.site === state.site);
-    pre = orderItems(pre);
-    const before = pre.length;
+    let scope = items.filter((it) => enabled.has(it.site) && tabMatch(it, state.tab));
+    if (state.site !== 'all') scope = scope.filter((it) => it.site === state.site);
+    const before = scope.length;
+    // v3.2 — 차단 키워드에 걸린 글은 순위 매기기 전에 빼고 피드에서 숨긴다
+    const audible = state.muteKeywords.length ? scope.filter((it) => !titleHasKeyword(it.title, state.muteKeywords)) : scope;
+    const pre = orderItems(audible);
     list = state.hideSensitive ? pre.filter((it) => !isSensitive(it)) : pre;
-    const hidden = before - list.length;
-    el.filterCount.textContent = `표시 ${list.length}${hidden ? ` · 숨김 ${hidden}` : ''}`;
+    hiddenCount = before - list.length;
+    el.filterCount.textContent = `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
   }
   el.clearSavedBtn.hidden = !(state.tab === 'saved' && state.saved.size > 0);
 
@@ -654,19 +737,215 @@ function acknowledgeNew(silent = false) {
   if (!silent) toast(`새 글 ${n}개를 확인했어요`);
 }
 
+/* ─────────────────────────── v3.2 사용성 4종 ─────────────────────────── */
+
+/* 3) 이어보기 — 탭/커뮤니티 칩별 스크롤 위치 */
+function viewKey() {
+  return `${state.tab}|${state.site}`;
+}
+
+function saveScroll() {
+  state.scrollMem.set(viewKey(), Math.max(0, Math.round(window.scrollY || 0)));
+}
+
+function restoreScroll() {
+  const y = state.scrollMem.get(viewKey()) || 0;
+  window.scrollTo(0, y);
+}
+
+/** 데이터만 바뀔 때(자동 재조회 등) 보던 위치를 그대로 유지하며 다시 그린다 */
+function renderPreservingScroll() {
+  const y = window.scrollY || 0;
+  render();
+  if (Math.abs((window.scrollY || 0) - y) > 1) window.scrollTo(0, y);
+}
+
+/* 4) 글씨 크기 3단계 (작게 · 보통 · 크게) */
+function applyFontScale(scale, { persist = true } = {}) {
+  const s = FONT_SCALES.includes(scale) ? scale : FONT_DEFAULT;
+  state.fontScale = s;
+  document.documentElement.dataset.font = s;
+  if (persist) storageSet(FONT_KEY, s);
+  renderFontSeg();
+}
+
+function renderFontSeg() {
+  if (!el.fontSeg) return;
+  for (const btn of el.fontSeg.querySelectorAll('[data-font-opt]')) {
+    const on = btn.dataset.fontOpt === state.fontScale;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('is-on', on);
+  }
+}
+
+/* 1) 관심·차단 키워드 */
+function listForKind(kind) {
+  return kind === 'highlight' ? state.hlKeywords : state.muteKeywords;
+}
+
+function persistKeywords(kind) {
+  storageSet(kind === 'highlight' ? KW_HIGHLIGHT_KEY : KW_MUTE_KEY, listForKind(kind));
+}
+
+function renderKeywordChips(kind = 'both') {
+  const kinds = kind === 'both' ? ['highlight', 'mute'] : [kind];
+  for (const k of kinds) {
+    const wrap = k === 'highlight' ? el.kwHighlightChips : el.kwMuteChips;
+    if (!wrap) continue;
+    const list = listForKind(k);
+    if (!list.length) {
+      wrap.innerHTML = `<span class="kw-empty">${k === 'highlight' ? '제목에 이 단어가 있으면 옅은 노랑으로 강조해요' : '제목에 이 단어가 있으면 피드에서 숨겨요'}</span>`;
+      continue;
+    }
+    wrap.innerHTML = list.map((kw, i) => `<span class="kw-chip kw-chip-${k}" data-kw="${esc(kw)}"><span class="kw-text">${esc(kw)}</span><button type="button" class="kw-x" data-kw-kind="${k}" data-kw-idx="${i}" aria-label="${esc(kw)} 삭제" title="삭제">×</button></span>`).join('');
+  }
+}
+
+function parseKeywordInput(raw) {
+  return String(raw ?? '').split(/[,\n，]/).map((s) => s.trim()).filter(Boolean);
+}
+
+function addKeywords(kind, raw) {
+  const list = listForKind(kind);
+  const cap = kind === 'highlight' ? KW_HIGHLIGHT_MAX : KW_MUTE_MAX;
+  const label = kind === 'highlight' ? '관심 키워드' : '차단 키워드';
+  const parts = parseKeywordInput(raw);
+  if (!parts.length) return 0;
+  let added = 0;
+  let overflow = false;
+  for (const p of parts) {
+    const k = p.slice(0, 40);
+    if (!k) continue;
+    if (list.some((x) => x.toLowerCase() === k.toLowerCase())) continue;
+    if (list.length >= cap) { overflow = true; continue; }
+    list.push(k);
+    added += 1;
+  }
+  if (added) {
+    persistKeywords(kind);
+    renderKeywordChips(kind);
+    renderPreservingScroll();
+    haptic(8);
+  }
+  if (overflow && !added) toast(`${label}는 최대 ${cap}개까지 담을 수 있어요`);
+  else if (overflow) toast(`${added}개 추가 · ${label}는 최대 ${cap}개까지 예요`);
+  else if (added) toast(`${label} ${added}개를 추가했어요`);
+  return added;
+}
+
+function removeKeyword(kind, idx) {
+  const list = listForKind(kind);
+  if (!Number.isInteger(idx) || idx < 0 || idx >= list.length) return;
+  list.splice(idx, 1);
+  persistKeywords(kind);
+  renderKeywordChips(kind);
+  renderPreservingScroll();
+  haptic(8);
+  toast('키워드를 삭제했어요');
+}
+
+function bindKeywordInput(input, addBtn, kind) {
+  if (!input) return;
+  input.addEventListener('input', () => {
+    if (input.isComposing) return;
+    const v = input.value;
+    if (/[,\n，]/.test(v)) {
+      const tail = v.replace(/[,\n，]+$/, '');
+      if (tail.trim()) addKeywords(kind, tail);
+      input.value = '';
+    }
+  });
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    e.preventDefault();
+    const v = input.value.trim();
+    if (!v) return;
+    addKeywords(kind, v);
+    input.value = '';
+  });
+  addBtn?.addEventListener('click', () => {
+    const v = input.value.trim();
+    if (!v) { input.focus(); return; }
+    addKeywords(kind, v);
+    input.value = '';
+    input.focus();
+  });
+}
+
+/* 2) 읽은 글 흐리게 */
+function persistRead() {
+  storageSet(READ_KEY, state.readOrder);
+  renderReadCount();
+}
+
+function markRead(id) {
+  if (!id) return;
+  if (state.readSet.has(id)) {
+    const at = state.readOrder.indexOf(id);
+    if (at >= 0) state.readOrder.splice(at, 1);
+  }
+  state.readSet.add(id);
+  state.readOrder.push(id);
+  if (state.readOrder.length > READ_MAX) {
+    const drop = state.readOrder.splice(0, state.readOrder.length - READ_MAX);
+    for (const old of drop) state.readSet.delete(old);
+  }
+  persistRead();
+  paintReadCard(id);
+}
+
+/** 화면을 통째로 다시 그리지 않고 해당 카드만 읽음 톤으로 바꿔 링크 이동을 방해하지 않는다 */
+function paintReadCard(id) {
+  if (!el.feed) return;
+  for (const card of el.feed.querySelectorAll('.card')) {
+    if (card.dataset.id !== id) continue;
+    card.classList.add('is-read');
+    const meta = card.querySelector('.card-meta');
+    if (meta && !meta.querySelector('.read-tag')) {
+      const tag = document.createElement('span');
+      tag.className = 'read-tag';
+      tag.title = '읽은 글';
+      tag.textContent = '읽음';
+      meta.prepend(tag);
+    }
+  }
+}
+
+function resetReadHistory() {
+  state.readOrder = [];
+  state.readSet = new Set();
+  storageSet(READ_KEY, []);
+  for (const card of el.feed?.querySelectorAll('.card.is-read') || []) {
+    card.classList.remove('is-read');
+    card.querySelector('.read-tag')?.remove();
+  }
+  renderReadCount();
+  render();
+  haptic(8);
+  toast('읽음 기록을 초기화했어요');
+}
+
+function renderReadCount() {
+  if (el.readCount) el.readCount.textContent = state.readOrder.length ? `읽은 글 ${state.readOrder.length}개` : '읽은 글이 없어요';
+  if (el.readResetBtn) el.readResetBtn.disabled = state.readOrder.length === 0;
+}
+
 function setTab(tab) {
   if (state.tab === tab) return;
+  saveScroll();
   state.tab = tab;
   if (tab === 'saved') state.site = 'all';
   haptic(10);
   render();
-  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  restoreScroll();
 }
 
 function setSite(site) {
   if (state.site === site) return;
+  saveScroll();
   state.site = site;
   render();
+  restoreScroll();
 }
 
 /* ─────────────────────────── 좌우 스와이프로 커뮤니티 칩 이동 (v3.1) ─────────────────────────── */
@@ -678,12 +957,13 @@ function swipeSite(dir) {
   const idx = order.indexOf(state.site);
   const next = order[idx + dir];
   if (next == null || next === state.site) return; // 끝 칩에서는 변화 없음
+  saveScroll();
   state.site = next;
   haptic(8);
   render();
   animateFeedSlide(dir);
   state.suppressClickUntil = Date.now() + 400; // 스와이프 직후 카드 링크 클릭이 튀지 않게 잠깐 막는다
-  window.scrollTo({ top: 0, behavior: 'auto' });
+  restoreScroll();
 }
 
 function animateFeedSlide(dir) {
@@ -757,7 +1037,7 @@ async function refresh() {
   el.refreshBtn.classList.add('spinning');
   el.refreshBtn.disabled = true;
   const res = await loadFeed();
-  if (res.ok || res.kept) render();
+  if (res.ok || res.kept) renderPreservingScroll();
   if (res.ok) toast('최신 피드로 새로고침했어요');
   else if (res.kept) toast('이전 목록을 표시하고 있어요');
   else toast('피드를 불러오지 못했어요');
@@ -772,7 +1052,8 @@ async function autoRefresh() {
   if (state.loading || !state.feed) return;
   if (Date.now() - state.lastFetchAt < 15000) return;
   const res = await loadFeed();
-  if (res.ok || res.kept) render();
+  if (res.ok || res.kept) renderPreservingScroll();
+  restoreScroll();
 }
 
 /* ─────────────────────────── 온보딩 / 설정 시트 ─────────────────────────── */
@@ -803,12 +1084,29 @@ function openOnboarding(mode = 'first') {
   el.onbTitle.textContent = isFirst ? '보고 싶은 커뮤니티를 골라 주세요' : '설정';
   el.onbDesc.innerHTML = isFirst
     ? '8곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
-    : '관심 커뮤니티와 정치·민감 글 숨기기를 바꿀 수 있어요.';
+    : '글씨 크기, 관심·차단 키워드, 관심 커뮤니티와 정치·민감 글 숨기기를 바꿀 수 있어요.';
   el.onbStart.textContent = isFirst ? '오늘의탑 시작하기' : '저장하고 닫기';
   el.onbSkip.hidden = !isFirst;
   el.onbSkip.textContent = mode === 'test' ? '닫기' : '기본 설정으로 시작';
   el.onbHint.hidden = true;
+
+  /* v3.2 — 글씨 크기·키워드·읽음 초기화는 설정 시트에서만, 커뮤니티 선택 위에 보여 준다 */
+  if (el.setExtras) {
+    el.setExtras.hidden = isFirst;
+    if (!isFirst && el.onbSites && el.setExtras.parentNode === el.onbSheet && el.setExtras.nextElementSibling !== el.onbSites) {
+      el.onbSheet.insertBefore(el.setExtras, el.onbSites);
+    }
+    if (!isFirst) {
+      el.kwHighlightInput.value = '';
+      el.kwMuteInput.value = '';
+      renderKeywordChips();
+      renderFontSeg();
+      renderReadCount();
+    }
+  }
   renderOnbSites();
+
+  if (!isFirst) el.onbSheet.scrollTop = 0;
 
   el.onboarding.hidden = false;
   document.body.classList.add('sheet-open');
@@ -976,6 +1274,7 @@ function bindEvents() {
   el.newPostBtn.addEventListener('click', () => {
     haptic(10);
     acknowledgeNew(false);
+    state.scrollMem.set(viewKey(), 0);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
@@ -1001,10 +1300,36 @@ function bindEvents() {
     }
     const openHit = e.target.closest('[data-action="open"]');
     if (openHit) {
+      const card = openHit.closest('.card');
+      if (card && card.dataset.id) markRead(card.dataset.id);
       const href = openHit.getAttribute('href');
       if (href && href !== '#' && openExternal(href)) e.preventDefault();
     }
   });
+
+  /* ── v3.2 설정 시트: 글씨 크기 · 키워드 · 읽음 초기화 ── */
+  el.fontSeg?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-font-opt]');
+    if (!btn) return;
+    applyFontScale(btn.dataset.fontOpt);
+    haptic(5);
+  });
+  bindKeywordInput(el.kwHighlightInput, el.kwHighlightAdd, 'highlight');
+  bindKeywordInput(el.kwMuteInput, el.kwMuteAdd, 'mute');
+  for (const wrap of [el.kwHighlightChips, el.kwMuteChips]) {
+    wrap?.addEventListener('click', (e) => {
+      const x = e.target.closest('.kw-x');
+      if (!x) return;
+      removeKeyword(x.dataset.kwKind, Number(x.dataset.kwIdx));
+    });
+  }
+  el.readResetBtn?.addEventListener('click', resetReadHistory);
+
+  // 창을 떠닐 때 보던 위치를 기억 → 돌아오면 그 자리 그대로 (이어보기)
+  window.addEventListener('scroll', () => {
+    if (state.leaving) return;
+    state.scrollMem.set(viewKey(), Math.max(0, Math.round(window.scrollY || 0)));
+  }, { passive: true });
 
   // 온보딩 / 설정 시트
   el.onbSites.addEventListener('click', (e) => {
@@ -1036,14 +1361,38 @@ function bindEvents() {
 
   // 앱 복귀 / 화면 전환 시 자동 재조회, 백그라운드 진입 시 확인 처리
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') autoRefresh();
-    else acknowledgeNew(true);
+    if (document.visibilityState === 'visible') {
+      autoRefresh();
+      restoreScroll();
+      state.leaving = false;
+    } else {
+      state.leaving = true;
+      saveScroll();
+      acknowledgeNew(true);
+    }
   });
-  window.addEventListener('pageshow', (e) => { if (e.persisted) autoRefresh(); });
+  window.addEventListener('pagehide', () => {
+    state.leaving = true;
+    saveScroll();
+  });
+  window.addEventListener('pageshow', (e) => {
+    if (e.persisted || state.leaving) {
+      autoRefresh();
+      restoreScroll();
+      state.leaving = false;
+    }
+  });
   try {
     window.Capacitor?.Plugins?.App?.addListener?.('appStateChange', ({ isActive }) => {
-      if (isActive) autoRefresh();
-      else acknowledgeNew(true);
+      if (isActive) {
+        autoRefresh();
+        restoreScroll();
+        state.leaving = false;
+      } else {
+        state.leaving = true;
+        saveScroll();
+        acknowledgeNew(true);
+      }
     });
   } catch { /* 웹에서는 Capacitor App 플러그인 없음 */ }
 }
@@ -1054,6 +1403,8 @@ async function init() {
     'refreshBtn', 'openSavedBtn', 'settingsBtn', 'savedBadge', 'hideSensitive', 'clearSavedBtn', 'toast',
     'newPostBtn', 'newPostText', 'ptr', 'ptrText',
     'onboarding', 'onbSheet', 'onbTitle', 'onbDesc', 'onbSites', 'onbHideSensitive', 'onbHint', 'onbStart', 'onbSkip',
+    'setExtras', 'fontSeg', 'kwHighlightInput', 'kwHighlightAdd', 'kwHighlightChips',
+    'kwMuteInput', 'kwMuteAdd', 'kwMuteChips', 'readResetBtn', 'readCount',
   ]) {
     el[id] = $(id);
   }
@@ -1081,6 +1432,20 @@ async function init() {
   if (Array.isArray(seenRaw) && seenRaw.length) {
     state.seenIds = new Set(seenRaw);
     state.seenInitialized = true;
+  }
+
+  // v3.2 설정 복원: 글씨 크기 · 관심/차단 키워드 · 읽은 글
+  applyFontScale(storageGet(FONT_KEY, FONT_DEFAULT), { persist: false });
+  const hlRaw = storageGet(KW_HIGHLIGHT_KEY, []);
+  const muteRaw = storageGet(KW_MUTE_KEY, []);
+  state.hlKeywords = sanitizeKeywords(hlRaw, KW_HIGHLIGHT_MAX);
+  state.muteKeywords = sanitizeKeywords(muteRaw, KW_MUTE_MAX);
+  if (JSON.stringify(hlRaw) !== JSON.stringify(state.hlKeywords)) storageSet(KW_HIGHLIGHT_KEY, state.hlKeywords);
+  if (JSON.stringify(muteRaw) !== JSON.stringify(state.muteKeywords)) storageSet(KW_MUTE_KEY, state.muteKeywords);
+  const readRaw = storageGet(READ_KEY, []);
+  if (Array.isArray(readRaw)) {
+    state.readOrder = readRaw.filter((x) => typeof x === 'string' && x).slice(-READ_MAX);
+    state.readSet = new Set(state.readOrder);
   }
 
   const onboarded = !!storageGet(ONBOARD_KEY, null);
