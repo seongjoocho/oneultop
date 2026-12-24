@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F8F9FA">
+  <meta name="theme-color" content="#F5F7FA">
   <meta name="description" content="에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌의 오늘 인기글을 한 화면에 모아 보는 오늘의탑">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -35,17 +35,26 @@
             </svg>
             <span class="badge" id="savedBadge" hidden>0</span>
           </button>
+          <button class="icon-btn" id="settingsBtn" type="button" aria-label="설정" title="설정">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="3"/>
+              <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 9 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08A1.7 1.7 0 0 0 20.91 9H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/>
+            </svg>
+          </button>
         </div>
       </div>
 
       <div class="header-sub">
         <span class="live-dot" aria-hidden="true"></span>
-        <span id="updatedAt">불러오는 중…</span>
+        <span id="totalCount">불러오는 중</span>
         <span class="dot-sep" aria-hidden="true">·</span>
-        <span id="totalCount">—</span>
+        <span id="updatedAt">불러오는 중…</span>
+        <span class="stale-badge" id="staleBadge" hidden>이전 목록 표시 중</span>
       </div>
 
-      <nav class="chips" id="siteChips" aria-label="커뮤니티 필터"></nav>
+      <div class="chips-wrap">
+        <nav class="chips" id="siteChips" aria-label="커뮤니티 필터"></nav>
+      </div>
 
       <div class="filter-row">
         <label class="switch-row" for="hideSensitive">
@@ -55,45 +64,96 @@
           </span>
           <span class="switch-label">정치·민감 글 숨기기</span>
         </label>
-        <span class="filter-count" id="filterCount"></span>
+        <div class="filter-right">
+          <span class="filter-count" id="filterCount"></span>
+          <button class="text-btn" id="clearSavedBtn" type="button" hidden>전체 삭제</button>
+        </div>
       </div>
     </header>
+
+    <!-- ───────── 새 글 알림 칩 ───────── -->
+    <button class="new-pill" id="newPostBtn" type="button" tabindex="-1" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+      <span id="newPostText">새 글 0개</span>
+    </button>
+
+    <!-- ───────── 당겨서 새로고침 표시 ───────── -->
+    <div class="ptr" id="ptr" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>
+      <span id="ptrText">당겨서 새로고침</span>
+    </div>
 
     <!-- ───────── 피드 ───────── -->
     <main class="feed" id="feed" aria-live="polite"></main>
 
     <!-- ───────── 하단 독(Dock): 배너 광고 슬롯 + 탭바 (불투명 · 겹침 0) ───────── -->
     <div class="dock" id="dock">
-      <!-- 하단 고정 배너 광고 자리 (AdMob 배너로 교체) -->
-      <div class="ad-banner" id="adBanner" role="complementary" aria-label="하단 배너 광고 영역">
+      <!-- 하단 고정 배너 광고 자리 (네이티브 앱에서는 AdMob 배너가 이 자리에 표시) -->
+      <div class="ad-banner" id="adBanner" data-ad-slot="banner" role="complementary" aria-label="광고">
         <div class="ad-banner-inner">
           <span class="ad-chip">AD</span>
-          <span class="ad-banner-text">배너 광고 영역 <em>320×50 · AdMob 배너로 교체</em></span>
+          <span class="ad-label">광고</span>
         </div>
       </div>
 
-      <!-- 하단 탭바 -->
+      <!-- 하단 탭바 (단일 라인 SVG 아이콘) -->
       <nav class="tabbar" id="tabbar" aria-label="메인 탭">
         <button class="tab is-active" type="button" data-tab="all" aria-current="page">
-          <span class="tab-ico" aria-hidden="true">🔥</span>
+          <span class="tab-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+          </span>
           <span class="tab-label">전체 TOP</span>
         </button>
         <button class="tab" type="button" data-tab="humor">
-          <span class="tab-ico" aria-hidden="true">😂</span>
+          <span class="tab-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle class="ico-fill" cx="12" cy="12" r="9"/><path class="ico-line" d="M8.4 14.2a4.3 4.3 0 0 0 7.2 0"/><path class="ico-line" d="M9 9.4h.01M15 9.4h.01"/></svg>
+          </span>
           <span class="tab-label">유머·썰</span>
         </button>
         <button class="tab" type="button" data-tab="hotdeal">
-          <span class="tab-ico" aria-hidden="true">🔥</span>
+          <span class="tab-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle class="ico-dot" cx="7.5" cy="7.5" r="1.3"/></svg>
+          </span>
           <span class="tab-label">핫딜</span>
         </button>
         <button class="tab" type="button" data-tab="saved">
-          <span class="tab-ico" aria-hidden="true">🔖</span>
+          <span class="tab-ico" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>
+          </span>
           <span class="tab-label">저장함</span>
         </button>
       </nav>
     </div>
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- ───────── 첫 실행 온보딩 / 설정 시트 ───────── -->
+    <div class="sheet-backdrop" id="onboarding" hidden>
+      <div class="sheet" id="onbSheet" role="dialog" aria-modal="true" aria-labelledby="onbTitle" tabindex="-1">
+        <div class="sheet-grab" aria-hidden="true"></div>
+        <span class="sheet-kicker">오늘의탑</span>
+        <h2 class="sheet-title" id="onbTitle">보고 싶은 커뮤니티를 골라 주세요</h2>
+        <p class="sheet-desc" id="onbDesc">6곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.</p>
+
+        <div class="onb-sites" id="onbSites" role="group" aria-label="관심 커뮤니티 선택"></div>
+
+        <label class="onb-row" for="onbHideSensitive">
+          <span class="onb-row-text">
+            <strong>정치·민감 글 숨기기</strong>
+            <span>정치·사회 이슈 글은 기본으로 가려요</span>
+          </span>
+          <span class="switch">
+            <input type="checkbox" id="onbHideSensitive" checked>
+            <span class="switch-track" aria-hidden="true"></span>
+          </span>
+        </label>
+
+        <p class="onb-hint" id="onbHint" hidden>최소 1곳 이상 선택해 주세요</p>
+
+        <button class="onb-start" id="onbStart" type="button">오늘의탑 시작하기</button>
+        <button class="onb-skip" id="onbSkip" type="button">기본 설정으로 시작</button>
+      </div>
+    </div>
   </div>
 
   <script type="module" src="./js/app.js"></script>

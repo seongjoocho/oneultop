@@ -3,7 +3,7 @@
 > 저장소: <https://github.com/seongjoocho/oneultop> (private) · 자동 수집: GitHub Actions(개드립·더쿠·네이트판, 2시간마다) + 갤럭시북(에펨·루리웹·뽐뿌, `collector/run_domestic.bat`)
 
 에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 6개 커뮤니티의 인기글을 한 화면에 모아 보는 모바일 퍼스트 앱 시제품과 6곳 통합 수집기입니다.
-**화이트 클린** 톤(매트 화이트 `#F5F7FA` · 순백 카드 `#FFFFFF` · Pretendard)을 유지하면서 **v2 시인성 업그레이드**를 적용했습니다: 1위는 딥 차콜→로열블루 다크 히어로 카드 · 2·3위는 좌측 3px 컬러 액센트 바 + 컬러 순위 숫자 · 댓글 100+/조회 20,000+ 글에 `🔥 HOT` 칩과 진한 수치 강조 · 좌측 에디토리얼 순위 컬럼 · 출처 배지 사이트 컬러 틴트 · 하단 광고 슬롯+탭바를 하나의 불투명 독(Dock)으로 묶어 겹침 제거. 추후 Capacitor로 Android AAB / iOS IPA를 감쌀 수 있는 정적 구조입니다.
+**화이트 클린** 톤(매트 화이트 `#F5F7FA` · 순백 카드 `#FFFFFF` · Pretendard)을 유지하면서 **v3 앱다움 업그레이드**를 적용했습니다: 하단 4탭 단일 라인 SVG 아이콘(활성 블루 채움) · 메타 12.5px·제목 15.5px·칩 36px·터치 타깃 44px · 1위 다크 히어로 카드 20%+ 압축(제목 17px) · `HOT` 기준 댓글 300+/조회 50,000+ · 상대시간(`N분 전 갱신`, 60초 자동 갱신)과 복귀 시 자동 재조회 · 출시용 문구/목업 제거(`AD 광고` 라벨) · 첫 실행 온보딩(관심 커뮤니티·정치·민감 숨기기) · 카드 공유 · 당겨서 새로고침 + 햅틱 · `새 글 N개` 배지 · 저장함 전체 삭제. 추후 Capacitor로 Android AAB / iOS IPA를 감쌀 수 있는 정적 구조입니다.
 
 ## 폴더 구조
 
@@ -13,12 +13,13 @@ work/oneultop/
 ├─ app/                          ← 앱 시제품 (정적 파일, 빌드 없음) / Vercel Root Directory
 │  ├─ index.html                 단일 화면 (헤더 · 필터 칩 · 스위치 · 피드 · 광고 자리 · 탭바)
 │  ├─ css/styles.css             화이트 클린 스타일
-│  ├─ js/app.js                  탭/필터/정치·민감 숨기기/북마크(localStorage)/외부 열기
+│  ├─ js/app.js                  탭/필터/정치·민감 숨기기/북마크(localStorage)/외부 열기 · 온보딩·공유·당겨서 새로고침·새 글 배지
 │  ├─ data/feed.json             6곳 수집 결과 (수집기가 갱신)
 │  ├─ fonts/                     Pretendard Regular·Medium·SemiBold·Bold (OFL)
 │  ├─ icons/                     icon.svg + icon-192/512/maskable-512.png
 │  └─ manifest.json              PWA 매니페스트 (name·theme_color·icons)
 ├─ tools/capture_preview.py      390×844 @2x 미리보기 캡처 (임시 서버 기동 → 캡처 → 종료)
+├─ tools/capture_preview_v3.py   v3 캡처(TOP·온보딩) + 동작 자동 검증
 └─ collector/                    ← 갤럭시북용 6곳 수집기
    ├─ collect.mjs                Node 18+ 무의존성 수집기 (순차 · 1.5~2초 딜레이 · 15초 타임아웃)
    ├─ samples.mjs                해외 IP에서 막히는 사이트용 "수집 대기 예시" 카드 문구
@@ -59,5 +60,6 @@ node work/oneultop/collector/collect.mjs        # 6곳 순차 수집 → app/dat
 - `feed.json` → `meta.status`(사이트별 성공/건수/오류), `meta.totals`(real/stale/sample), `items[]`(rank는 사이트 내 순위).
 - 앱 "전체 TOP"은 6개 사이트를 **1위 → 2위 → 3위 라운드로빈**으로 섞어 보여 줍니다.
 - 광고 자리: 피드 **6번째 카드 뒤** 네이티브(`.ad-native`) + **하단 고정 배너**(`.ad-banner`). 출시 시 AdMob으로 교체할 placeholder이며 점선 + `AD` 칩으로만 표시됩니다.
-- 북마크: `localStorage` 키 `oneultop.saved.v1`, 설정: `oneultop.prefs.v1`.
+- 북마크: `localStorage` 키 `oneultop.saved.v1`, 설정: `oneultop.prefs.v1`(`hideSensitive`·관심 커뮤니티 `sites`), 온보딩 완료: `oneultop.onboarded.v1`, 마지막 확인 글: `oneultop.seen.v1`, 최근 정상 피드 캐시: `oneultop.feed.cache.v1`.
+- 온보딩/설정 재확인: 헤더 톱니(설정) 버튼 또는 `?onboarding=1` 쿼리.
 - 저작권: 제목과 원문 링크만 모아 표시하며, 본문은 저장·재게시하지 않습니다. 앱 하단에 안내 문구 포함.

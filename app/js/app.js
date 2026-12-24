@@ -1,13 +1,17 @@
 /* ============================================================
-   오늘의탑 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v3 — 앱 로직 (순수 ES 모듈, 의존성 없음)
    - feed.json 로드 → 탭(전체/유머·썰/핫딜/저장함) · 커뮤니티 칩 · 정치·민감 숨기기
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
-   - 광고 자리(네이티브 6번째 뒤 / 하단 배너)는 출시 시 AdMob으로 교체할 placeholder
+   - 첫 실행 온보딩 · 카드 공유 · 당겨서 새로고침 · 새 글 배지 · 상대시간 자동 갱신
+   - 광고 자리(네이티브 6번째 뒤 / 하단 배너)는 네이티브 앱에서 AdMob이 채움
    ============================================================ */
 
 const FEED_URL = './data/feed.json';
 const SAVED_KEY = 'oneultop.saved.v1';
 const PREFS_KEY = 'oneultop.prefs.v1';
+const ONBOARD_KEY = 'oneultop.onboarded.v1';
+const SEEN_KEY = 'oneultop.seen.v1';
+const FEED_CACHE_KEY = 'oneultop.feed.cache.v1';
 
 /* 사이트별 포인트 색 (배지 점) */
 const SITE_COLORS = {
@@ -19,7 +23,7 @@ const SITE_COLORS = {
   ppomppu: '#F03E3E',
 };
 
-/* 출처 배지 톤 (v2: 사이트 컬러로 한 단계 선명하게) */
+/* 출처 배지 톤 */
 const SITE_TONES = {
   fmkorea: { bg: '#E6EBFE', fg: '#364FC7' },
   dogdrip: { bg: '#FFF1DC', fg: '#B45309' },
@@ -29,9 +33,9 @@ const SITE_TONES = {
   ppomppu: { bg: '#FFE5E5', fg: '#C92A2A' },
 };
 
-/* HOT 기준: 댓글 100+ 또는 조회 20,000+ */
-const HOT_COMMENTS = 100;
-const HOT_VIEWS = 20000;
+/* HOT 기준 (v3): 댓글 300+ 또는 조회 50,000+ — 진짜 폭발한 소수 글만 강조 */
+const HOT_COMMENTS = 300;
+const HOT_VIEWS = 50000;
 
 /* 핫딜 탭에 함께 모을 키워드 (뽐뿌 외 사이트의 딜 글) */
 const DEAL_RE = /(핫딜|특가|초특가|할인|쿠폰|세일|최저가|무료\s*나눔|공짜|떴다|가격\s*오류|역대급\s*가격)/i;
@@ -40,23 +44,46 @@ const DEAL_RE = /(핫딜|특가|초특가|할인|쿠폰|세일|최저가|무료\
 const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|자살|사망|성폭행|성폭력|마약|음주운전|학폭|학교폭력|살인|피해자|尹)/;
 
 const ICON = {
-  bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
-  bookmarkFill: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+  bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+  bookmarkFill: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 7.5 12 3.5l4 4"/><path d="M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>',
   comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.5-.7L3 21l1.7-4.6A8.3 8.3 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>',
   eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5.5 12 5.5 22.5 12 22.5 12 18.5 18.5 12 18.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
   thumb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10.5V21H4.2A1.2 1.2 0 0 1 3 19.8v-8.1A1.2 1.2 0 0 1 4.2 10.5H7z"/><path d="M7 10.5l4.1-7.2a1.9 1.9 0 0 1 3.6 1v4.4h4.9a2 2 0 0 1 2 2.4l-1.3 7a2 2 0 0 1-2 1.6H7"/></svg>',
+  flameSm: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   emptyBookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
   emptyFeed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7"/></svg>',
 };
+
+const DEFAULT_SITES = [
+  { id: 'fmkorea', name: '에펨코리아', short: '에펨', group: 'humor' },
+  { id: 'dogdrip', name: '개드립', short: '개드립', group: 'humor' },
+  { id: 'ruliweb', name: '루리웹', short: '루리웹', group: 'humor' },
+  { id: 'theqoo', name: '더쿠', short: '더쿠', group: 'humor' },
+  { id: 'natepann', name: '네이트판', short: '네이트판', group: 'humor' },
+  { id: 'ppomppu', name: '뽐뿌', short: '뽐뿌', group: 'hotdeal' },
+];
 
 const state = {
   feed: null,
   tab: 'all',
   site: 'all',
+  enabled: null,      // null = 6곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
   hideSensitive: true,
-  saved: new Map(), // id -> { item, savedAt }
+  saved: new Map(),   // id -> { item, savedAt }
   loading: false,
+  usingStale: false,  // 새 수집 실패 → 마지막 정상 목록 표시 중
   toastTimer: null,
+  tickTimer: null,
+  seenIds: new Set(),
+  seenInitialized: false,
+  newIds: new Set(),
+  lastFetchAt: 0,
+  onboarded: false,
+  onboardingOpen: false,
+  onboardingMode: 'first',
+  onbSelected: new Set(),
 };
 
 const el = {};
@@ -67,6 +94,10 @@ const $ = (id) => document.getElementById(id);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => (n == null ? '' : Number(n).toLocaleString('ko-KR'));
+
+function haptic(ms = 10) {
+  try { navigator.vibrate?.(ms); } catch { /* 미지원 기기 무시 */ }
+}
 
 function storageGet(key, fallback) {
   try {
@@ -96,6 +127,41 @@ function formatKst(iso) {
   return `${k.getUTCMonth() + 1}.${p(k.getUTCDate())} ${p(k.getUTCHours())}:${p(k.getUTCMinutes())} 갱신`;
 }
 
+/** 상대시간: 방금 갱신 / N분 전 갱신 / N시간 전 갱신 / N일 전 갱신 */
+function relTime(iso) {
+  const t = Date.parse(iso || '');
+  if (!t) return '';
+  const diff = Math.max(0, Date.now() - t);
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return '방금 갱신';
+  if (min < 60) return `${min}분 전 갱신`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}시간 전 갱신`;
+  const day = Math.floor(hr / 24);
+  if (day < 7) return `${day}일 전 갱신`;
+  return formatKst(iso);
+}
+
+/** 게시글 시간 표기 정리: '5 시간 전'·'11:32'는 그대로, RFC/ISO 날짜 문자열은 상대시간으로 */
+function formatItemTime(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return '';
+  if (/GMT|UTC|^[A-Za-z]{3},|^\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const t = Date.parse(s);
+    if (!Number.isNaN(t)) {
+      const min = Math.floor(Math.max(0, Date.now() - t) / 60000);
+      if (min < 1) return '방금 전';
+      if (min < 60) return `${min}분 전`;
+      const hr = Math.floor(min / 60);
+      if (hr < 24) return `${hr}시간 전`;
+      const day = Math.floor(hr / 24);
+      if (day < 7) return `${day}일 전`;
+      return formatKst(s).replace(/ 갱신$/, '');
+    }
+  }
+  return s;
+}
+
 function toast(msg) {
   el.toast.textContent = msg;
   el.toast.classList.add('show');
@@ -105,20 +171,67 @@ function toast(msg) {
 
 /* ─────────────────────────── 데이터 ─────────────────────────── */
 
-async function loadFeed(force = false) {
-  if (state.loading) return false;
+function readCache() {
+  const data = storageGet(FEED_CACHE_KEY, null);
+  if (!data || !Array.isArray(data.items)) return null;
+  const items = data.items.filter((it) => it && it.id && !it.sample);
+  if (!items.length) return null;
+  return { ...data, items };
+}
+
+function writeCache(data) {
+  storageSet(FEED_CACHE_KEY, data);
+}
+
+function persistSeen() {
+  storageSet(SEEN_KEY, [...state.seenIds].slice(-500));
+}
+
+/** 새 피드를 반영하고, 마지막 확인 시점 대비 새 글 id를 모읍니다. */
+function applyFeed(data, stale) {
+  state.feed = data;
+  state.usingStale = !!stale;
+  const ids = data.items.map((it) => it.id);
+  if (!state.seenInitialized) {
+    state.seenIds = new Set(ids);
+    state.seenInitialized = true;
+    persistSeen();
+    return;
+  }
+  for (const id of ids) {
+    if (!state.seenIds.has(id)) state.newIds.add(id);
+  }
+}
+
+async function loadFeed() {
+  if (state.loading) return { ok: false, busy: true };
   state.loading = true;
   try {
     const res = await fetch(`${FEED_URL}?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     if (!data || !Array.isArray(data.items)) throw new Error('feed.json 형식 오류');
-    state.feed = data;
-    return true;
+    // 샘플/목업 항목은 출시 화면에 절대 노출하지 않는다
+    const items = data.items.filter((it) => it && it.id && !it.sample);
+    if (!items.length) throw new Error('표시할 수 있는 글이 없습니다');
+    const clean = { ...data, items };
+    applyFeed(clean, false);
+    writeCache(clean);
+    state.lastFetchAt = Date.now();
+    return { ok: true };
   } catch (err) {
-    console.error('[오늘의탑] 피드 로드 실패', err);
-    if (!state.feed) renderLoadError();
-    return false;
+    console.warn('[오늘의탑] 피드 로드 실패', err);
+    // 실제 수집 실패 시: 마지막 정상 목록 유지 + 조용한 '이전 목록 표시 중' 배지
+    if (state.feed) {
+      state.usingStale = true;
+      return { ok: false, kept: true };
+    }
+    const cached = readCache();
+    if (cached) {
+      applyFeed(cached, true);
+      return { ok: false, kept: true, cached: true };
+    }
+    return { ok: false, kept: false };
   } finally {
     state.loading = false;
   }
@@ -126,15 +239,19 @@ async function loadFeed(force = false) {
 
 function siteList() {
   const sites = state.feed?.meta?.sites;
-  if (Array.isArray(sites) && sites.length) return sites;
-  return [
-    { id: 'fmkorea', name: '에펨코리아', short: '에펨', group: 'humor' },
-    { id: 'dogdrip', name: '개드립', short: '개드립', group: 'humor' },
-    { id: 'ruliweb', name: '루리웹', short: '루리웹', group: 'humor' },
-    { id: 'theqoo', name: '더쿠', short: '더쿠', group: 'humor' },
-    { id: 'natepann', name: '네이트판', short: '네이트판', group: 'humor' },
-    { id: 'ppomppu', name: '뽐뿌', short: '뽐뿌', group: 'hotdeal' },
-  ];
+  return Array.isArray(sites) && sites.length ? sites : DEFAULT_SITES;
+}
+
+function enabledSiteIds() {
+  const all = siteList().map((s) => s.id);
+  if (!Array.isArray(state.enabled) || !state.enabled.length) return all;
+  const set = new Set(state.enabled);
+  const filtered = all.filter((id) => set.has(id));
+  return filtered.length ? filtered : all;
+}
+
+function persistPrefs() {
+  storageSet(PREFS_KEY, { hideSensitive: state.hideSensitive, sites: enabledSiteIds() });
 }
 
 function isSensitive(it) {
@@ -157,15 +274,11 @@ function tabMatch(it, tab) {
 
 /**
  * 전체 TOP 순서: 사이트별 1위 → 2위 → 3위 … 라운드로빈 인터리브
- * (실데이터 먼저, '수집 대기 예시'는 맨 뒤에 묶어서 표시)
  */
 function orderItems(items) {
-  const real = items.filter((i) => !i.sample);
-  const samples = items.filter((i) => i.sample);
   const siteIds = siteList().map((s) => s.id);
-
   const groups = new Map();
-  for (const it of real) {
+  for (const it of items) {
     if (!groups.has(it.site)) groups.set(it.site, []);
     groups.get(it.site).push(it);
   }
@@ -180,30 +293,39 @@ function orderItems(items) {
       if (g[i]) out.push(g[i]);
     }
   }
-
-  const sg = new Map();
-  for (const it of samples) {
-    if (!sg.has(it.site)) sg.set(it.site, []);
-    sg.get(it.site).push(it);
-  }
-  for (const g of sg.values()) g.sort((a, b) => (a.rank || 0) - (b.rank || 0));
-  const sampleSites = [...siteIds, ...[...sg.keys()].filter((id) => !siteIds.includes(id))];
-  for (const id of sampleSites) for (const it of sg.get(id) || []) out.push(it);
-
   return out;
+}
+
+function findItem(id) {
+  if (state.saved.has(id)) return state.saved.get(id).item;
+  return (state.feed?.items || []).find((it) => it.id === id) || null;
 }
 
 /* ─────────────────────────── 렌더 ─────────────────────────── */
 
 function renderChips() {
+  const prevLeft = el.siteChips.scrollLeft;
   const sites = siteList();
+  const enabled = new Set(enabledSiteIds());
   const chips = [`<button class="chip${state.site === 'all' ? ' is-active' : ''}" type="button" data-site="all" aria-pressed="${state.site === 'all'}">전체</button>`];
   for (const s of sites) {
+    if (!enabled.has(s.id)) continue;
     const active = state.site === s.id;
     const color = SITE_COLORS[s.id] || '#8B95A1';
     chips.push(`<button class="chip${active ? ' is-active' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}"><i class="chip-dot" style="--c:${color}"></i>${esc(s.short || s.name)}</button>`);
   }
   el.siteChips.innerHTML = chips.join('');
+  el.siteChips.scrollLeft = prevLeft;
+}
+
+function scrollActiveChip(smooth = true) {
+  const active = el.siteChips.querySelector('.chip.is-active');
+  if (!active) return;
+  const max = Math.max(0, el.siteChips.scrollWidth - el.siteChips.clientWidth);
+  const target = Math.max(0, Math.min(max, active.offsetLeft - (el.siteChips.clientWidth - active.offsetWidth) / 2));
+  if (Math.abs(target - el.siteChips.scrollLeft) > 2) {
+    el.siteChips.scrollTo({ left: target, behavior: smooth ? 'smooth' : 'auto' });
+  }
 }
 
 function cardHTML(item, rank, saved) {
@@ -212,50 +334,39 @@ function cardHTML(item, rank, saved) {
   const sites = siteList();
   const siteMeta = sites.find((s) => s.id === item.site);
   const short = item.short || siteMeta?.short || item.siteName || item.site;
-  const isSample = !!item.sample;
-  const isStale = !!item.stale;
-  const isHero = rank === 1 && !isSample;
-  const hot = !isSample && ((item.comments ?? 0) >= HOT_COMMENTS || (item.views ?? 0) >= HOT_VIEWS);
+  const isHero = rank === 1;
+  const hot = (item.comments ?? 0) >= HOT_COMMENTS || (item.views ?? 0) >= HOT_VIEWS;
 
   const cat = item.category && item.category !== '핫딜' && item.category !== '인기' ? `<span class="cat">${esc(item.category)}</span>` : '';
   const popularTag = item.category === '인기' ? '<span class="cat">인기</span>' : '';
-  const badge = isSample
-    ? '<span class="sample-badge">수집 대기 예시</span>'
-    : isStale
-      ? '<span class="sample-badge">이전 수집분</span>'
-      : '';
-  const hotChip = hot ? '<span class="hot-chip" title="댓글 100+ 또는 조회 20,000+">🔥 HOT</span>' : '';
+  const hotChip = hot ? `<span class="hot-chip" title="댓글 300+ 또는 조회 50,000+">${ICON.flameSm}HOT</span>` : '';
 
   const siteBadge = `<span class="site-badge" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"><i class="site-dot"></i>${esc(short)}</span>`;
-  const bmBtn = `<button class="bm-btn${saved ? ' is-saved' : ''}" type="button" data-action="bookmark" aria-label="${saved ? '저장 취소' : '저장함에 저장'}" aria-pressed="${saved}">${saved ? ICON.bookmarkFill : ICON.bookmark}</button>`;
+  const actions = `<div class="card-actions">
+      <button class="act-btn share-btn" type="button" data-action="share" aria-label="링크 공유" title="공유">${ICON.share}</button>
+      <button class="act-btn bm-btn${saved ? ' is-saved' : ''}" type="button" data-action="bookmark" aria-label="${saved ? '저장 취소' : '저장함에 저장'}" aria-pressed="${saved}">${saved ? ICON.bookmarkFill : ICON.bookmark}</button>
+    </div>`;
 
   const metas = [];
-  if (isSample) {
-    metas.push('<span class="meta solo">국내 IP(갤럭시북)에서 수집되면 실제 글로 표시돼요</span>');
-  } else {
-    const hotCls = hot ? ' hot' : '';
-    if (item.comments != null) metas.push(`<span class="meta${hotCls}" title="댓글">${ICON.comment}${fmt(item.comments)}</span>`);
-    if (item.views != null) metas.push(`<span class="meta${hotCls}" title="조회">${ICON.eye}${fmt(item.views)}</span>`);
-    if (item.votes != null) metas.push(`<span class="meta" title="추천">${ICON.thumb}${fmt(item.votes)}</span>`);
-    if (item.time) metas.push(`<span class="meta time">${esc(item.time)}</span>`);
-  }
+  const hotCls = hot ? ' hot' : '';
+  if (item.comments != null) metas.push(`<span class="meta${hotCls}" title="댓글">${ICON.comment}${fmt(item.comments)}</span>`);
+  if (item.views != null) metas.push(`<span class="meta${hotCls}" title="조회">${ICON.eye}${fmt(item.views)}</span>`);
+  if (item.votes != null) metas.push(`<span class="meta" title="추천">${ICON.thumb}${fmt(item.votes)}</span>`);
+  if (item.time) metas.push(`<span class="meta time">${esc(formatItemTime(item.time))}</span>`);
 
-  const hit = isSample
-    ? '<button class="card-hit" type="button" data-action="sample" aria-label="수집 대기 예시 카드"></button>'
-    : `<a class="card-hit" href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" data-action="open" aria-label="${esc(item.title)} 원문 열기"></a>`;
+  const hit = `<a class="card-hit" href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" data-action="open" aria-label="${esc(item.title)} 원문 열기"></a>`;
 
-  /* 1위 — 딥 차콜→로열블루 다크 히어로 카드 */
+  /* 1위 — 딥 차콜→로열블루 다크 히어로 카드 (v3: 20%+ 압축) */
   if (isHero) {
     return `<article class="card hero${saved ? ' is-saved' : ''}" data-id="${esc(item.id)}">
     ${hit}
     <div class="hero-top">
       <span class="hero-rank" aria-label="1위">1</span>
-      <span class="hero-live">🔥 지금 1위</span>
+      <span class="hero-live"><i class="live-pip" aria-hidden="true"></i>지금 1위</span>
       ${siteBadge}
       ${hotChip}
       ${popularTag}${cat}
-      ${badge}
-      ${bmBtn}
+      ${actions}
     </div>
     <h2 class="card-title">${esc(item.title)}</h2>
     <div class="card-meta">${metas.join('')}</div>
@@ -266,15 +377,15 @@ function cardHTML(item, rank, saved) {
   let rankCol = '';
   let cls = '';
   if (rank != null) {
-    const rCls = rank === 1 ? ' r1' : rank === 2 ? ' r2' : rank === 3 ? ' r3' : '';
+    const rCls = rank === 2 ? ' r2' : rank === 3 ? ' r3' : '';
     rankCol = `<div class="rank-col"><span class="rank${rCls}" aria-label="${rank}위">${rank}</span></div>`;
-    if (rank === 2 && !isSample) cls = ' accent-2';
-    if (rank === 3 && !isSample) cls = ' accent-3';
+    if (rank === 2) cls = ' accent-2';
+    if (rank === 3) cls = ' accent-3';
   } else {
     cls = ' no-rank';
   }
 
-  return `<article class="card${cls}${isSample ? ' sample' : ''}${saved ? ' is-saved' : ''}" data-id="${esc(item.id)}">
+  return `<article class="card${cls}${saved ? ' is-saved' : ''}" data-id="${esc(item.id)}">
     ${hit}
     ${rankCol}
     <div class="card-body">
@@ -282,8 +393,7 @@ function cardHTML(item, rank, saved) {
         ${siteBadge}
         ${hotChip}
         ${popularTag}${cat}
-        ${badge}
-        ${bmBtn}
+        ${actions}
       </div>
       <h2 class="card-title">${esc(item.title)}</h2>
       <div class="card-meta">${metas.join('')}</div>
@@ -292,12 +402,9 @@ function cardHTML(item, rank, saved) {
 }
 
 function adNativeHTML() {
-  return `<div class="ad-native" role="complementary" aria-label="네이티브 광고 영역">
+  return `<div class="ad-native" data-ad-slot="native-feed" role="complementary" aria-label="광고">
     <span class="ad-chip">AD</span>
-    <div class="ad-copy">
-      <strong>네이티브 광고 영역</strong>
-      <span>출시 시 AdMob 네이티브 광고로 교체될 자리예요</span>
-    </div>
+    <span class="ad-label">광고</span>
   </div>`;
 }
 
@@ -309,7 +416,7 @@ function emptyHTML(tab) {
   }
   const hint = state.hideSensitive
     ? '정치·민감 글 숨기기를 끄거나 다른 커뮤니티 칩을 골라 보세요.'
-    : '잠시 후 새로고침 버튼을 눌러 보세요.';
+    : '아래로 당기거나 새로고침 버튼을 눌러 보세요.';
   return `<div class="empty">${ICON.emptyFeed}<strong>표시할 글이 없어요</strong><span>${hint}</span></div>${NOTICE_HTML}`;
 }
 
@@ -320,13 +427,7 @@ function renderFeed(items, tab) {
   }
   const html = [];
   let shown = 0;
-  let sampleLabelShown = false;
-
   for (const item of items) {
-    if (item.sample && !sampleLabelShown) {
-      html.push('<div class="group-label"><span>수집 대기 예시 · 국내 IP에서 수집되면 실제 글로 바뀌어요</span></div>');
-      sampleLabelShown = true;
-    }
     const ranked = tab !== 'saved';
     if (ranked) shown += 1;
     const rank = ranked ? shown : null;
@@ -352,16 +453,41 @@ function renderSavedBadge() {
   el.savedBadge.textContent = n > 99 ? '99+' : String(n);
 }
 
+function renderUpdatedAt() {
+  const iso = state.feed?.meta?.updatedAt;
+  if (!iso) {
+    el.updatedAt.textContent = state.feed ? '갱신 시각 없음' : '불러오는 중…';
+    el.updatedAt.removeAttribute('title');
+    return;
+  }
+  el.updatedAt.textContent = relTime(iso);
+  el.updatedAt.title = formatKst(iso);
+}
+
+function updateNewPill() {
+  const n = state.newIds.size;
+  const show = n > 0;
+  el.newPostText.textContent = `새 글 ${n}개`;
+  el.newPostBtn.classList.toggle('show', show);
+  el.newPostBtn.tabIndex = show ? 0 : -1;
+  el.newPostBtn.setAttribute('aria-hidden', show ? 'false' : 'true');
+  if (show) {
+    const top = Math.round(el.header.getBoundingClientRect().bottom + 10);
+    el.newPostBtn.style.top = `${top}px`;
+  }
+}
+
 function render() {
   const data = state.feed;
   if (!data) return;
-  const meta = data.meta || {};
-  const totals = meta.totals || {};
+  const items = data.items || [];
 
-  el.updatedAt.textContent = meta.updatedAt ? formatKst(meta.updatedAt) : '갱신 시각 없음';
-  const realN = totals.real ?? (data.items || []).filter((i) => !i.sample && !i.stale).length;
-  const sampleN = totals.sample ?? (data.items || []).filter((i) => i.sample).length;
-  el.totalCount.textContent = `실제 ${realN}건${sampleN ? ` + 예시 ${sampleN}건` : ''}`;
+  const enabled = new Set(enabledSiteIds());
+  if (state.site !== 'all' && !enabled.has(state.site)) state.site = 'all';
+
+  el.totalCount.textContent = `${items.length}건`;
+  renderUpdatedAt();
+  el.staleBadge.hidden = !(state.usingStale || items.some((it) => it.stale));
 
   renderChips();
   renderTabs();
@@ -372,7 +498,7 @@ function render() {
     list = [...state.saved.values()].sort((a, b) => b.savedAt - a.savedAt).map((s) => s.item);
     el.filterCount.textContent = `저장 ${list.length}건`;
   } else {
-    let pre = (data.items || []).filter((it) => tabMatch(it, state.tab));
+    let pre = items.filter((it) => enabled.has(it.site) && tabMatch(it, state.tab));
     if (state.site !== 'all') pre = pre.filter((it) => it.site === state.site);
     pre = orderItems(pre);
     const before = pre.length;
@@ -380,12 +506,16 @@ function render() {
     const hidden = before - list.length;
     el.filterCount.textContent = `표시 ${list.length}${hidden ? ` · 숨김 ${hidden}` : ''}`;
   }
+  el.clearSavedBtn.hidden = !(state.tab === 'saved' && state.saved.size > 0);
 
   renderFeed(list, state.tab);
+  scrollActiveChip();
+  updateNewPill();
 }
 
 function renderLoadError() {
-  el.feed.innerHTML = `<div class="empty">${ICON.emptyFeed}<strong>피드를 불러오지 못했어요</strong><span>data/feed.json 파일이 있는지 확인한 뒤<br>새로고침 버튼을 눌러 주세요.</span></div>`;
+  el.feed.innerHTML = `<div class="empty">${ICON.emptyFeed}<strong>피드를 불러오지 못했어요</strong><span>잠시 후 아래로 당기거나<br>새로고침 버튼을 눌러 주세요.</span></div>`;
+  el.totalCount.textContent = '—';
   el.updatedAt.textContent = '불러오기 실패';
 }
 
@@ -406,19 +536,76 @@ function toggleBookmark(id) {
     state.saved.delete(id);
     toast('저장함에서 뺐어요');
   } else {
-    const item = (state.feed.items || []).find((it) => it.id === id);
-    if (!item || item.sample) return;
+    const item = findItem(id);
+    if (!item) return;
     state.saved.set(id, { item, savedAt: Date.now() });
     toast('저장함에 담았어요');
   }
+  haptic(10);
   storageSet(SAVED_KEY, [...state.saved.values()]);
   render();
+}
+
+async function copyText(text) {
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch { /* 클립보드 API 실패 시 폴백 */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.left = '-9999px';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+async function shareItem(id) {
+  const item = findItem(id);
+  if (!item) return;
+  const url = item.url || location.href;
+  haptic(10);
+  if (typeof navigator.share === 'function') {
+    try {
+      await navigator.share({ title: item.title, text: `[오늘의탑] ${item.title}`, url });
+      return;
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+  const ok = await copyText(url);
+  toast(ok ? '링크 복사했어요' : '링크를 복사하지 못했어요');
+}
+
+function acknowledgeNew(silent = false) {
+  if (!state.newIds.size) return;
+  const n = state.newIds.size;
+  state.newIds.clear();
+  if (state.feed) {
+    state.seenIds = new Set(state.feed.items.map((it) => it.id));
+    state.seenInitialized = true;
+    persistSeen();
+  }
+  updateNewPill();
+  if (!silent) toast(`새 글 ${n}개를 확인했어요`);
 }
 
 function setTab(tab) {
   if (state.tab === tab) return;
   state.tab = tab;
   if (tab === 'saved') state.site = 'all';
+  haptic(10);
   render();
   window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
 }
@@ -433,13 +620,187 @@ async function refresh() {
   if (state.loading) return;
   el.refreshBtn.classList.add('spinning');
   el.refreshBtn.disabled = true;
-  const ok = await loadFeed(true);
-  if (ok) render();
-  toast(ok ? '최신 피드로 새로고침했어요' : '피드를 불러오지 못했어요');
+  const res = await loadFeed();
+  if (res.ok || res.kept) render();
+  if (res.ok) toast('최신 피드로 새로고침했어요');
+  else if (res.kept) toast('이전 목록을 표시하고 있어요');
+  else toast('피드를 불러오지 못했어요');
   setTimeout(() => {
     el.refreshBtn.classList.remove('spinning');
     el.refreshBtn.disabled = false;
   }, 350);
+}
+
+/** 앱 복귀·탭 전환 시 조용한 자동 재조회 (15초 쓰로틀) */
+async function autoRefresh() {
+  if (state.loading || !state.feed) return;
+  if (Date.now() - state.lastFetchAt < 15000) return;
+  const res = await loadFeed();
+  if (res.ok || res.kept) render();
+}
+
+/* ─────────────────────────── 온보딩 / 설정 시트 ─────────────────────────── */
+
+function renderOnbSites() {
+  const all = siteList();
+  el.onbSites.innerHTML = all.map((s) => {
+    const on = state.onbSelected.has(s.id);
+    const color = SITE_COLORS[s.id] || '#8B95A1';
+    return `<button class="onb-site" type="button" data-onb-site="${esc(s.id)}" aria-pressed="${on}">
+      <i class="onb-dot" style="--c:${color}"></i>
+      <span class="onb-name">${esc(s.name)}</span>
+      <span class="onb-check" aria-hidden="true">${ICON.check}</span>
+    </button>`;
+  }).join('');
+}
+
+function openOnboarding(mode = 'first') {
+  const isFirst = mode !== 'settings';
+  const fresh = mode === 'first';
+  state.onboardingMode = mode;
+  state.onboardingOpen = true;
+
+  const all = siteList().map((s) => s.id);
+  state.onbSelected = new Set(fresh ? all : enabledSiteIds());
+  el.onbHideSensitive.checked = fresh ? true : state.hideSensitive;
+
+  el.onbTitle.textContent = isFirst ? '보고 싶은 커뮤니티를 골라 주세요' : '설정';
+  el.onbDesc.innerHTML = isFirst
+    ? '6곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
+    : '관심 커뮤니티와 정치·민감 글 숨기기를 바꿀 수 있어요.';
+  el.onbStart.textContent = isFirst ? '오늘의탑 시작하기' : '저장하고 닫기';
+  el.onbSkip.hidden = !isFirst;
+  el.onbSkip.textContent = mode === 'test' ? '닫기' : '기본 설정으로 시작';
+  el.onbHint.hidden = true;
+  renderOnbSites();
+
+  el.onboarding.hidden = false;
+  document.body.classList.add('sheet-open');
+  requestAnimationFrame(() => {
+    el.onboarding.classList.add('is-open');
+    el.onbSheet.focus({ preventScroll: true });
+  });
+}
+
+function closeOnboarding() {
+  state.onboardingOpen = false;
+  el.onboarding.classList.remove('is-open');
+  document.body.classList.remove('sheet-open');
+  setTimeout(() => {
+    if (!state.onboardingOpen) el.onboarding.hidden = true;
+  }, 240);
+}
+
+function applyOnboarding({ skip = false } = {}) {
+  const allIds = siteList().map((s) => s.id);
+  let ids;
+  if (skip) {
+    if (state.onboardingMode === 'test') {
+      closeOnboarding();
+      return;
+    }
+    ids = allIds;
+    state.hideSensitive = true;
+    el.onbHideSensitive.checked = true;
+  } else {
+    ids = allIds.filter((id) => state.onbSelected.has(id));
+    if (!ids.length) {
+      el.onbHint.hidden = false;
+      return;
+    }
+    state.hideSensitive = el.onbHideSensitive.checked;
+  }
+
+  state.enabled = ids.length === allIds.length ? null : ids;
+  el.hideSensitive.checked = state.hideSensitive;
+  if (state.site !== 'all' && !enabledSiteIds().includes(state.site)) state.site = 'all';
+  persistPrefs();
+  storageSet(ONBOARD_KEY, { done: true, at: Date.now() });
+  state.onboarded = true;
+
+  const wasSettings = state.onboardingMode === 'settings';
+  closeOnboarding();
+  render();
+  haptic(10);
+  toast(wasSettings ? '설정을 저장했어요' : '오늘의탑을 시작해요');
+}
+
+/* ─────────────────────────── 당겨서 새로고침 ─────────────────────────── */
+
+function bindPullToRefresh() {
+  const THRESHOLD = 60; // 표시 이동 거리(px) — 손가락 이동 약 120px
+  const MAX = 92;
+  let startY = null;
+  let dist = 0;
+  let pulling = false;
+
+  const positionPtr = () => {
+    const top = Math.round(el.header.getBoundingClientRect().bottom + 8);
+    el.ptr.style.top = `${top}px`;
+  };
+
+  const paint = (d) => {
+    el.ptr.classList.add('show');
+    el.ptr.classList.toggle('ready', d >= THRESHOLD);
+    el.ptr.classList.remove('loading');
+    el.ptrText.textContent = d >= THRESHOLD ? '놓아서 새로고침' : '당겨서 새로고침';
+    const shift = Math.min(d * 0.5, 34);
+    el.feed.style.transform = shift ? `translateY(${shift}px)` : '';
+  };
+
+  const reset = () => {
+    startY = null;
+    dist = 0;
+    pulling = false;
+    el.ptr.classList.remove('show', 'ready', 'loading');
+    el.feed.style.transition = 'transform .2s ease';
+    el.feed.style.transform = '';
+    setTimeout(() => { el.feed.style.transition = ''; }, 220);
+  };
+
+  document.addEventListener('touchstart', (e) => {
+    if (state.onboardingOpen || state.loading || e.touches.length !== 1) { startY = null; return; }
+    if (window.scrollY > 0) { startY = null; return; }
+    startY = e.touches[0].clientY;
+    dist = 0;
+    pulling = false;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (startY == null) return;
+    const dy = e.touches[0].clientY - startY;
+    if (dy <= 0) {
+      if (!pulling) startY = null;
+      return;
+    }
+    if (window.scrollY > 0) { reset(); return; }
+    pulling = true;
+    dist = Math.min(MAX, dy * 0.5);
+    if (e.cancelable) e.preventDefault();
+    el.feed.style.transition = 'none';
+    positionPtr();
+    paint(dist);
+  }, { passive: false });
+
+  const finish = async () => {
+    if (startY == null) return;
+    const ready = pulling && dist >= THRESHOLD;
+    if (!ready) { reset(); return; }
+    startY = null;
+    pulling = false;
+    dist = 0;
+    haptic(10);
+    el.ptr.classList.add('show', 'loading');
+    el.ptr.classList.remove('ready');
+    el.ptrText.textContent = '새로고침 중…';
+    el.feed.style.transition = 'transform .2s ease';
+    el.feed.style.transform = 'translateY(20px)';
+    await refresh();
+    setTimeout(reset, 220);
+  };
+
+  document.addEventListener('touchend', finish, { passive: true });
+  document.addEventListener('touchcancel', reset, { passive: true });
 }
 
 /* ─────────────────────────── 초기화 ─────────────────────────── */
@@ -456,12 +817,29 @@ function bindEvents() {
   });
 
   el.openSavedBtn.addEventListener('click', () => setTab('saved'));
-  el.refreshBtn.addEventListener('click', refresh);
+  el.refreshBtn.addEventListener('click', () => { haptic(10); refresh(); });
+  el.settingsBtn.addEventListener('click', () => openOnboarding('settings'));
 
   el.hideSensitive.addEventListener('change', () => {
     state.hideSensitive = el.hideSensitive.checked;
-    storageSet(PREFS_KEY, { hideSensitive: state.hideSensitive });
+    persistPrefs();
     render();
+  });
+
+  el.clearSavedBtn.addEventListener('click', () => {
+    if (!state.saved.size) return;
+    if (!window.confirm(`저장한 글 ${state.saved.size}개를 모두 삭제할까요?`)) return;
+    state.saved.clear();
+    storageSet(SAVED_KEY, []);
+    haptic(10);
+    render();
+    toast('저장함을 비웠어요');
+  });
+
+  el.newPostBtn.addEventListener('click', () => {
+    haptic(10);
+    acknowledgeNew(false);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   el.feed.addEventListener('click', (e) => {
@@ -472,9 +850,11 @@ function bindEvents() {
       if (card) toggleBookmark(card.dataset.id);
       return;
     }
-    const sampleHit = e.target.closest('[data-action="sample"]');
-    if (sampleHit) {
-      toast('국내 IP(갤럭시북)에서 수집되면 실제 글로 바뀌어요');
+    const share = e.target.closest('[data-action="share"]');
+    if (share) {
+      e.preventDefault();
+      const card = share.closest('.card');
+      if (card) shareItem(card.dataset.id);
       return;
     }
     const openHit = e.target.closest('[data-action="open"]');
@@ -483,28 +863,98 @@ function bindEvents() {
       if (href && href !== '#' && openExternal(href)) e.preventDefault();
     }
   });
+
+  // 온보딩 / 설정 시트
+  el.onbSites.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-onb-site]');
+    if (!btn) return;
+    const id = btn.dataset.onbSite;
+    if (state.onbSelected.has(id)) state.onbSelected.delete(id);
+    else state.onbSelected.add(id);
+    btn.setAttribute('aria-pressed', state.onbSelected.has(id) ? 'true' : 'false');
+    if (state.onbSelected.size) el.onbHint.hidden = true;
+    haptic(5);
+  });
+  el.onbStart.addEventListener('click', () => applyOnboarding());
+  el.onbSkip.addEventListener('click', () => applyOnboarding({ skip: true }));
+  el.onboarding.addEventListener('click', (e) => {
+    if (e.target !== el.onboarding) return;
+    if (state.onboardingMode === 'settings') closeOnboarding();
+    else if (state.onboardingMode === 'test') closeOnboarding();
+    else applyOnboarding({ skip: true });
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.onboardingOpen) {
+      if (state.onboardingMode === 'first') applyOnboarding({ skip: true });
+      else closeOnboarding();
+    }
+  });
+
+  window.addEventListener('resize', () => { if (state.newIds.size) updateNewPill(); });
+
+  // 앱 복귀 / 화면 전환 시 자동 재조회, 백그라운드 진입 시 확인 처리
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') autoRefresh();
+    else acknowledgeNew(true);
+  });
+  window.addEventListener('pageshow', (e) => { if (e.persisted) autoRefresh(); });
+  try {
+    window.Capacitor?.Plugins?.App?.addListener?.('appStateChange', ({ isActive }) => {
+      if (isActive) autoRefresh();
+      else acknowledgeNew(true);
+    });
+  } catch { /* 웹에서는 Capacitor App 플러그인 없음 */ }
 }
 
 async function init() {
-  for (const id of ['feed', 'tabbar', 'siteChips', 'updatedAt', 'totalCount', 'filterCount', 'refreshBtn', 'openSavedBtn', 'savedBadge', 'hideSensitive', 'toast']) {
+  for (const id of [
+    'header', 'feed', 'tabbar', 'siteChips', 'updatedAt', 'totalCount', 'staleBadge', 'filterCount',
+    'refreshBtn', 'openSavedBtn', 'settingsBtn', 'savedBadge', 'hideSensitive', 'clearSavedBtn', 'toast',
+    'newPostBtn', 'newPostText', 'ptr', 'ptrText',
+    'onboarding', 'onbSheet', 'onbTitle', 'onbDesc', 'onbSites', 'onbHideSensitive', 'onbHint', 'onbStart', 'onbSkip',
+  ]) {
     el[id] = $(id);
   }
-  // 저장함 · 설정 복원
+
+  // 저장함 복원
   const savedRaw = storageGet(SAVED_KEY, []);
   if (Array.isArray(savedRaw)) {
     for (const s of savedRaw) if (s && s.item && s.item.id) state.saved.set(s.item.id, s);
   }
+
+  // 설정 복원
   const prefs = storageGet(PREFS_KEY, {});
   if (typeof prefs?.hideSensitive === 'boolean') state.hideSensitive = prefs.hideSensitive;
+  if (Array.isArray(prefs?.sites) && prefs.sites.length) {
+    const known = new Set(siteList().map((s) => s.id));
+    const picked = prefs.sites.filter((id) => known.has(id));
+    state.enabled = picked.length ? picked : null;
+  }
   el.hideSensitive.checked = state.hideSensitive;
+
+  // 마지막 확인 시점(본 적 있는 글 id) 복원
+  const seenRaw = storageGet(SEEN_KEY, null);
+  if (Array.isArray(seenRaw) && seenRaw.length) {
+    state.seenIds = new Set(seenRaw);
+    state.seenInitialized = true;
+  }
+
+  const onboarded = !!storageGet(ONBOARD_KEY, null);
+  state.onboarded = onboarded;
 
   // 커뮤니티 칩은 피드 로드 전에도 바로 그려 두기
   renderChips();
   bindEvents();
+  bindPullToRefresh();
+  state.tickTimer = setInterval(renderUpdatedAt, 60000);
 
-  const ok = await loadFeed(false);
-  if (ok) render();
+  const res = await loadFeed();
+  if (res.ok || res.kept) render();
   else renderLoadError();
+
+  const query = new URLSearchParams(location.search).get('onboarding');
+  if (query === '1') openOnboarding('test');
+  else if (!onboarded) openOnboarding('first');
 }
 
 document.addEventListener('DOMContentLoaded', init);
