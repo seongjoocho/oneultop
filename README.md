@@ -17,8 +17,9 @@ work/oneultop/
 │  ├─ js/app.js                  탭/필터/정치·민감 숨기기/북마크(localStorage)/외부 열기 · 온보딩·공유·당겨서 새로고침·새 글 배지
 │  ├─ data/feed.json             6곳 수집 결과 (수집기가 갱신)
 │  ├─ fonts/                     Pretendard Regular·Medium·SemiBold·Bold (OFL)
-│  ├─ icons/                     icon.svg + icon-192/512/maskable-512.png
+│  ├─ icons/                     icon-192/512/maskable-512 + apple-touch-icon(180) + favicon-32.png (＋ favicon.ico)
 │  └─ manifest.json              PWA 매니페스트 (name·theme_color·icons)
+├─ tools/make_icons.py           오탑 아이콘 생성기 (downloads/otop_icon_3_indigo.png → 웹·Android·iOS 아이콘)
 ├─ tools/capture_preview.py      390×844 @2x 미리보기 캡처 (임시 서버 기동 → 캡처 → 종료)
 ├─ tools/capture_preview_v3.py   v3 캡처(TOP·온보딩) + 동작 자동 검증
 └─ collector/                    ← 갤럭시북용 6곳 수집기
