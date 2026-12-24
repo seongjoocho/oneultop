@@ -1,14 +1,15 @@
-# 오늘의탑 — 16곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v3.5)
+# 오늘의탑 — 14곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v3.6)
 
-`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 다모앙 · 알구몬` 16개 커뮤니티의 인기글을 순차 수집해서
+`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학` 14개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
 - **GitHub Actions가 30분마다 자동 수집(해외 IP OK, v3.5 10곳)**: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 82쿡 · 인벤 · MLB파크 · 인스티즈 · SLR클럽
   → 새 워크플로 `downloads/collect_v35.yml`을 `.github/workflows/`에 올리면 `node collector/collect.mjs --only=dogdrip,theqoo,natepann,clien,bobaedream,82cook,inven,mlbpark,instiz,slrclub` 후 `feed.json` 자동 커밋·푸시
   (기존 `collect.yml`·`collect-2.yml`은 그대로 두어도 됨)
-- **집 갤럭시북(국내 IP)이 수동/예약 수집(v3.5 6곳)**: 에펨코리아 · 루리웹 · 뽐뿌 · **알구몬 · 웃긴대학 · 다모앙**
-  → `run_domestic.bat` 더블클릭(또는 아래 세 줄) → `run_collect.bat`은 16곳 전부 수집용
+- **집 갤럭시북(국내 IP)이 수동/예약 수집(v3.6 4곳)**: 에펨코리아 · 루리웹 · 뽐뿌 · **웃긴대학**
+  → `run_domestic.bat` 더블클릭(또는 아래 세 줄) → `run_collect.bat`은 14곳 전부 수집용
+- **다모앙 · 알구몬**은 Cloudflare 챌린지·봇 차단으로 **수집 목록에서 제외(보류)** 했습니다. 재개 대비해 파서 함수(`parseDamoang`·`parseAlgumon`)와 테스트만 코드에 남겨 둡니다.
 - 서로 `--only` 로 자기 담당만 다시 수집하므로 **상대가 채운 사이트의 데이터는 덮어쓰지 않고 그대로 보존**됩니다.
 - **v3.5 수집 규칙**: 사이트별 상한 **30건** · 교차 사이트 중복·재탕 병합(정규화 제목 유사도 80%↑ 또는 정규화 URL 동일 → 댓글/조회 높은 1개만 남기고 `alsoSites` 로 출처 병합).
 
@@ -17,11 +18,11 @@
 ```bat
 cd C:\...\oneultop
 git pull --rebase --autostash origin main
-node collector\collect.mjs --only=fmkorea,ruliweb,ppomppu,algumon,humoruniv,damoang
-git add app\data\feed.json && git commit -m "feed: 국내 6곳" && git push origin HEAD:main
+node collector\collect.mjs --only=fmkorea,ruliweb,ppomppu,humoruniv
+git add app\data\feed.json && git commit -m "feed: 국내 4곳" && git push origin HEAD:main
 ```
 
-- `collector\run_domestic.bat` **더블클릭 한 번**이면 위 4줄(pull → 국내 6곳 수집 → commit → push)을 전부 해 줍니다.
+- `collector\run_domestic.bat` **더블클릭 한 번**이면 위 4줄(pull → 국내 4곳 수집 → commit → push)을 전부 해 줍니다.
   - v3.4부터 **기본은 `pause` 없이 자동 종료** — 작업 스케줄러(`schtasks`) 무인 실행에서 창이 멈춰 있지 않습니다.
   - 결과를 보면서 실행하려면 인자를 붙이세요: `run_domestic.bat --pause`
   - v3.5부터 `git pull --rebase --autostash` 가 **실패(충돌·네트워크)해도 중단하지 않고** `git rebase --abort` 로 안전 복구한 뒤 수집을 계속합니다.
@@ -45,7 +46,7 @@ git add app\data\feed.json && git commit -m "feed: 국내 6곳" && git push orig
    `v18.x` 이상이 나오면 OK. (Windows 10 1803 이상에는 `curl.exe`가 기본 내장이라 더쿠 Cloudflare 폴백이 자동으로 동작합니다.)
 
 ### 매번 실행
-- **`run_collect.bat` 더블클릭** → 6곳 수집 → `..\app\data\feed.json` 갱신 → 결과 요약 출력 → 창이 남아 있어 결과 확인 가능.
+- **`run_collect.bat` 더블클릭** → 14곳 수집 → `..\app\data\feed.json` 갱신 → 결과 요약 출력 → 창이 남아 있어 결과 확인 가능.
 - 콘솔에서 직접 돌릴 때 (이 폴더에서):
   ```bat
   node collect.mjs
@@ -60,7 +61,7 @@ git add app\data\feed.json && git commit -m "feed: 국내 6곳" && git push orig
 | 코드 | 의미 |
 |---|---|
 | `0` | 한 사이트 이상 성공 (feed.json 갱신됨) |
-| `2` | 6곳 모두 실패 (예: 인터넷 끊김) — feed.json은 직전 상태 유지 |
+| `2` | 14곳 모두 실패 (예: 인터넷 끊김) — feed.json은 직전 상태 유지 |
 | `1` | 스크립트 오류 |
 
 ### 작업 스케줄러 등록 (선택)
@@ -86,10 +87,10 @@ oneultop/
 ├─ .github/workflows/collect.yml   GitHub Actions: 2시간마다 개드립·더쿠·네이트판 수집 → feed.json 자동 커밋·푸시
 ├─ app/data/feed.json              앱이 읽는 수집 결과 (워크플로·갤럭시북이 함께 갱신)
 └─ collector/
-   ├─ collect.mjs       6곳 수집기 본체 (Node 18+, 외부 패키지 없음)
+   ├─ collect.mjs       14곳 수집기 본체 (Node 18+, 외부 패키지 없음)
    ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (sample: true 로만 사용)
-   ├─ run_collect.bat   6곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
-   ├─ run_domestic.bat  국내 3곳(에펨·루리웹·뽐뿌)만 수집 + git pull/commit/push 까지 한 번에 (갤럭시북용)
+   ├─ run_collect.bat   14곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
+   ├─ run_domestic.bat  국내 4곳(에펨·루리웹·뽐뿌·웃긴대학)만 수집 + git pull/commit/push 까지 한 번에 (갤럭시북용)
    └─ README.md         이 문서
 ```
 
@@ -113,18 +114,18 @@ oneultop/
 | **82쿡**(v3.5) | `https://www.82cook.com/entiz/enti.php?bn=15` | `<div id="bbs"><table>` · `td.title > a[read.php?bn=15&num=…]`, `<em>N</em>` 댓글, `td.regdate`, 마지막 `td.numbers` 조회 (공지 `tr.noticeList` 제외) | ⚠️ 이 환경 연결 타임아웃(19:37 실측 HTML로 파서 검증 완료) | ✅ 수집 기대 |
 | **SLR클럽**(v3.5) | `https://www.slrclub.com/bbs/zboard.php?id=hot_article` | `td.list_ctgry` 행 · `td.sbj > a[vx2.php…no=]`, 링크 뒤 `[N]` 댓글, `td.list_date`/`list_vote`/`list_click` (정치게시판 → `sensitive` 플래그) | ✅ **성공 30건** | ✅ 그대로 성공 |
 | **웃긴대학**(v3.5 · 국내) | `https://web.humoruniv.com/board/humor/list.html?table=pds` | `tr#li_chk_pds-<번호>` 행 · `span#title_chk_*` 제목, `span.list_comment_num [N]`, `td.li_date`, 첫 `td.li_und` 조회, `span.o` 추천 | ⚠️ WAF 빈 페이지(해외 IP) — 브라우저 렌더 HTML로 파서 검증 | ✅ 국내 IP 수집 기대 |
-| **다모앙**(v3.5 · 국내) | `https://damoang.net/free` | `a.post-row` 행 · `.post-title(.post-title-read-dimmed)` · `[N]` 댓글 · `.mobile-meta`(조회/공감/시각) | ⚠️ Cloudflare 403 (해외 IP) | ✅ 국내 IP 수집 기대 (마크업 변경 대비 범용 폴백 내장) |
-| **알구몬**(v3.5 · 국내) | `https://www.algumon.com/n/deal` | `/n/deal/<번호>` 앵커 카드 · `title` 속성/앵커 텍스트 제목 · `댓글 N` · `N분 전` · 분류 `핫딜`(`hotdeal: true`) | ⚠️ 자체 차단 E001 (해외 IP) | ✅ 국내 IP 수집 기대 (마크업 변경 대비 범용 폴백 내장) |
+| **다모앙**(v3.5 · 국내 · **보류**) | `https://damoang.net/free` | `a.post-row` 행 · `.post-title(.post-title-read-dimmed)` · `[N]` 댓글 · `.mobile-meta`(조회/공감/시각) | ⚠️ Cloudflare 403 (해외 IP) | ⛔ **14곳 라인업에서 제외** (Cloudflare 차단 지속 · 파서만 코드에 보존) |
+| **알구몬**(v3.5 · 국내 · **보류**) | `https://www.algumon.com/n/deal` | `/n/deal/<번호>` 앵커 카드 · `title` 속성/앵커 텍스트 제목 · `댓글 N` · `N분 전` · 분류 `핫딜`(`hotdeal: true`) | ⚠️ 자체 차단 E001 (해외 IP) | ⛔ **14곳 라인업에서 제외** (봇 차단 지속 · 파서만 코드에 보존) |
 
 ### 동작 메모
 - **더쿠 curl 폴백**: 더쿠는 Node(undici) TLS 지문에만 `403 보안 검사중`을 줄 때가 있어, `403/430 + 챌린지 페이지`일 때 **같은 공개 페이지를 curl로 딱 1회** 더 요청합니다(우회·위조 아님). curl이 없거나 실패하면 원래 오류를 그대로 기록합니다.
 - **인코딩 자동 판별(`decodeBody`)**: BOM > XML 선언 > `<meta charset>` > Content-Type charset 순으로 선언을 보고, UTF-8·EUC-KR(EUC-KR/CP949) 후보를 모두 읽어 품질 점수(한글 +, U+FFFD·호환용 한자·제어문자 −)가 가장 높은 결과를 씁니다. 선언이 틀려도(헤더 euc-kr + 본문 UTF-8) 깨지지 않습니다. 깨진 문자가 남은 제목(`looksGarbled`)은 버립니다.
-- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 16곳 파서와 중복 병합·`crosshot.mjs` 토큰화를 검증합니다(23개 테스트).
+- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 14곳 파서(＋보류 파서 2곳)와 중복 병합·`crosshot.mjs` 토큰화를 검증합니다(24개 테스트).
 - **v3.5 중복 병합**: 서로 다른 사이트의 글이며 ① 정규화 URL(추적 파라미터 제거) 동일 또는 ② 정규화 제목 2-gram Dice 유사도 80%↑ → 댓글→조회→추천 순으로 높은 1개만 남기고 `alsoSites`에 다른 출처 사이트를 기록합니다. `applyCrossHot`은 `alsoSites`도 사이트 수에 세므로 병합돼도 'N곳 화제'가 유지됩니다.
 - **v3.5 불용어**: `고아원`·`메리크리스마스`·`남편이`·`선택적`·`싶어요`·`인체의`·`지급`·`드디어`·`아니다`·`업로드` 등 명사 우연 일치 제거 + **3자 이하 순수 영문 토큰(pop 등) 제외**(4자 이상만 인정).
 - **v3.1 클리앙**: `https://www.clien.net/service/board/park?od=T33`(공감순) → `div.list_item.symph_row[data-role=list-row]` 행, 제목 `span.subject_fixed`, 공감 `list_symph span`, 댓글 `data-comment-count`, 조회 `span.hit`("34.1 k" 표기 처리), 시각 `span.time`. 공지·홍보(`notice`·`hongbo`) 행 제외. 정치·민감 글은 `sensitive: true, sensitiveKind` 플래그.
 - **v3.1 보배드림**: `https://www.bobaedream.co.kr/list?code=best` → `table#boardlist tbody tr`, 제목 `a.bsubject`, 분류 `td.category[title]`(카드에는 '이슈·유머·블박' 등 짧은 라벨), 댓글 `strong.totreply`, 추천 `td.recomm`, 조회 `td.count`, 시각 `td.date`. 정치게시판·사고·성인 표현은 `sensitive` 플래그.
-- **v3.1 N곳 동시 HOT (`crosshot.mjs`)**: `feed.json` 전체 8곳 제목을 한국어 핵심 토큰으로 클러스터링(불용어·ㅋㅋ·jpg·ㅇㅎ·1글자·숫자·활용형·복수형 제외, 2글자는 3곳 이상일 때만) → 서로 다른 2곳 이상에서 같은 키워드가 뜨면 글에 `crossHot: { count, sites, keyword }` + `meta.crossHot.topics` 저장.
+- **v3.1 N곳 동시 HOT (`crosshot.mjs`)**: `feed.json` 전체 14곳 제목을 한국어 핵심 토큰으로 클러스터링(불용어·ㅋㅋ·jpg·ㅇㅎ·1글자·숫자·활용형·복수형 제외, 2글자는 3곳 이상일 때만) → 서로 다른 2곳 이상에서 같은 키워드가 뜨면 글에 `crossHot: { count, sites, keyword }` + `meta.crossHot.topics` 저장. **v3.6 불용어**: `이름`·`차량` 추가.
 - **v3.4 불용어 확장**: 일반·접미사·활용형 토큰(`보고`·`크리스마스에`·`manhwa`/`.manhwa`·`만화`·`성범죄`·`박차고`·`실시간`·`특보`·`관련`·`이유`·`근황`·`논란`·`정리`·`오늘`·`요즘` 등)을 제외해 오탐(`보고 3곳`·`manhwa 2곳`)을 없앴습니다.
 - **에펨·루리웹·뽐뿌 파서는 2026-12-24 갤럭시북 수집분에서 드러난 마크업 오류를 고쳐 다시 짰습니다.** 다음 국내 실행에서 결과 건수·지표를 확인하고, 마크업이 또 바뀌면 `collect.mjs`의 `parseFmkorea / parseRuliweb / parsePpomppu*`만 손보면 됩니다. 0건이면 `meta.status.<사이트>.error`에 `게시글 0건 (마크업 변경 가능성)`으로 표시됩니다.
 - **정치 글**: 더쿠는 쿠키+카테고리로 수집 단계에서 제외하고, 앱에서도 "정치·민감 글 숨기기" 토글(키워드 필터)을 제공합니다.
@@ -161,7 +162,7 @@ oneultop/
 }
 ```
 
-- `rank` = 사이트 안에서의 순서(1위부터). 앱의 "전체 TOP"은 6개 사이트 1위 → 2위 → 3위 … **라운드로빈**으로 섞어서 보여 줍니다.
+- `rank` = 사이트 안에서의 순서(1위부터). 앱의 "전체 TOP"은 14개 사이트 1위 → 2위 → 3위 … **라운드로빈**으로 섞어서 보여 줍니다.
 - `sample: true` 는 **예시 카드**(수집 대기)이며 앱에서 점선 카드 + `수집 대기 예시` 배지로 표시되고 북마크·원문 열기가 막혀 있습니다. 실제 수집이 성공하면 같은 사이트 예시는 자동으로 사라집니다.
 - `stale: true` 는 이번 회차 실패로 **이전 실제 수집분을 유지**한 경우입니다.
 

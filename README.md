@@ -1,10 +1,11 @@
 # 오늘의탑 (가칭) — 오늘의 인기글 TOP
 
-> 저장소: <https://github.com/seongjoocho/oneultop> (private) · 자동 수집: GitHub Actions(해외 10곳: 개드립·더쿠·네이트판·클리앙·보배드림·82쿡·인벤·MLB파크·인스티즈·SLR클럽, 30분마다) + 갤럭시북(국내 6곳: 에펨·루리웹·뽐뿌·알구몬·웃긴대학·다모앙, `collector/run_domestic.bat`)
+> 저장소: <https://github.com/seongjoocho/oneultop> (private) · 자동 수집: GitHub Actions(해외 10곳: 개드립·더쿠·네이트판·클리앙·보배드림·82쿡·인벤·MLB파크·인스티즈·SLR클럽, 30분마다) + 갤럭시북(국내 4곳: 에펨·루리웹·뽐뿌·웃긴대학, `collector/run_domestic.bat`)
 
-에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 다모앙 · 알구몬 **16개 커뮤니티**의 인기글을 한 화면에 모아 보는 모바일 퍼스트 앱과 16곳 통합 수집기입니다.
-**v3.5**에서 **16곳 풀라인업**(해외 10 + 국내 6, 사이트별 상한 30건 · 교차 사이트 중복·재탕 병합 · `.github/workflows` 새 파일은 `downloads/collect_v35.yml`)과 앱 UX를 크게 올렸습니다: **전체 칩 좌측 고정(sticky)** + 로고 탭 = 전체·맨 위 복귀 · **첫 실행 온보딩 제거** · **「16점 수렴 → 오탑」 스플래시 인트로**(0.95초 · 세션당 1회) · 상단 **최근 본 글 1줄 바** + 저장함 **북마크 | 최근 본 글(최대 50건)** 세그먼트 · **다크모드 3단(시스템/라이트/다크, #0B0F19/#141B2D)** · 원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 · **카드 메뉴(이 글 숨기기 · 신고하기)** · **정치·민감·욕설 글 숨기기 확장** · **핫딜 탭 엄격 판정**(전용 소스 + 분류가 핫딜인 글만) · 배지/스트립 문구 **`N곳 화제` · `지금 여러 곳에서 화제`**.
+에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 **14개 커뮤니티**의 인기글을 한 화면에 모아 보는 모바일 퍼스트 앱과 14곳 통합 수집기입니다.
+**v3.5**에서 라인업을 크게 늘리고(현재 **v3.6 14곳** = 해외 10 + 국내 4, 사이트별 상한 30건 · 교차 사이트 중복·재탕 병합) 앱 UX를 크게 올렸습니다: **전체 칩 좌측 고정(sticky)** + 로고 탭 = 전체·맨 위 복귀 · **첫 실행 온보딩 제거** · **「14점 수렴 → 오탑」 스플래시 인트로**(0.95초 · 세션당 1회) · 상단 **최근 본 글 1줄 바** + 저장함 **북마크 | 최근 본 글(최대 50건)** 세그먼트 · **다크모드 3단(시스템/라이트/다크, #0B0F19/#141B2D)** · 원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 · **카드 메뉴(이 글 숨기기 · 신고하기)** · **정치·민감·욕설 글 숨기기 확장** · **핫딜 탭 엄격 판정**(전용 소스 + 분류가 핫딜인 글만) · 배지/스트립 문구 **`N곳 화제` · `지금 여러 곳에서 화제`**. (다모앙·알구몬은 Cloudflare/봇 차단으로 **14곳 라인업에서 제외** — 파서 함수는 재개 대비로 `collector/collect.mjs`에만 보존)
 **v3.6**에서는 **Pretendard Variable 가변폰트 1파일(2.06MB)** 로 통합해 구 OTF 4개(6.32MB) 대비 **-4.2MB** 경량화하고, **타이포 위계**(히어로 제목 20px/700/1.30/-0.02em · 카드 제목 16px/600/1.38/-0.015em · 메타 12.5px/500/1.33/tabular-nums·간격 12px · 배지·칩 11.5px/600/1.20 · 섹션 헤더 15px/700)와 **읽음 대비 개선**(제목 색만 한 단계 낮추고 배지·숫자는 또렷하게 유지)을 적용했습니다. 모달·바텀시트·nextbar·스플래시 전환을 **스프링 커브 `cubic-bezier(0.22, 1, 0.36, 1)`** 로 통일하고 카드·칩·버튼에 **`:active` 눌림 피드백**(scale 0.985/0.96)을 넣었으며, **히어로 상단줄 카테고리 칩이 공유 버튼과 겹치던 버그**를 좌측 칩 그룹 `min-width:0; overflow:hidden` + 우측 액션 `z-index:1` + 390px 이하 HOT 시 카테고리 생략으로 고쳤습니다. `collector/run_domestic.bat` 은 **순수 ASCII + CRLF**로 다시 저장해 `cmd.exe` 오류(`'.json' is not recognized`, `수집을 was unexpected`)를 없앴습니다.
+**v1.0 출시팩** — AdMob 실제 ID 적용(`mobile/app.config.json`, Android 앱 `ca-app-pub-6790577552144462~6360590174` · 배너 `…/2702390077` · 네이티브 `…/6258491707`, iOS는 추후 등록 보류) · `app/app-ads.txt`(`google.com, pub-6790577552144462, DIRECT, f08c47fec0942fa0`) · **14곳 전부 수집 성공(경고 점 0개)** · Google Play 등록 에셋(`downloads/oneultop_feature_1024x500.png` + `downloads/oneultop_play_shot1~4.png`).
 **v3.1**에서 **클리앙(모두의공원 공감순)·보배드림(베스트글)** 2곳을 추가하고, 8곳 제목을 교차 클러스터링한 **⚡ N곳 동시 HOT** 배지 · **지금 동시 화제** 칩 줄 · **좌우 스와이프로 커뮤니티 칩 이동**을 넣었습니다. (v3의 SVG 탭·상대시간·온보딩·공유·당겨서 새로고침·새 글 배지·정치 숨기기 모두 유지)
 **v3.4**에서는 새 글 리텐션(**NEW 칩** · 마지막 열람 시각 `lastSeenAt` 이후 새 글 · **내 키워드 새 글 N개** 클릭 칩) · **3시간 넘은 소스 흐림/이전 데이터** · **⚡ 지금 동시 화제 펼치기/접기**(기본 1줄 → 탭하면 flex-wrap 전체 표시) · **핫딜·저장함 탭은 커뮤니티 칩 '전체'로 자동 리셋** · 푸터 **출처/제외 요청** 문구를 넣었습니다.
 **화이트 클린** 톤(매트 화이트 `#F5F7FA` · 순백 카드 `#FFFFFF` · Pretendard)을 유지하면서 **v3 앱다움 업그레이드**를 적용했습니다: 하단 4탭 단일 라인 SVG 아이콘(활성 블루 채움) · 메타 12.5px·제목 15.5px·칩 36px·터치 타깃 44px · 1위 다크 히어로 카드 20%+ 압축(제목 17px) · `HOT` 기준 댓글 300+/조회 50,000+ · 상대시간(`N분 전 갱신`, 60초 자동 갱신)과 복귀 시 자동 재조회 · 출시용 문구/목업 제거(`AD 광고` 라벨) · 첫 실행 온보딩(관심 커뮤니티·정치·민감 숨기기) · 카드 공유 · 당겨서 새로고침 + 햅틱 · `새 글 N개` 배지 · 저장함 전체 삭제. 추후 Capacitor로 Android AAB / iOS IPA를 감쌀 수 있는 정적 구조입니다.
@@ -16,9 +17,10 @@ work/oneultop/
 ├─ .github/workflows/collect.yml  ← GitHub Actions: 2시간마다 개드립·더쿠·네이트판 수집 → feed.json 자동 커밋·푸시
 ├─ app/                          ← 앱 시제품 (정적 파일, 빌드 없음) / Vercel Root Directory
 │  ├─ index.html                 단일 화면 (헤더 · 필터 칩 · 스위치 · 피드 · 광고 자리 · 탭바)
+│  ├─ app-ads.txt                AdMob app-ads.txt (google.com, pub-6790577552144462, DIRECT, f08c47fec0942fa0)
 │  ├─ css/styles.css             화이트 클린 스타일
 │  ├─ js/app.js                  탭/필터/정치·민감 숨기기/북마크(localStorage)/외부 열기 · 온보딩·공유·당겨서 새로고침·새 글 배지
-│  ├─ data/feed.json             6곳 수집 결과 (수집기가 갱신)
+│  ├─ data/feed.json             14곳 수집 결과 (수집기가 갱신)
 │  ├─ fonts/                     PretendardVariable.woff2 (v1.3.9 가변폰트 2.06MB · OFL)
 │  ├─ icons/                     icon-192/512/maskable-512 + apple-touch-icon(180) + favicon-32.png (＋ favicon.ico)
 │  └─ manifest.json              PWA 매니페스트 (name·theme_color·icons)
@@ -29,11 +31,11 @@ work/oneultop/
 ├─ tools/capture_preview_v34.py  v3.4 검증 + 미리보기·스토어용 화면 캡처 (390×844 @2x)
 ├─ tools/capture_preview.py      390×844 @2x 미리보기 캡처 (임시 서버 기동 → 캡처 → 종료)
 ├─ tools/capture_preview_v3.py   v3 캡처(TOP·온보딩) + 동작 자동 검증
-└─ collector/                    ← 갤럭시북용 6곳 수집기
+└─ collector/                    ← 14곳 통합 수집기
    ├─ collect.mjs                Node 18+ 무의존성 수집기 (순차 · 1.5~2초 딜레이 · 15초 타임아웃)
    ├─ samples.mjs                해외 IP에서 막히는 사이트용 "수집 대기 예시" 카드 문구
-   ├─ run_collect.bat            Windows 더블클릭/작업 스케줄러용 — 6곳 전부 수집 (UTF-8)
-   ├─ run_domestic.bat           갤럭시북용 — 국내 3곳(에펨·루리웹·뽐뿌) 수집 + git pull/commit/push 한 번에
+   ├─ run_collect.bat            Windows 더블클릭/작업 스케줄러용 — 14곳 전부 수집 (UTF-8)
+   ├─ run_domestic.bat           갤럭시북용 — 국내 4곳(에펨·루리웹·뽐뿌·웃긴대학) 수집 + git pull/commit/push 한 번에
    └─ README.md                  실행법 · 사이트별 현황 · GitHub Actions · Capacitor/스토어 체크리스트
 ```
 
@@ -49,26 +51,27 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory work/oneultop/app
 
 | 담당 | 사이트 | 실행 |
 |---|---|---|
-| GitHub Actions (`.github/workflows/collect.yml` · `collect-2.yml` · 새 `downloads/collect_v35.yml`) | 해외 10곳: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 82쿡 · 인벤 · MLB파크 · 인스티즈 · SLR클럽 | `downloads/collect_v35.yml`을 `.github/workflows/`에 올리면 **매 30분(`7,37 * * * *`)** → `feed.json` 변경 시 자동 커밋·푸시 |
-| 갤럭시북 (`collector/run_domestic.bat`) | 국내 6곳: 에펨코리아 · 루리웹 · 뽐뿌 · 알구몬 · 웃긴대학 · 다모앙 | 더블클릭 1번 → `git pull`(실패해도 abort 후 계속) → `--only=fmkorea,ruliweb,ppomppu,algumon,humoruniv,damoang` → commit → push |
+| GitHub Actions (`.github/workflows/collect_v35.yml`) | 해외 10곳: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 82쿡 · 인벤 · MLB파크 · 인스티즈 · SLR클럽 | **매 30분(`7,37 * * * *`)** → `feed.json` 변경 시 자동 커밋·푸시 |
+| 갤럭시북 (`collector/run_domestic.bat`) | 국내 4곳: 에펨코리아 · 루리웹 · 뽐뿌 · 웃긴대학 | 더블클릭 1번 → `git pull`(실패해도 abort 후 계속) → `--only=fmkorea,ruliweb,ppomppu,humoruniv` → commit → push |
 
 두 갈래 모두 `--only` 로 자기 담당만 다시 수집하므로 다른 쪽이 채운 데이터는 보존됩니다. 자세한 세팅은 `collector/README.md`.
 
 ## 피드 갱신
 
 ```bash
-node work/oneultop/collector/collect.mjs        # 16곳 순차 수집 → app/data/feed.json (+ 중복 병합 · crossHot 재계산)
+node work/oneultop/collector/collect.mjs        # 14곳 순차 수집 → app/data/feed.json (+ 중복 병합 · crossHot 재계산)
 ```
 
-- 해외 IP(현재 환경)에서는 **개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · SLR클럽** 9곳이 실제 수집됨(82쿡은 이 환경에서 연결 타임아웃, 파서는 19:37 실측 HTML로 검증).
-- **에펨코리아 · 루리웹 · 뽐뿌 · 알구몬 · 웃긴대학 · 다모앙** 실데이터는 국내 IP(집 갤럭시북)에서 채워지며, `--only` 실행 시 기존 실수집분이 보존됩니다.
+- 해외 IP(현재 환경)에서도 10곳, 국내 IP(갤럭시북)에서 4곳이 수집됩니다. 2026-12-24 기준 **14곳 전부 `ok: true`**.
+- **에펨코리아 · 루리웹 · 뽐뿌 · 웃긴대학** 실데이터는 국내 IP(집 갤럭시북)에서 채워지며, `--only` 실행 시 기존 실수집분이 보존됩니다.
+- **다모앙 · 알구몬**은 Cloudflare 챌린지·봇 차단으로 수집 목록에서 제외(보류)했습니다. 파서 함수는 재개 대비로 코드에만 남겨 둡니다.
 - 실패 사이트는 이전 실제 수집분이 있으면 `stale: true`로 유지합니다. 자세한 내용은 `collector/README.md`.
 
 ## 데이터·광고 자리 요약
 
 - `feed.json` → `meta.status`(사이트별 성공/건수/오류), `meta.totals`(real/stale/sample/merged), `meta.merged`(교차 사이트 중복 병합 기록), `meta.crossHot.topics`(여러 곳 화제 키워드), `items[]`(rank는 사이트 내 순위 · 사이트별 최대 30건, 교차 키워드 글은 `crossHot: { count, sites, keyword }`, 병합된 글은 `alsoSites`).
-- 앱 "전체 TOP"은 16개 사이트를 **1위 → 2위 → 3위 라운드로빈**으로 섞어 보여 줍니다.
-- **핫딜 탭(v3.5)**: 전용 핫딜 소스(`ppomppu`, `algumon` · `hotdeal: true`)와 `category`가 `핫딜·지름·할인정보·쇼핑`인 글만. 제목의 '할인·반값' 같은 단어만으로는 핫딜로 넣지 않습니다.
+- 앱 "전체 TOP"은 14개 사이트를 **1위 → 2위 → 3위 라운드로빈**으로 섞어 보여 줍니다.
+- **핫딜 탭(v3.5)**: 전용 핫딜 소스(`ppomppu` · `hotdeal: true`)와 `category`가 `핫딜·지름·할인정보·쇼핑`인 글만. 제목의 '할인·반값' 같은 단어만으로는 핫딜로 넣지 않습니다.
 - 광고 자리: 피드 **6번째 카드 뒤** 네이티브(`.ad-native`) + **하단 고정 배너**(`.ad-banner`). 출시 시 AdMob으로 교체할 placeholder이며 점선 + `AD` 칩으로만 표시됩니다.
 - 북마크: `localStorage` 키 `oneultop.saved.v1`, 설정: `oneultop.prefs.v1`(`hideSensitive`·관심 커뮤니티 `sites`), 온보딩 완료: `oneultop.onboarded.v1`, 마지막 확인 글: `oneultop.seen.v1`, 마지막 열람 시각(v3.4 NEW 판정): `oneultop.lastSeenAt.v1`, 최근 정상 피드 캐시: `oneultop.feed.cache.v1`, **v3.5**: 최근 본 글 `oneultop.recent.v1`(최대 50), 숨긴 글 `oneultop.hidden.v1`, 화면 모드 `oneultop.theme.v1`(`system|light|dark`).
 - 설정(관심 커뮤니티·화면 모드·글씨 크기·키워드·숨긴 글): 헤더 톱니(설정) 버튼 또는 `?onboarding=1` 쿼리(설정 시트 바로 열기). 첫 실행에는 온보딩 팝업이 뜨지 않습니다.

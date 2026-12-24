@@ -123,9 +123,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => {});
   if (platform === 'android') App.addListener('backButton', handleBack);
+  const adIds = CONFIG.ads[platform];
+  if (!adIds) return; // 이 플랫폼은 아직 AdMob ID 미입력(보류) — 광고 없이 동작
   startAds({
     platform,
-    ids: CONFIG.ads[platform],
+    ids: adIds,
     useTestAds: CONFIG.useTestAds,
     onPrivacyOptions: () => {
       privacyOptions = true;

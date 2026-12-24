@@ -60,14 +60,36 @@ test('현재 app.config.json 은 유효함', () => {
 test('테스트 광고 모드는 Google 데모 ID 사용', () => {
   const raw = loadConfig();
   raw.admob.useTestAds = true;
-  assert.deepEqual(resolveConfig(raw).ads, TEST_ADS);
+  const cfg = resolveConfig(raw);
+  assert.deepEqual(cfg.ads, TEST_ADS);
+  assert.deepEqual(cfg.pending, []);
 });
 
-test('실제 광고 모드: 빈 값·테스트 ID·형식 오류를 거부하고 올바른 ID 는 통과', () => {
+test('실제 광고 모드: 통째로 빈 플랫폼은 보류(pending)로 두고, 부분 입력·테스트 ID·형식 오류는 거부', () => {
   const raw = loadConfig();
-  raw.admob = { useTestAds: false, android: {}, ios: TEST_ADS.ios };
-  assert.throws(() => resolveConfig(raw), /android\.appId[\s\S]*ios\.nativeId/);
   const ids = { appId: 'ca-app-pub-1234567890123456~1234567890', bannerId: 'ca-app-pub-1234567890123456/1234567890', nativeId: 'ca-app-pub-1234567890123456/1234567891' };
+
+  // 한쪽 플랫폼만 완전히 비면 오류가 아니라 보류
+  raw.admob = { useTestAds: false, android: ids, ios: {} };
+  const one = resolveConfig(raw);
+  assert.deepEqual(one.ads, { android: ids, ios: null });
+  assert.deepEqual(one.pending, ['ios']);
+
+  // 둘 다 비어 있어도 보류 2개로 통과
+  raw.admob = { useTestAds: false, android: {}, ios: {} };
+  assert.deepEqual(resolveConfig(raw).pending, ['android', 'ios']);
+
+  // 일부만 입력한 플랫폼은 오류
+  raw.admob = { useTestAds: false, android: { appId: ids.appId }, ios: {} };
+  assert.throws(() => resolveConfig(raw), /android\.bannerId[\s\S]*android\.nativeId/);
+
+  // 테스트 ID 가 실제 모드에 남아 있으면 오류
+  raw.admob = { useTestAds: false, android: TEST_ADS.android, ios: {} };
+  assert.throws(() => resolveConfig(raw), /android\.appId[\s\S]*테스트 ID/);
+
+  // 둘 다 올바른 실제 ID 면 pending 없음
   raw.admob = { useTestAds: false, android: ids, ios: ids };
-  assert.deepEqual(resolveConfig(raw).ads, { android: ids, ios: ids });
+  const both = resolveConfig(raw);
+  assert.deepEqual(both.ads, { android: ids, ios: ids });
+  assert.deepEqual(both.pending, []);
 });

@@ -3,8 +3,12 @@
   "siteUrl": "https://oneultop.vercel.app",
   "linkMode": "inapp",
   "admob": {
-    "useTestAds": true,
-    "android": { "appId": "", "bannerId": "", "nativeId": "" },
+    "useTestAds": false,
+    "android": {
+      "appId": "ca-app-pub-6790577552144462~6360590174",
+      "bannerId": "ca-app-pub-6790577552144462/2702390077",
+      "nativeId": "ca-app-pub-6790577552144462/6258491707"
+    },
     "ios": { "appId": "", "bannerId": "", "nativeId": "" }
   }
 }

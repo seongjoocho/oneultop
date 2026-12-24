@@ -1802,8 +1802,8 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
 
 /* ─────────────────────────── v3.5 ─────────────────────────── */
 
-/* 1) 「16점 수렴 → 오탑」 브랜드 스플래시 인트로 (0.95초 · 무음 · 세션당 1회)
-      0.00–0.48s 점 16개 점등 후 중앙 수렴 · 0.45–0.72s 로고 스냅 · 0.66–0.90s 워드마크 · 0.90–1.00s 크로스페이드 */
+/* 1) 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (0.95초 · 무음 · 세션당 1회)
+      0.00–0.48s 점 14개 점등 후 중앙 수렴 · 0.45–0.72s 로고 스냅 · 0.66–0.90s 워드마크 · 0.90–1.00s 크로스페이드 */
 .splash {
   position: fixed;
   inset: 0;
@@ -1911,7 +1911,7 @@ button.brand {
   flex: 0 0 auto;
 }
 
-/* 3) '전체' 칩 좌측 고정 (16곳 끝까지 밀어도 언제든 1탭) */
+/* 3) '전체' 칩 좌측 고정 (14곳 끝까지 밀어도 언제든 1탭) */
 .chip-all { position: sticky; left: 0; z-index: 3; box-shadow: 0 0 0 3px var(--bg); }
 .chip-all::before,
 .chip-all::after { content: ""; position: absolute; top: -2px; bottom: -2px; pointer-events: none; z-index: 2; }

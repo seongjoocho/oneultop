@@ -203,6 +203,22 @@ test('v3.4 불용어: 보고·크리스마스에·manhwa·성범죄·박차고 �
   assert.ok(!extractTokens('일반 보고 제목').has('보고'));
 });
 
+test('v3.6 불용어: 이름·차량은 3곳 이상에 겹쳐도 동시 화제에서 빠진다', () => {
+  assert.ok(!extractTokens('이름을 공개합니다').has('이름'));
+  assert.ok(!extractTokens('차량 정비 후기').has('차량'));
+  const items = [
+    { id: 'a', site: 'ruliweb', title: '신작 캐릭터 이름 공개된 날' },
+    { id: 'b', site: 'mlbpark', title: '선수 이름 표기 논쟁' },
+    { id: 'c', site: 'slrclub', title: '브랜드 이름 변경 발표' },
+    { id: 'd', site: 'fmkorea', title: '차량 구매 고민 중입니다' },
+    { id: 'e', site: 'ruliweb', title: '차량 점검 받고 왔습니다' },
+    { id: 'f', site: 'bobaedream', title: '차량 정비 비용 문의' },
+  ];
+  const { topics } = applyCrossHot(items, ['fmkorea', 'ruliweb', 'mlbpark', 'slrclub', 'bobaedream']);
+  const kws = topics.map((t) => t.keyword);
+  assert.ok(!kws.includes('이름') && !kws.includes('차량'), `오탐 토큰이 남음: ${kws.join(',')}`);
+});
+
 /* ─────────────────────────── v3.5 신규 8곳 파서 ─────────────────────────── */
 
 test('82쿡: 자유게시판 표의 공지 행 제외, 제목·댓글(em)·시각·조회(마지막 numbers 칸)', () => {

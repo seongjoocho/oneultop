@@ -89,18 +89,6 @@
         "name": "웃긴대학",
         "short": "웃대",
         "group": "humor"
-      },
-      {
-        "id": "damoang",
-        "name": "다모앙",
-        "short": "다모앙",
-        "group": "humor"
-      },
-      {
-        "id": "algumon",
-        "name": "알구몬",
-        "short": "알구몬",
-        "group": "hotdeal"
       }
     ],
     "totals": {
@@ -320,36 +308,6 @@
         "sample": false,
         "stale": false,
         "carriedOver": 0
-      },
-      "damoang": {
-        "name": "다모앙",
-        "ok": false,
-        "count": 0,
-        "error": "HTTP 403 접근 차단 · Just a moment...",
-        "hint": "Cloudflare 챌린지 응답 — 국내 IP(갤럭시북)에서 다시 확인",
-        "httpStatus": 403,
-        "bytes": 5303,
-        "ms": 973,
-        "source": "https://damoang.net/free",
-        "checkedAt": "2026-12-24T11:55:20.680Z",
-        "sample": false,
-        "stale": false,
-        "carriedOver": 0
-      },
-      "algumon": {
-        "name": "알구몬",
-        "ok": false,
-        "count": 0,
-        "error": "페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)",
-        "hint": null,
-        "httpStatus": 200,
-        "bytes": 17771,
-        "ms": 1465,
-        "source": "https://www.algumon.com/n/deal",
-        "checkedAt": "2026-12-24T11:55:24.872Z",
-        "sample": false,
-        "stale": false,
-        "carriedOver": 0
       }
     },
     "crossHot": {
@@ -386,26 +344,6 @@
             "82cook"
           ],
           "posts": 7
-        },
-        {
-          "keyword": "이름",
-          "count": 3,
-          "sites": [
-            "ruliweb",
-            "mlbpark",
-            "slrclub"
-          ],
-          "posts": 3
-        },
-        {
-          "keyword": "차량",
-          "count": 3,
-          "sites": [
-            "fmkorea",
-            "ruliweb",
-            "bobaedream"
-          ],
-          "posts": 3
         },
         {
           "keyword": "총학생회장",
@@ -808,6 +746,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 7,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -815,8 +754,7 @@
           "clien"
         ],
         "keyword": "전남대"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "fmkorea-10686970854",
@@ -896,6 +834,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 12,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -903,8 +842,7 @@
           "clien"
         ],
         "keyword": "학생총회"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "fmkorea-10686530059",
@@ -1000,6 +938,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 18,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -1007,8 +946,7 @@
           "bobaedream"
         ],
         "keyword": "장애어린이"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "fmkorea-10687768784",
@@ -1024,6 +962,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 19,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -1031,8 +970,7 @@
           "clien"
         ],
         "keyword": "총학생회장"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "fmkorea-10686097140",
@@ -1048,15 +986,6 @@
       "short": "에펨",
       "group": "humor",
       "rank": 20,
-      "crossHot": {
-        "count": 3,
-        "sites": [
-          "fmkorea",
-          "ruliweb",
-          "bobaedream"
-        ],
-        "keyword": "차량"
-      },
       "collectedAt": "2026-12-24T11:55:27.045Z"
     },
     {
@@ -1073,6 +1002,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 21,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -1080,8 +1010,7 @@
           "clien"
         ],
         "keyword": "총학생회장"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "fmkorea-10687742064",
@@ -1097,6 +1026,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 22,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -1104,8 +1034,7 @@
           "clien"
         ],
         "keyword": "전남대"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "fmkorea-10687760805",
@@ -1565,15 +1494,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 3,
-      "crossHot": {
-        "count": 3,
-        "sites": [
-          "fmkorea",
-          "ruliweb",
-          "bobaedream"
-        ],
-        "keyword": "차량"
-      },
       "collectedAt": "2026-12-24T11:55:27.045Z"
     },
     {
@@ -1766,6 +1686,7 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 15,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -1773,8 +1694,7 @@
           "instiz"
         ],
         "keyword": "호불호"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "ruliweb-77848985",
@@ -1822,15 +1742,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 18,
-      "crossHot": {
-        "count": 3,
-        "sites": [
-          "ruliweb",
-          "mlbpark",
-          "slrclub"
-        ],
-        "keyword": "이름"
-      },
       "collectedAt": "2026-12-24T11:55:27.045Z"
     },
     {
@@ -1879,6 +1790,7 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 21,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -1886,8 +1798,7 @@
           "ruliweb"
         ],
         "keyword": "데이트"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "ruliweb-77849116",
@@ -1935,6 +1846,7 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 24,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 4,
         "sites": [
@@ -1944,8 +1856,7 @@
           "slrclub"
         ],
         "keyword": "산타"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "ruliweb-77849296",
@@ -1961,6 +1872,7 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 25,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -1968,8 +1880,7 @@
           "natepann"
         ],
         "keyword": "소속사"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "ruliweb-77847985",
@@ -2001,6 +1912,7 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 27,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -2008,8 +1920,7 @@
           "slrclub"
         ],
         "keyword": "변호사"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "ruliweb-77849320",
@@ -4225,16 +4136,7 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 3,
-        "sites": [
-          "fmkorea",
-          "ruliweb",
-          "bobaedream"
-        ],
-        "keyword": "차량"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "bobaedream-1057920",
@@ -4766,16 +4668,7 @@
       "short": "MLB",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 3,
-        "sites": [
-          "ruliweb",
-          "mlbpark",
-          "slrclub"
-        ],
-        "keyword": "이름"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "mlbpark-202612240120794898",
@@ -6117,16 +6010,7 @@
       "short": "SLR",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 3,
-        "sites": [
-          "ruliweb",
-          "mlbpark",
-          "slrclub"
-        ],
-        "keyword": "이름"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "slrclub-1476069",
@@ -6700,6 +6584,7 @@
       "short": "웃대",
       "group": "humor",
       "rank": 2,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -6707,8 +6592,7 @@
           "humoruniv"
         ],
         "keyword": "여자가"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "humoruniv-1437443",
@@ -6778,6 +6662,7 @@
       "alsoUrls": [
         "https://www.instiz.net/pt/7939637"
       ],
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -6785,8 +6670,7 @@
           "humoruniv"
         ],
         "keyword": "스님이"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "humoruniv-1437439",
@@ -6882,6 +6766,7 @@
       "short": "웃대",
       "group": "humor",
       "rank": 12,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -6889,8 +6774,7 @@
           "humoruniv"
         ],
         "keyword": "알바생"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "humoruniv-1437433",
@@ -6938,6 +6822,7 @@
       "short": "웃대",
       "group": "humor",
       "rank": 15,
+      "collectedAt": "2026-12-24T11:55:27.045Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -6945,8 +6830,7 @@
           "humoruniv"
         ],
         "keyword": "싫어하"
-      },
-      "collectedAt": "2026-12-24T11:55:27.045Z"
+      }
     },
     {
       "id": "humoruniv-1437430",

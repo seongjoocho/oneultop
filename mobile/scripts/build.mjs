@@ -45,18 +45,22 @@ patch(join(WWW_DIR, 'index.html'), [
   [/<\/head>/, '  <link rel="stylesheet" href="./native/native.css">\n  <script src="./native/native.js"></script>\n</head>'],
 ]);
 
-/* 4) 네이티브 프로젝트 반영 (Android 버전은 app/build.gradle 이 app.config.json 을 직접 읽습니다) */
+/* 4) 네이티브 프로젝트 반영 (Android 버전은 app/build.gradle 이 app.config.json 을 직접 읽습니다)
+   ID 가 비어 있는 보류 플랫폼(ads[platform] === null)은 기존 값을 건드리지 않습니다. */
 const androidIds = join(MOBILE_DIR, 'android', 'app', 'src', 'main', 'res', 'values', 'admob.xml');
-if (existsSync(androidIds)) {
+if (existsSync(androidIds) && cfg.ads.android) {
   patch(androidIds, [[/(name="admob_app_id"[^>]*>)[^<]*/, `$1${cfg.ads.android.appId}`]]);
 }
 const plist = join(MOBILE_DIR, 'ios', 'App', 'App', 'Info.plist');
 if (existsSync(plist)) {
-  patch(plist, [[/(<key>GADApplicationIdentifier<\/key>\s*<string>)[^<]*/, `$1${cfg.ads.ios.appId}`]]);
+  if (cfg.ads.ios) {
+    patch(plist, [[/(<key>GADApplicationIdentifier<\/key>\s*<string>)[^<]*/, `$1${cfg.ads.ios.appId}`]]);
+  }
   patch(join(MOBILE_DIR, 'ios', 'App', 'App.xcodeproj', 'project.pbxproj'), [
     [/MARKETING_VERSION = [^;]+;/g, `MARKETING_VERSION = ${cfg.version.name};`],
     [/CURRENT_PROJECT_VERSION = [^;]+;/g, `CURRENT_PROJECT_VERSION = ${cfg.version.build};`],
   ]);
 }
 
-console.log(`www 생성 완료 · v${cfg.version.name} (${cfg.version.build}) · 광고: ${cfg.useTestAds ? 'Google 테스트 ID' : '실제 ID'}`);
+const adMode = cfg.useTestAds ? 'Google 테스트 ID' : `실제 ID${cfg.pending.length ? ` · ${cfg.pending.map((p) => (p === 'ios' ? 'iOS' : 'Android')).join('·')} 미입력(보류)` : ''}`;
+console.log(`www 생성 완료 · v${cfg.version.name} (${cfg.version.build}) · 광고: ${adMode}`);

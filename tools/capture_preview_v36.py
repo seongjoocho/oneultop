@@ -10,9 +10,9 @@ v3.6 검증 항목 (v3.5 57개 회귀 위에 추가)
   F6) 히어로·카드 상단줄 겹침 0 — leftGroup.right <= actions.left (390px)
 
 v3.5 검증 항목
-  1) 16곳 칩 + 전체 칩 좌측 고정(sticky) + 좌상단 로고 탭 = 전체/맨 위 복귀
+  1) 14곳 칩 + 전체 칩 좌측 고정(sticky) + 좌상단 로고 탭 = 전체/맨 위 복귀
   2) 첫 실행 온보딩 팝업 제거 (열자마자 피드) · 설정 시트는 그대로
-  3) 「16점 수렴 → 오탑」 스플래시 인트로 (세션당 1회 · reduced-motion 시 점 없이 150ms 페이드)
+  3) 「14점 수렴 → 오탑」 스플래시 인트로 (세션당 1회 · reduced-motion 시 점 없이 150ms 페이드)
   4) 상단 '최근 본 글' 1줄 바 → 탭하면 저장함 > 최근 본 글 · 저장함 세그먼트(북마크 | 최근 본 글, 최대 50건 · 기록 전체 삭제)
   5) 화면 모드 3단(시스템/라이트/다크) — 매트 다크(#0B0F19/#141B2D)
   6) 추적 파라미터(utm_* · ref) 제거 + 원문 열기
@@ -262,12 +262,12 @@ def main():
         page.goto(base, wait_until="domcontentloaded")
         page.wait_for_timeout(220)
         sp1 = page.evaluate("() => ({ splash: !!document.getElementById('splash'), dots: document.querySelectorAll('#splash .sp-dot').length, hiding: document.getElementById('splash')?.classList.contains('is-hiding') || false, transition: document.getElementById('splash') ? getComputedStyle(document.getElementById('splash')).transition : null, dotWillChange: document.querySelector('#splash .sp-dot') ? getComputedStyle(document.querySelector('#splash .sp-dot')).willChange : null, markWillChange: document.querySelector('#splash .splash-mark') ? getComputedStyle(document.querySelector('#splash .splash-mark')).willChange : null })")
-        check("A1 인트로: 첫 진입 스플래시 표시 + 점 16개", sp1["splash"] and sp1["dots"] == 16 and not sp1["hiding"], str(sp1))
+        check("A1 인트로: 첫 진입 스플래시 표시 + 점 14개", sp1["splash"] and sp1["dots"] == 14 and not sp1["hiding"], str(sp1))
         check("F5a 스플래시 전환 = 스프링 커브 · 점/로고 will-change 제거", "cubic-bezier(0.22, 1, 0.36, 1)" in (sp1["transition"] or "") and sp1["dotWillChange"] == "auto" and sp1["markWillChange"] == "auto", f'transition={sp1["transition"]} wc={sp1["dotWillChange"]}/{sp1["markWillChange"]}')
         wait_cards(page)
         info = page.evaluate(INFO_JS)
         check("A2 첫 실행 온보딩 팝업 없음 — 바로 인기글 표시", (not info["onboardingOpen"]) and info["cards"] > 0, f'cards={info["cards"]} onbOpen={info["onboardingOpen"]}')
-        check("A3 16곳 커뮤니티 칩 + 전체 칩 = 17개", len(info["siteChips"]) == 17 and info["siteChips"][0]["site"] == "all", str([c["site"] for c in info["siteChips"]]))
+        check("A3 14곳 커뮤니티 칩 + 전체 칩 = 15개", len(info["siteChips"]) == 15 and info["siteChips"][0]["site"] == "all", str([c["site"] for c in info["siteChips"]]))
         check("A4 전체 탭 = 4개 탭 유지", info["tabs"] == ["all", "humor", "hotdeal", "saved"], str(info["tabs"]))
 
         page.wait_for_timeout(1150)
@@ -672,7 +672,7 @@ def main():
         page.screenshot(path=os.path.join(HERE, "..", "_tmp", "v36_settings.png"))
         n1 = page.evaluate(INFO_JS)
         n_sites = page.evaluate("() => document.querySelectorAll('#onbSites .onb-site').length")
-        check("N1 설정 시트 열림 (커뮤니티 16곳 · 화면 모드)", n1["sheetOpen"] and n_sites == 16, f'sheet={n1["sheetOpen"]} sites={n_sites}')
+        check("N1 설정 시트 열림 (커뮤니티 14곳 · 화면 모드)", n1["sheetOpen"] and n_sites == 14, f'sheet={n1["sheetOpen"]} sites={n_sites}')
         check("F3d 설정 섹션 헤더 .set-h 15px/700/1.30/-0.01em", n1["typo"]["setH"] is not None and n1["typo"]["setH"]["fs"] == "15px" and n1["typo"]["setH"]["fw"] == "700" and n1["typo"]["setH"]["lh"] == "19.5px" and n1["typo"]["setH"]["ls"] == "-0.15px", str(n1["typo"]["setH"]))
         ctx.close()
         browser.close()

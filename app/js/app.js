@@ -1,6 +1,6 @@
 /* ============================================================
    오늘의탑 v3.5 — 앱 로직 (순수 ES 모듈, 의존성 없음)
-   - v3.5: 16곳 풀라인업 · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
+   - v3.6: 14곳 라인업(다모앙·알구몬 제외) · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
            0.8초 오탑 스플래시 인트로 · 상단 '최근 본 글' 1줄 바(탭 → 저장함>최근 본 글) ·
            저장함 세그먼트(북마크 | 최근 본 글 최대 50건) · 다크모드 3단(시스템/라이트/다크) ·
            원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 ·
@@ -50,7 +50,7 @@ const FONT_DEFAULT = 'md';
 /* v3.3 — 애니메이션 (첫 화면 스태거는 10장까지만) */
 const STAGGER_MAX = 10;
 
-/* 사이트별 포인트 색 (배지 점) — v3.5 16곳 */
+/* 사이트별 포인트 색 (배지 점) — v3.6 14곳 */
 const SITE_COLORS = {
   fmkorea: '#4263EB',
   dogdrip: '#F08C00',
@@ -66,8 +66,6 @@ const SITE_COLORS = {
   '82cook': '#2B8A3E',    // 포레스트
   slrclub: '#6C757D',     // 슬레이트 그레이
   humoruniv: '#D9480F',   // 번트 오렌지
-  damoang: '#AE3EC9',     // 퍼플
-  algumon: '#0C8599',     // 딥 시안
 };
 
 /* 출처 배지 톤 */
@@ -86,8 +84,6 @@ const SITE_TONES = {
   '82cook': { bg: '#E1F3E6', fg: '#2B8A3E' },
   slrclub: { bg: '#EEF0F3', fg: '#495057' },
   humoruniv: { bg: '#FFE9DC', fg: '#D9480F' },
-  damoang: { bg: '#F5E6FA', fg: '#9C36B5' },
-  algumon: { bg: '#DCF3F7', fg: '#0C8599' },
 };
 
 /* HOT 기준 (v3): 댓글 300+ 또는 조회 50,000+ — 진짜 폭발한 소수 글만 강조 */
@@ -95,9 +91,9 @@ const HOT_COMMENTS = 300;
 const HOT_VIEWS = 50000;
 
 /* 핫딜 탭: v3.5 — 판정 엄격화.
-   전용 핫딜 소스(뽐뿌·알구몬)만 무조건 핫딜, 그 외 커뮤니티는 분류(category)에 핫딜·지름·할인정보·쇼핑이
+   전용 핫딜 소스(뽐뿌)만 무조건 핫딜, 그 외 커뮤니티는 분류(category)에 핫딜·지름·할인정보·쇼핑이
    명시된 경우만. (v3.4까지는 제목에 '할인·특가·반값' 같은 단어가 있으면 뉴스 기사까지 핫딜로 넣었다) */
-const HOTDEAL_SITE_IDS = ['ppomppu', 'algumon'];
+const HOTDEAL_SITE_IDS = ['ppomppu'];
 const HOTDEAL_CAT_RE = /(핫딜|지름|할인\s*정보|쇼핑)/;
 
 /* 정치·민감·욕설 글 숨기기 필터 (제목 기준 + 더쿠 '정치' 카테고리)
@@ -134,8 +130,6 @@ const DEFAULT_SITES = [
   { id: '82cook', name: '82쿡', short: '82쿡', group: 'humor' },
   { id: 'slrclub', name: 'SLR클럽', short: 'SLR', group: 'humor' },
   { id: 'humoruniv', name: '웃긴대학', short: '웃대', group: 'humor' },
-  { id: 'damoang', name: '다모앙', short: '다모앙', group: 'humor' },
-  { id: 'algumon', name: '알구몬', short: '알구몬', group: 'hotdeal' },
 ];
 
 /* v3.0까지의 기본 6곳 — 이전에 '전체'로 저장한 사람은 새로 추가된 2곳까지 자동 포함 */
@@ -145,7 +139,7 @@ const state = {
   feed: null,
   tab: 'all',
   site: 'all',
-  enabled: null,      // null = 8곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
+  enabled: null,      // null = 14곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
   hideSensitive: true,
   saved: new Map(),   // id -> { item, savedAt }
   loading: false,
@@ -643,7 +637,7 @@ function isSensitive(it) {
   return SENSITIVE_RE.test(it.title || '');
 }
 
-/* v3.5 — 핫딜 판정 엄격화: 전용 핫딜 소스(뽐뿌·알구몬)는 무조건,
+/* v3.5 — 핫딜 판정 엄격화: 전용 핫딜 소스(뽐뿌)는 무조건,
    그 외 커뮤니티는 분류(category)가 핫딜·지름·할인정보·쇼핑일 때만 (제목 단어 매칭 폐지) */
 function isHotdeal(it) {
   if (!it) return false;
@@ -2044,7 +2038,7 @@ function openOnboarding(mode = 'settings') {
 
   el.onbTitle.textContent = isFirst ? '보고 싶은 커뮤니티를 골라 주세요' : '설정';
   el.onbDesc.innerHTML = isFirst
-    ? '16곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
+    ? '14곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
     : '화면 모드·글씨 크기·관심 키워드·관심 커뮤니티·정치·민감·욕설 글 숨기기를 바꿀 수 있어요.';
   el.onbStart.textContent = isFirst ? '오늘의탑 시작하기' : '저장하고 닫기';
   el.onbSkip.hidden = !isFirst;
@@ -2630,7 +2624,7 @@ async function init() {
   if (query === '1') openOnboarding('settings');
 }
 
-/* v3.5 — 「16점 수렴 → 오탑」 브랜드 스플래시 인트로 (약 0.95초 · 무음 · 세션당 1회 · prefers-reduced-motion 시 점 없이 150ms 페이드) */
+/* v3.5 — 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (약 0.95초 · 무음 · 세션당 1회 · prefers-reduced-motion 시 점 없이 150ms 페이드) */
 function initSplash() {
   const sp = el.splash;
   if (!sp) return;

@@ -3,12 +3,13 @@ setlocal EnableExtensions
 cd /d "%~dp0.."
 
 rem ============================================================
-rem  Oneultop - domestic 6 sites collection + GitHub push
-rem  Sites: fmkorea, ruliweb, ppomppu, algumon, humoruniv, damoang
+rem  Oneultop - domestic 4 sites collection + GitHub push
+rem  Sites: fmkorea, ruliweb, ppomppu, humoruniv
 rem  1) git pull --rebase --autostash origin main
-rem  2) node collector/collect.mjs --only=fmkorea,ruliweb,ppomppu,algumon,humoruniv,damoang
+rem  2) node collector/collect.mjs --only=fmkorea,ruliweb,ppomppu,humoruniv
 rem  3) commit app/data/feed.json only when changed
 rem  4) push origin HEAD:main - Vercel auto redeploys when connected
+rem  NOTE: damoang/algumon are on hold (Cloudflare/bot block) and not collected.
 rem  NOTE: keep this file pure ASCII with CRLF line endings.
 rem        Do NOT add non-ASCII text or LF-only newlines.
 rem ============================================================
@@ -33,8 +34,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/4] Collect 6 domestic sites: fmkorea ruliweb ppomppu algumon humoruniv damoang
-node collector/collect.mjs --only=fmkorea,ruliweb,ppomppu,algumon,humoruniv,damoang
+echo [2/4] Collect 4 domestic sites: fmkorea ruliweb ppomppu humoruniv
+node collector/collect.mjs --only=fmkorea,ruliweb,ppomppu,humoruniv
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="2" echo [oneultop] WARN: no site succeeded this run. Check meta.status in feed.json.
@@ -46,7 +47,7 @@ if not errorlevel 1 (
   echo No changes - skip commit and push.
   goto :done
 )
-git commit -m "feed: domestic auto collect - fmkorea,ruliweb,ppomppu,algumon,humoruniv,damoang [galaxybook]"
+git commit -m "feed: domestic auto collect - fmkorea,ruliweb,ppomppu,humoruniv [galaxybook]"
 if errorlevel 1 (
   echo [oneultop] ERROR: git commit failed.
   exit /b 1

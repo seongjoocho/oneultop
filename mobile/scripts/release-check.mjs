@@ -5,7 +5,12 @@ import { MOBILE_DIR, loadConfig, resolveConfig } from './config.mjs';
 
 const problems = [];
 try {
-  if (resolveConfig(loadConfig()).useTestAds) problems.push('app.config.json: admob.useTestAds 가 true 입니다 (실제 ID 입력 후 false 로 변경).');
+  const cfg = resolveConfig(loadConfig());
+  if (cfg.useTestAds) problems.push('app.config.json: admob.useTestAds 가 true 입니다 (실제 ID 입력 후 false 로 변경).');
+  for (const platform of cfg.pending) {
+    const label = platform === 'ios' ? 'iOS' : 'Android';
+    problems.push(`app.config.json: admob.${platform} ID 가 모두 비어 있습니다 (${label} 앱 ID·배너·네이티브 광고 단위 발급 후 입력).`);
+  }
 } catch (err) {
   problems.push(err.message);
 }

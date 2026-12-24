@@ -1,12 +1,13 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 8개 커뮤니티 통합 수집기 (v3.1)
+ * 오늘의탑 — 14개 커뮤니티 통합 수집기 (v3.6)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
- *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글)
- * 출력 : ../app/data/feed.json  (+ 8곳 제목 교차 클러스터링 → crossHot / meta.crossHot)
+ *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학
+ *        (보류: 다모앙·알구몬 — Cloudflare/봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
+ * 출력 : ../app/data/feed.json  (+ 14곳 제목 교차 클러스터링 → crossHot / meta.crossHot)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (8곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (14곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500 --no-samples
  *
@@ -48,14 +49,15 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      8개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      14개 사이트 전체 수집 → ../app/data/feed.json
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
   node collect.mjs --no-samples          실패 사이트에 예시 카드 채우지 않기
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
-           instiz, mlbpark, inven, 82cook, slrclub, humoruniv, damoang, algumon`);
+           instiz, mlbpark, inven, 82cook, slrclub, humoruniv
+  (보류: damoang, algumon — Cloudflare/봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)`);
   process.exit(0);
 }
 
@@ -1554,7 +1556,8 @@ function buildSites() {
         return { items: parseSlrclub(text), httpStatus: status, bytes, ms };
       },
     },
-    /* ── v3.5 신규: 국내 갤럭시북 3곳 (해외 IP 차단 → 국내 IP에서만 수집) ── */
+    /* ── v3.5 신규: 국내 갤럭시북 (해외 IP 차단 → 국내 IP에서만 수집) ──
+       (v3.6 — 다모앙·알구몬은 Cloudflare/봇 차단 지속으로 14곳 라인업에서 제외. 파서 함수는 코드에 보존) ── */
     {
       id: 'humoruniv',
       name: '웃긴대학',
@@ -1569,28 +1572,6 @@ function buildSites() {
         return { items: parseHumoruniv(text), httpStatus: status, bytes, ms };
       },
     },
-    {
-      id: 'damoang',
-      name: '다모앙',
-      short: '다모앙',
-      group: 'humor',
-      url: 'https://damoang.net/free',
-      async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseDamoang(text), httpStatus: status, bytes, ms };
-      },
-    },
-    {
-      id: 'algumon',
-      name: '알구몬',
-      short: '알구몬',
-      group: 'hotdeal',
-      url: 'https://www.algumon.com/n/deal',
-      async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseAlgumon(text), httpStatus: status, bytes, ms };
-      },
-    },
   ];
 }
 
@@ -1603,7 +1584,7 @@ function toKst(iso) {
 }
 
 function withRank(items, site) {
-  /* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) · 전용 핫딜 소스(뽐뿌·알구몬)는 hotdeal: true */
+  /* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) · 전용 핫딜 소스(뽐뿌)는 hotdeal: true */
   return items.slice(0, SITE_CAP).map((it, idx) => ({
     ...it, siteName: site.name, short: site.short, group: site.group, rank: idx + 1,
     ...(site.group === 'hotdeal' ? { hotdeal: true, category: it.category || '핫딜' } : {}),
