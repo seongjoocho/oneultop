@@ -1,8 +1,9 @@
 # 오늘의탑 (가칭) — 오늘의 인기글 TOP
 
-> 저장소: <https://github.com/seongjoocho/oneultop> (private) · 자동 수집: GitHub Actions(개드립·더쿠·네이트판, 2시간마다) + 갤럭시북(에펨·루리웹·뽐뿌, `collector/run_domestic.bat`)
+> 저장소: <https://github.com/seongjoocho/oneultop> (private) · 자동 수집: GitHub Actions(개드립·더쿠·네이트판·클리앙·보배드림, 2시간마다) + 갤럭시북(에펨·루리웹·뽐뿌, `collector/run_domestic.bat`)
 
-에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 6개 커뮤니티의 인기글을 한 화면에 모아 보는 모바일 퍼스트 앱 시제품과 6곳 통합 수집기입니다.
+에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 **8개 커뮤니티**의 인기글을 한 화면에 모아 보는 모바일 퍼스트 앱 시제품과 8곳 통합 수집기입니다.
+**v3.1**에서 **클리앙(모두의공원 공감순)·보배드림(베스트글)** 2곳을 추가하고, 8곳 제목을 교차 클러스터링한 **⚡ N곳 동시 HOT** 배지 · **지금 동시 화제** 칩 줄 · **좌우 스와이프로 커뮤니티 칩 이동**을 넣었습니다. (v3의 SVG 탭·상대시간·온보딩·공유·당겨서 새로고침·새 글 배지·정치 숨기기 모두 유지)
 **화이트 클린** 톤(매트 화이트 `#F5F7FA` · 순백 카드 `#FFFFFF` · Pretendard)을 유지하면서 **v3 앱다움 업그레이드**를 적용했습니다: 하단 4탭 단일 라인 SVG 아이콘(활성 블루 채움) · 메타 12.5px·제목 15.5px·칩 36px·터치 타깃 44px · 1위 다크 히어로 카드 20%+ 압축(제목 17px) · `HOT` 기준 댓글 300+/조회 50,000+ · 상대시간(`N분 전 갱신`, 60초 자동 갱신)과 복귀 시 자동 재조회 · 출시용 문구/목업 제거(`AD 광고` 라벨) · 첫 실행 온보딩(관심 커뮤니티·정치·민감 숨기기) · 카드 공유 · 당겨서 새로고침 + 햅틱 · `새 글 N개` 배지 · 저장함 전체 삭제. 추후 Capacitor로 Android AAB / iOS IPA를 감쌀 수 있는 정적 구조입니다.
 
 ## 폴더 구조
@@ -40,25 +41,25 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory work/oneultop/app
 
 | 담당 | 사이트 | 실행 |
 |---|---|---|
-| GitHub Actions (`.github/workflows/collect.yml`) | 개드립 · 더쿠 · 네이트판 | 매 2시간(`23 */2 * * *` UTC) + 수동 `workflow_dispatch` → `feed.json` 변경 시 자동 커밋·푸시 |
+| GitHub Actions (`.github/workflows/collect.yml`) | 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 | 매 2시간(`23 */2 * * *` UTC) + 수동 `workflow_dispatch` → `feed.json` 변경 시 자동 커밋·푸시 |
 | 갤럭시북 (`collector/run_domestic.bat`) | 에펨코리아 · 루리웹 · 뽐뿌 | 국내 IP에서 더블클릭 1번 → `git pull` → `--only=fmkorea,ruliweb,ppomppu` → commit → push |
 
-두 갈래 모두 `--only` 로 자기 담당 3곳만 다시 수집하므로 다른 쪽이 채운 데이터는 보존됩니다. 자세한 세팅은 `collector/README.md`.
+두 갈래 모두 `--only` 로 자기 담당만 다시 수집하므로 다른 쪽이 채운 데이터는 보존됩니다. 자세한 세팅은 `collector/README.md`.
 
 ## 피드 갱신
 
 ```bash
-node work/oneultop/collector/collect.mjs        # 6곳 순차 수집 → app/data/feed.json
+node work/oneultop/collector/collect.mjs        # 8곳 순차 수집 → app/data/feed.json (+ crossHot 재계산)
 ```
 
-- 해외 IP(현재 환경)에서는 **개드립 · 더쿠 · 네이트판** 3곳이 실제 수집됨.
-- **에펨코리아(430 챌린지) · 루리웹(연결 타임아웃) · 뽐뿌(빈 RSS/403)** 는 국내 IP(집 갤럭시북)에서 수집해야 하며, 그때까지는 `sample: true`("수집 대기 예시") 카드로 표시됩니다.
+- 해외 IP(현재 환경)에서는 **개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림** 5곳이 실제 수집됨.
+- **에펨코리아 · 루리웹 · 뽐뿌** 실데이터는 국내 IP(집 갤럭시북)에서 채워지며, `--only` 실행 시 기존 실수집분이 보존됩니다.
 - 실패 사이트는 이전 실제 수집분이 있으면 `stale: true`로 유지합니다. 자세한 내용은 `collector/README.md`.
 
 ## 데이터·광고 자리 요약
 
-- `feed.json` → `meta.status`(사이트별 성공/건수/오류), `meta.totals`(real/stale/sample), `items[]`(rank는 사이트 내 순위).
-- 앱 "전체 TOP"은 6개 사이트를 **1위 → 2위 → 3위 라운드로빈**으로 섞어 보여 줍니다.
+- `feed.json` → `meta.status`(사이트별 성공/건수/오류), `meta.totals`(real/stale/sample), `meta.crossHot.topics`(동시 화제 키워드), `items[]`(rank는 사이트 내 순위, 교차 키워드 글은 `crossHot: { count, sites, keyword }`).
+- 앱 "전체 TOP"은 8개 사이트를 **1위 → 2위 → 3위 라운드로빈**으로 섞어 보여 줍니다.
 - 광고 자리: 피드 **6번째 카드 뒤** 네이티브(`.ad-native`) + **하단 고정 배너**(`.ad-banner`). 출시 시 AdMob으로 교체할 placeholder이며 점선 + `AD` 칩으로만 표시됩니다.
 - 북마크: `localStorage` 키 `oneultop.saved.v1`, 설정: `oneultop.prefs.v1`(`hideSensitive`·관심 커뮤니티 `sites`), 온보딩 완료: `oneultop.onboarded.v1`, 마지막 확인 글: `oneultop.seen.v1`, 최근 정상 피드 캐시: `oneultop.feed.cache.v1`.
 - 온보딩/설정 재확인: 헤더 톱니(설정) 버튼 또는 `?onboarding=1` 쿼리.

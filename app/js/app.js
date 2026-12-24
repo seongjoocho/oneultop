@@ -1,6 +1,7 @@
 /* ============================================================
-   오늘의탑 v3 — 앱 로직 (순수 ES 모듈, 의존성 없음)
-   - feed.json 로드 → 탭(전체/유머·썰/핫딜/저장함) · 커뮤니티 칩 · 정치·민감 숨기기
+   오늘의탑 v3.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - feed.json 로드 → 탭(전체/유머·썰/핫딜/저장함) · 8곳 커뮤니티 칩 · 정치·민감 숨기기
+   - v3.1: ⚡ N곳 동시 HOT 배지 · 지금 동시 화제 칩 줄 · 좌우 스와이프로 커뮤니티 칩 이동
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
    - 첫 실행 온보딩 · 카드 공유 · 당겨서 새로고침 · 새 글 배지 · 상대시간 자동 갱신
    - 광고 자리(네이티브 6번째 뒤 / 하단 배너)는 네이티브 앱에서 AdMob이 채움
@@ -21,6 +22,8 @@ const SITE_COLORS = {
   theqoo: '#E64980',
   natepann: '#7048E8',
   ppomppu: '#F03E3E',
+  clien: '#334155',       // 네이비 슬레이트
+  bobaedream: '#0E7490',  // 딥 틸
 };
 
 /* 출처 배지 톤 */
@@ -31,6 +34,8 @@ const SITE_TONES = {
   theqoo: { bg: '#FDE7EF', fg: '#C2255C' },
   natepann: { bg: '#ECE6FE', fg: '#5F3DC4' },
   ppomppu: { bg: '#FFE5E5', fg: '#C92A2A' },
+  clien: { bg: '#E8EDF5', fg: '#334155' },
+  bobaedream: { bg: '#DCF2F5', fg: '#0E7490' },
 };
 
 /* HOT 기준 (v3): 댓글 300+ 또는 조회 50,000+ — 진짜 폭발한 소수 글만 강조 */
@@ -63,13 +68,18 @@ const DEFAULT_SITES = [
   { id: 'theqoo', name: '더쿠', short: '더쿠', group: 'humor' },
   { id: 'natepann', name: '네이트판', short: '네이트판', group: 'humor' },
   { id: 'ppomppu', name: '뽐뿌', short: '뽐뿌', group: 'hotdeal' },
+  { id: 'clien', name: '클리앙', short: '클리앙', group: 'humor' },
+  { id: 'bobaedream', name: '보배드림', short: '보배드림', group: 'humor' },
 ];
+
+/* v3.0까지의 기본 6곳 — 이전에 '전체'로 저장한 사람은 새로 추가된 2곳까지 자동 포함 */
+const LEGACY_ALL_SITES = ['fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'ppomppu'];
 
 const state = {
   feed: null,
   tab: 'all',
   site: 'all',
-  enabled: null,      // null = 6곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
+  enabled: null,      // null = 8곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
   hideSensitive: true,
   saved: new Map(),   // id -> { item, savedAt }
   loading: false,
@@ -84,7 +94,12 @@ const state = {
   onboardingOpen: false,
   onboardingMode: 'first',
   onbSelected: new Set(),
+  suppressClickUntil: 0,
+  slideTimer: null,
 };
+
+/* 좌우 스와이프로 커뮤니티 칩을 넘기는 제스처 상태 (당겨서 새로고침과 공유) */
+const swipeNav = { locked: false };
 
 const el = {};
 
@@ -251,11 +266,12 @@ function enabledSiteIds() {
 }
 
 function persistPrefs() {
-  storageSet(PREFS_KEY, { hideSensitive: state.hideSensitive, sites: enabledSiteIds() });
+  storageSet(PREFS_KEY, { hideSensitive: state.hideSensitive, sites: state.enabled ? enabledSiteIds() : null });
 }
 
 function isSensitive(it) {
   if (!it) return false;
+  if (it.sensitive === true) return true;      // 수집기가 분류한 정치·민감·사고 플래그 (클리앙·보배드림)
   if (it.category === '정치') return true;
   return SENSITIVE_RE.test(it.title || '');
 }
@@ -341,6 +357,15 @@ function cardHTML(item, rank, saved) {
   const popularTag = item.category === '인기' ? '<span class="cat">인기</span>' : '';
   const hotChip = hot ? `<span class="hot-chip" title="댓글 300+ 또는 조회 50,000+">${ICON.flameSm}HOT</span>` : '';
 
+  /* v3.1 — N곳 동시 HOT 교차 급상승 배지 */
+  let crossChip = '';
+  const cross = item.crossHot && item.crossHot.count >= 2 ? item.crossHot : null;
+  if (cross) {
+    const names = (cross.sites || []).map((id) => { const m = sites.find((s) => s.id === id); return m?.short || m?.name || id; });
+    const tip = `${names.join(' · ')} ${cross.count}곳에서 동시에 뜨는 키워드: ${cross.keyword}`;
+    crossChip = `<span class="cross-chip" title="${esc(tip)}"><i class="cross-bolt" aria-hidden="true">⚡</i>${esc(cross.count)}곳 동시</span>`;
+  }
+
   const siteBadge = `<span class="site-badge" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"><i class="site-dot"></i>${esc(short)}</span>`;
   const actions = `<div class="card-actions">
       <button class="act-btn share-btn" type="button" data-action="share" aria-label="링크 공유" title="공유">${ICON.share}</button>
@@ -366,6 +391,7 @@ function cardHTML(item, rank, saved) {
       ${siteBadge}
       ${hotChip}
       ${popularTag}${cat}
+      ${crossChip}
       ${actions}
     </div>
     <h2 class="card-title">${esc(item.title)}</h2>
@@ -391,6 +417,7 @@ function cardHTML(item, rank, saved) {
     <div class="card-body">
       <div class="card-top">
         ${siteBadge}
+        ${crossChip}
         ${hotChip}
         ${popularTag}${cat}
         ${actions}
@@ -410,6 +437,28 @@ function adNativeHTML() {
 
 const NOTICE_HTML = '<footer class="notice">본 서비스는 제목과 원문 링크만 모아 제공하며, 저작권은 각 원작자와 커뮤니티에 있습니다.</footer>';
 
+/** v3.1 — 현재 목록에 보이는 '지금 동시 화제' 칩 줄 (교차 키워드가 없으면 빈 문자열) */
+function trendRowHTML(items) {
+  const map = new Map();
+  for (const it of items) {
+    const c = it && it.crossHot;
+    if (!c || c.count < 2 || !c.keyword) continue;
+    const e = map.get(c.keyword) || { keyword: c.keyword, count: c.count, posts: 0 };
+    e.posts += 1;
+    if (c.count > e.count) e.count = c.count;
+    map.set(c.keyword, e);
+  }
+  const topics = [...map.values()]
+    .sort((a, b) => b.count - a.count || b.posts - a.posts || a.keyword.localeCompare(b.keyword))
+    .slice(0, 8);
+  if (!topics.length) return '';
+  const chips = topics.map((t) => `<span class="trend-chip" title="${esc(t.keyword)} · ${t.count}곳 동시 · 글 ${t.posts}건"><b>${esc(t.keyword)}</b><em>${t.count}곳</em></span>`).join('');
+  return `<section class="trend-row" aria-label="지금 동시 화제">
+    <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 동시 화제</span>
+    <div class="trend-chips">${chips}</div>
+  </section>`;
+}
+
 function emptyHTML(tab) {
   if (tab === 'saved') {
     return `<div class="empty">${ICON.emptyBookmark}<strong>아직 저장한 글이 없어요</strong><span>카드 오른쪽 북마크 아이콘을 누르면<br>이곳에 차곡차곡 모여요.</span></div>${NOTICE_HTML}`;
@@ -426,6 +475,10 @@ function renderFeed(items, tab) {
     return;
   }
   const html = [];
+  if (tab !== 'saved') {
+    const trend = trendRowHTML(items);
+    if (trend) html.push(trend);
+  }
   let shown = 0;
   for (const item of items) {
     const ranked = tab !== 'saved';
@@ -616,6 +669,89 @@ function setSite(site) {
   render();
 }
 
+/* ─────────────────────────── 좌우 스와이프로 커뮤니티 칩 이동 (v3.1) ─────────────────────────── */
+
+/** dir = +1 이면 다음(오른쪽) 칩, -1 이면 이전(왼쪽) 칩 */
+function swipeSite(dir) {
+  if (state.tab === 'saved') return;
+  const order = ['all', ...enabledSiteIds()];
+  const idx = order.indexOf(state.site);
+  const next = order[idx + dir];
+  if (next == null || next === state.site) return; // 끝 칩에서는 변화 없음
+  state.site = next;
+  haptic(8);
+  render();
+  animateFeedSlide(dir);
+  state.suppressClickUntil = Date.now() + 400; // 스와이프 직후 카드 링크 클릭이 튀지 않게 잠깐 막는다
+  window.scrollTo({ top: 0, behavior: 'auto' });
+}
+
+function animateFeedSlide(dir) {
+  if (!el.feed) return;
+  el.feed.classList.remove('slide-next', 'slide-prev');
+  void el.feed.offsetWidth; // 애니메이션 재재생용 리플로우
+  el.feed.classList.add(dir > 0 ? 'slide-next' : 'slide-prev');
+  clearTimeout(state.slideTimer);
+  state.slideTimer = setTimeout(() => el.feed.classList.remove('slide-next', 'slide-prev'), 280);
+}
+
+function bindSwipeNavigation() {
+  const EXCLUDE = 'button, a:not(.card-hit), input, label, select, textarea, .header, .dock, .chips-wrap, .trend-row, .sheet-backdrop, .sheet, #onboarding, .toast, .new-pill, .ptr';
+  let startX = null;
+  let startY = null;
+  let tracking = false;
+  let decided = null; // 'h' 가로 스와이프 | 'v' 세로 스크롤
+  let startedAt = 0;
+
+  const reset = () => { startX = startY = null; tracking = false; decided = null; swipeNav.locked = false; };
+
+  document.addEventListener('touchstart', (e) => {
+    swipeNav.locked = false;
+    tracking = false;
+    decided = null;
+    startX = startY = null;
+    if (state.onboardingOpen || state.loading || state.tab === 'saved') return;
+    if (e.touches.length !== 1) return;
+    const target = e.target instanceof Element ? e.target : null;
+    if (!target || target.closest(EXCLUDE)) return;
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
+    startedAt = Date.now();
+    tracking = true;
+  }, { passive: true });
+
+  document.addEventListener('touchmove', (e) => {
+    if (!tracking || e.touches.length !== 1) return;
+    const dx = e.touches[0].clientX - startX;
+    const dy = e.touches[0].clientY - startY;
+    const ax = Math.abs(dx);
+    const ay = Math.abs(dy);
+    if (!decided) {
+      if (ax < 10 && ay < 10) return; // 미세한 손떨림 무시
+      if (ax >= ay * 1.25) { decided = 'h'; swipeNav.locked = true; }
+      else { decided = 'v'; tracking = false; return; } // 세로 스크롤·당겨서 새로고침에 양보
+    }
+    if (decided === 'h' && e.cancelable) e.preventDefault(); // 가로 스와이프 중 세로 스크롤 방지
+  }, { passive: false });
+
+  const finish = (e) => {
+    if (!tracking || decided !== 'h') { reset(); return; }
+    const t = e.changedTouches && e.changedTouches[0];
+    if (t) {
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+      const dt = Date.now() - startedAt;
+      if (Math.abs(dx) >= 60 && Math.abs(dx) >= Math.abs(dy) * 1.5 && dt < 1200) {
+        swipeSite(dx < 0 ? 1 : -1);
+      }
+    }
+    reset();
+  };
+
+  document.addEventListener('touchend', finish, { passive: true });
+  document.addEventListener('touchcancel', reset, { passive: true });
+}
+
 async function refresh() {
   if (state.loading) return;
   el.refreshBtn.classList.add('spinning');
@@ -666,7 +802,7 @@ function openOnboarding(mode = 'first') {
 
   el.onbTitle.textContent = isFirst ? '보고 싶은 커뮤니티를 골라 주세요' : '설정';
   el.onbDesc.innerHTML = isFirst
-    ? '6곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
+    ? '8곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
     : '관심 커뮤니티와 정치·민감 글 숨기기를 바꿀 수 있어요.';
   el.onbStart.textContent = isFirst ? '오늘의탑 시작하기' : '저장하고 닫기';
   el.onbSkip.hidden = !isFirst;
@@ -760,13 +896,14 @@ function bindPullToRefresh() {
 
   document.addEventListener('touchstart', (e) => {
     if (state.onboardingOpen || state.loading || e.touches.length !== 1) { startY = null; return; }
-    if (window.scrollY > 0) { startY = null; return; }
+    if (swipeNav.locked || window.scrollY > 0) { startY = null; return; }
     startY = e.touches[0].clientY;
     dist = 0;
     pulling = false;
   }, { passive: true });
 
   document.addEventListener('touchmove', (e) => {
+    if (swipeNav.locked) { if (pulling) reset(); return; } // 가로 스와이프에 양보
     if (startY == null) return;
     const dy = e.touches[0].clientY - startY;
     if (dy <= 0) {
@@ -843,6 +980,11 @@ function bindEvents() {
   });
 
   el.feed.addEventListener('click', (e) => {
+    if (Date.now() < (state.suppressClickUntil || 0)) {
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
     const bm = e.target.closest('[data-action="bookmark"]');
     if (bm) {
       e.preventDefault();
@@ -928,7 +1070,9 @@ async function init() {
   if (Array.isArray(prefs?.sites) && prefs.sites.length) {
     const known = new Set(siteList().map((s) => s.id));
     const picked = prefs.sites.filter((id) => known.has(id));
-    state.enabled = picked.length ? picked : null;
+    // v3.0에서 기본 전체(6곳)로 저장해 둔 사람은 v3.1의 8곳 전체로 이어서 보여 준다
+    const wasLegacyAll = LEGACY_ALL_SITES.every((id) => picked.includes(id));
+    state.enabled = wasLegacyAll ? null : (picked.length ? picked : null);
   }
   el.hideSensitive.checked = state.hideSensitive;
 
@@ -945,6 +1089,7 @@ async function init() {
   // 커뮤니티 칩은 피드 로드 전에도 바로 그려 두기
   renderChips();
   bindEvents();
+  bindSwipeNavigation();
   bindPullToRefresh();
   state.tickTimer = setInterval(renderUpdatedAt, 60000);
 

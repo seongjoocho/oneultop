@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 6개 커뮤니티 통합 수집기
+ * 오늘의탑 — 8개 커뮤니티 통합 수집기 (v3.1)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
- * 출력 : ../app/data/feed.json
+ *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글)
+ * 출력 : ../app/data/feed.json  (+ 8곳 제목 교차 클러스터링 → crossHot / meta.crossHot)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (6곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (8곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500 --no-samples
  *
@@ -23,6 +24,7 @@ import { promisify } from 'node:util';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SAMPLES } from './samples.mjs';
+import { applyCrossHot } from './crosshot.mjs';
 
 const execFileP = promisify(execFile);
 
@@ -46,11 +48,13 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      6개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      8개 사이트 전체 수집 → ../app/data/feed.json
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
-  node collect.mjs --no-samples          실패 사이트에 예시 카드 채우지 않기`);
+  node collect.mjs --no-samples          실패 사이트에 예시 카드 채우지 않기
+
+  사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream`);
   process.exit(0);
 }
 
@@ -643,6 +647,165 @@ function parsePpomppuHtml(html) {
   }).filter((it) => !/^(\d+|댓글|조회|추천|새글|공지)$/.test(it.title));
 }
 
+/* ─────────────────────────── v3.1 신규: 클리앙 · 보배드림 ─────────────────────────── */
+
+/** "1,288" · "34.1 k" · "3.5 M" 같은 조회수 표기를 정수로 */
+function parseCountText(s) {
+  const t = String(s ?? '').replace(/,/g, '').trim().toLowerCase();
+  const m = t.match(/([\d.]+)\s*([km])?/);
+  if (!m) return null;
+  let n = Number(m[1]);
+  if (!Number.isFinite(n)) return null;
+  if (m[2] === 'k') n *= 1000;
+  else if (m[2] === 'm') n *= 1000000;
+  return Math.round(n);
+}
+
+/* 정치·민감 분류 (v3.1 신규 2곳에 적용) — 앱의 '정치·민감 글 숨기기'가 이 플래그를 존중한다 */
+const SENSITIVE_POLITICS_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|국힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|조희대|헌재|시국|학생총회|총학|대자보|정권|내란|적폐|재판|판사|김어준|정치인|지지율|극우|극좌|좌파|우파|일베|친일|종북|반중|혐중|이대남|이대녀|여가부|의대\s*증원|간호법|공소취소|총궐기|탄핵소추|학우|민주|尹|문재인|박근혜|이준석|한동훈|조국|김정은|트럼프|바이든|시진핑|푸틴|권성동|우원식|추경호|안철수|대선|총선)/;
+const SENSITIVE_ADULT_RE = /(ㅇㅎ|후방|19금|야짤|야동|야겜|성인물|성인\s*웹툰|AV\s*배우|비아그라|섹스|ㅅㅅ|음란|모텔|나체|누드|원나잇|자위|오르가즘|폰섹|야사)/;
+const SENSITIVE_ACCIDENT_RE = /(교통사고|사고|사망|숨지|숨진|화재|살해|살인|시신|시체|변사|성폭|성추행|성희롱|마약|음주운전|자살|블박|추락|익사|부검|흉기|칼부림|사상자|중상|치사|방화|폭발|붕괴|실종|납치|감금|폭행|학폭|학교폭력|뺑소니)/;
+
+/** @returns {'politics'|'adult'|'accident'|null} */
+function classifySensitive(title, category = '') {
+  const cat = String(category || '');
+  const text = String(title || '');
+  if (/정치/.test(cat) || SENSITIVE_POLITICS_RE.test(text)) return 'politics';
+  if (SENSITIVE_ADULT_RE.test(text)) return 'adult';
+  if (/교통사고|블박|사고/.test(cat) || SENSITIVE_ACCIDENT_RE.test(text)) return 'accident';
+  return null;
+}
+
+/**
+ * 클리앙 모두의공원 (clien.net/service/board/park?od=T33 공감순)
+ * - div.list_item.symph_row[data-role=list-row] 행만 읽는다 (공지·홍보 hongbo 행 제외).
+ * - 제목 span.subject_fixed, 공감 div.list_symph span, 댓글 data-comment-count, 조회 span.hit, 시각 span.time.
+ */
+function parseClien(html) {
+  const src = String(html);
+  const openRe = /<div\b([^>]*\bclass\s*=\s*"[^"]*\blist_item\b[^"]*"[^>]*)>/gi;
+  const starts = [];
+  let m;
+  while ((m = openRe.exec(src))) starts.push({ idx: m.index, end: openRe.lastIndex, attrs: m[1] });
+
+  const items = [];
+  const seen = new Set();
+  for (let i = 0; i < starts.length; i++) {
+    const { end, attrs } = starts[i];
+    const cls = (attrs.match(/class\s*=\s*"([^"]*)"/i) || [])[1] || '';
+    if (/\b(?:notice|hongbo|ad)\b/i.test(cls)) continue;
+    if (!/\bsymph_row\b/i.test(cls) || !/data-role\s*=\s*["']?list-row/i.test(attrs)) continue;
+    const block = src.slice(end, i + 1 < starts.length ? starts[i + 1].idx : Math.min(src.length, end + 6000));
+
+    const sn = (attrs.match(/data-board-sn\s*=\s*["']?(\d+)/i) || [])[1];
+    if (!sn || seen.has(sn)) continue;
+
+    const aM = block.match(/<a\b[^>]*class\s*=\s*"[^"]*\blist_subject\b[^"]*"[^>]*href\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/a>/i)
+      || block.match(/<a\b[^>]*href\s*=\s*"([^"]+)"[^>]*class\s*=\s*"[^"]*\blist_subject\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const href = decodeEntities(aM[1]);
+    if (!/\/service\/board\/park\/\d+/.test(href)) continue; // 공지(annonce)·규칙(rule) 게시판 링크 제외
+
+    const fixed = aM[2].match(/<span\b[^>]*class\s*=\s*"[^"]*\bsubject_fixed\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const title = cleanText(fixed ? fixed[1] : aM[2]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+
+    const cM = attrs.match(/data-comment-count\s*=\s*["']?(\d+)/i)
+      || block.match(/class\s*=\s*"[^"]*\blist_reply\b[^"]*"[^>]*>[\s\S]{0,200}?<span[^>]*>\s*([\d,]+)\s*<\/span>/i);
+    const symM = block.match(/class\s*=\s*"[^"]*\blist_symph\b[^"]*"[^>]*>\s*<span[^>]*>\s*([\d,.]+)\s*<\/span>/i);
+    const hitM = block.match(/class\s*=\s*"hit"[^>]*>([^<]+)</i);
+    const timeM = block.match(/class\s*=\s*"time\b[^"]*"[^>]*>\s*([^<]+)/i);
+
+    const sensitiveKind = classifySensitive(title, '');
+    seen.add(sn);
+    items.push({
+      id: `clien-${sn}`,
+      site: 'clien',
+      title,
+      url: `https://www.clien.net/service/board/park/${sn}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: hitM ? parseCountText(hitM[1]) : null,
+      votes: symM ? parseCountText(symM[1]) : null,
+      time: timeM ? cleanText(timeM[1]) || null : null,
+      category: null,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/** 보배드림 게시판 분류(긴 이름) → 카드에 짧게 표시할 라벨 */
+function bobaedreamCategoryLabel(cat) {
+  const c = cleanText(cat);
+  if (!c) return null;
+  if (c.includes('정치')) return '정치';
+  if (c.includes('신유머')) return '이슈';
+  if (c.includes('유머게시판')) return '유머';
+  if (c.includes('교통사고')) return '블박';
+  if (c.includes('국산차')) return '국산차';
+  if (c.includes('수입차')) return '수입차';
+  if (c.includes('시승기')) return '시승기';
+  if (c.includes('내차사진')) return '내차';
+  if (c.includes('유명인')) return '유명인';
+  if (c.includes('군사')) return '군사';
+  return c.replace(/게시판$/, '').slice(0, 8);
+}
+
+/**
+ * 보배드림 베스트글 (bobaedream.co.kr/list?code=best)
+ * - table#boardlist tbody tr (itemscope Article) 행만 읽는다. 공지·광고 행(bsubject 없음)은 자동 제외.
+ * - 제목 a.bsubject, 분류 td.category[title], 댓글 strong.totreply, 추천 td.recomm, 조회 td.count, 시각 td.date.
+ */
+function parseBobaedream(html) {
+  const src = String(html);
+  const tableM = src.match(/<table\b[^>]*id\s*=\s*"boardlist"[^>]*>([\s\S]*?)<\/table>/i);
+  const scope = tableM ? tableM[1] : src;
+  const tb = scope.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i);
+  const body = tb ? tb[1] : scope;
+
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(body))) {
+    const attrs = m[1];
+    const row = m[2];
+    if (/\bnotice\b/i.test(attrs)) continue;
+    const aM = row.match(/<a\b([^>]*\bclass\s*=\s*"[^"]*\bbsubject\b[^"]*"[^>]*)>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const href = decodeEntities((aM[1].match(/href\s*=\s*"([^"]*)"/i) || [])[1] || '');
+    const no = (href.match(/[?&]No=(\d+)/i) || [])[1];
+    if (!no || seen.has(no)) continue;
+
+    const title = cleanText(aM[2]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+
+    const catFull = cleanText((row.match(/<td\b[^>]*class\s*=\s*"category"[^>]*title\s*=\s*"([^"]*)"/i) || [])[1]
+      || ((row.match(/<td\b[^>]*class\s*=\s*"category"[^>]*>([\s\S]*?)<\/td>/i) || [])[1] || ''));
+    const cM = row.match(/<strong\b[^>]*class\s*=\s*"totreply"[^>]*>\s*([\d,]+)\s*<\/strong>/i)
+      || row.match(/class\s*=\s*"Comment"[^>]*>\s*\(?\s*(?:<strong[^>]*>)?\s*([\d,]+)/i);
+    const recTd = row.match(/<td\b[^>]*class\s*=\s*"recomm"[^>]*>([\s\S]*?)<\/td>/i);
+    const cntTd = row.match(/<td\b[^>]*class\s*=\s*"count"[^>]*>([\s\S]*?)<\/td>/i);
+    const dateTd = row.match(/<td\b[^>]*class\s*=\s*"date"[^>]*>([\s\S]*?)<\/td>/i);
+
+    const sensitiveKind = classifySensitive(title, catFull);
+    seen.add(no);
+    items.push({
+      id: `bobaedream-${no}`,
+      site: 'bobaedream',
+      title,
+      url: `https://www.bobaedream.co.kr/view?code=best&No=${no}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: cntTd ? toInt(cleanText(cntTd[1])) : null,
+      votes: recTd ? toInt(cleanText(recTd[1])) : null,
+      time: dateTd ? cleanText(dateTd[1]) || null : null,
+      category: bobaedreamCategoryLabel(catFull),
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
 /* ─────────────────────────── 사이트 정의 ─────────────────────────── */
 
 function buildSites() {
@@ -737,6 +900,47 @@ function buildSites() {
           }
           throw firstErr || e2;
         }
+      },
+    },
+    {
+      id: 'clien',
+      name: '클리앙',
+      short: '클리앙',
+      group: 'humor',
+      url: 'https://www.clien.net/service/board/park?od=T33',
+      async collect() {
+        // 1순위: 모두의공원 '공감순'(od=T33) — 최근 24시간 안에 공감을 많이 받은 인기 글 30건
+        let firstErr = null;
+        try {
+          const { text, ms, status, bytes } = await fetchText(this.url);
+          const items = parseClien(text);
+          if (items.length) return { items, httpStatus: status, bytes, ms, source: '공감순' };
+          firstErr = new CollectError(`공감순 페이지는 응답했지만 게시글 0건 (${bytes} bytes)`, { httpStatus: status, bytes });
+        } catch (e) {
+          firstErr = e;
+        }
+        // 2순위: 정렬 파라미터 없는 기본 목록(등록일순)
+        await sleep(1200);
+        const baseUrl = 'https://www.clien.net/service/board/park';
+        try {
+          const { text, ms, status, bytes } = await fetchText(baseUrl);
+          const items = parseClien(text);
+          if (items.length) return { items, httpStatus: status, bytes, ms, source: '등록일순' };
+          throw firstErr || new CollectError('게시글 0건 (마크업 변경 가능성)', { httpStatus: status, bytes });
+        } catch (e2) {
+          throw firstErr || e2;
+        }
+      },
+    },
+    {
+      id: 'bobaedream',
+      name: '보배드림',
+      short: '보배드림',
+      group: 'humor',
+      url: 'https://www.bobaedream.co.kr/list?code=best',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseBobaedream(text), httpStatus: status, bytes, ms };
       },
     },
   ];
@@ -867,6 +1071,9 @@ async function main() {
   const statusOrdered = {};
   for (const id of siteOrder) if (status[id]) statusOrdered[id] = { ...status[id], checkedAt: status[id].checkedAt || updatedAt };
 
+  // v3.1 — 8곳 제목을 교차 클러스터링해 'N곳 동시 HOT' 배지(crossHot)와 동시 화제 목록(meta.crossHot.topics)을 계산
+  const cross = applyCrossHot(items, siteOrder);
+
   const realCount = items.filter((i) => !i.sample && !i.stale).length;
   const staleCount = items.filter((i) => i.stale).length;
   const sampleCount = items.filter((i) => i.sample).length;
@@ -881,6 +1088,7 @@ async function main() {
       sites: allSites.map((s) => ({ id: s.id, name: s.name, short: s.short, group: s.group })),
       totals: { all: items.length, real: realCount, stale: staleCount, sample: sampleCount },
       status: statusOrdered,
+      crossHot: { minSites: 2, topics: cross.topics },
     },
     items: items.map((it) => ({ ...it, collectedAt: it.collectedAt || updatedAt })),
   };
@@ -897,6 +1105,9 @@ async function main() {
     const s = statusOrdered[id];
     if (s) log(`   - ${s.name.padEnd(5, ' ')} ${s.ok ? `성공 ${s.count}건` : `실패 (${s.error})`}`);
   }
+  const crossItems = items.filter((it) => it.crossHot).length;
+  log(`   ⚡ N곳 동시 HOT: 키워드 ${cross.topics.length}개 · 배지 글 ${crossItems}건`);
+  for (const t of cross.topics.slice(0, 10)) log(`      · ${t.keyword} (${t.count}곳: ${t.sites.join(',')}) ${t.posts}건`);
 
   // 성공이 하나도 없으면(전부 차단) 종료코드 2 — 스케줄러가 알아챌 수 있게
   const anyOk = Object.values(statusOrdered).some((s) => s.ok);
@@ -918,6 +1129,9 @@ export {
   parseRuliweb,
   parsePpomppuRss,
   parsePpomppuHtml,
+  parseClien,
+  parseBobaedream,
+  classifySensitive,
   decodeBody,
   detectCharset,
   looksGarbled,

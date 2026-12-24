@@ -9,9 +9,13 @@ import {
   parseFmkorea,
   parseRuliweb,
   parsePpomppuRss,
+  parseClien,
+  parseBobaedream,
+  classifySensitive,
   decodeBody,
   looksGarbled,
 } from './collect.mjs';
+import { applyCrossHot, extractTokens } from './crosshot.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const fixture = (name) => readFileSync(path.join(here, 'fixtures', name), 'utf8');
@@ -85,4 +89,83 @@ test('깨진 제목 감지: UTF-8→EUC-KR 모지바케 문자열은 걸러진�
   assert.equal(looksGarbled('[지마켓] \uFFFD\uFFFD\uFFFD\uFFFD 700g 寃\uFFFD諛\uFFFD'), true);
   assert.equal(looksGarbled('[지마켓] 슈바인학센 700g'), false);
   assert.equal(looksGarbled('NAVER Pay 적립 2원 (6)'), false);
+});
+
+test('클리앙: 공지·홍보 행 제외, 제목·URL·댓글·조회·공감·시각과 정치 플래그', () => {
+  const items = parseClien(fixture('clien-park.html'));
+  assert.equal(items.length, 3);
+  assert.ok(items.every((it) => /^https:\/\/www\.clien\.net\/service\/board\/park\/\d+$/.test(it.url)));
+  assert.ok(items.every((it) => !/\/annonce\/|\/rule\//.test(it.url)), '공지·규칙 게시판이 들어옴');
+  const first = items[0];
+  assert.equal(first.id, 'clien-19313874');
+  assert.equal(first.title, '이제야 클리앙이 정상화 되어가는 느낌이네요.');
+  assert.equal(first.comments, 49);
+  assert.equal(first.views, 7997);
+  assert.equal(first.votes, 56);
+  assert.equal(first.time, '12-23');
+  assert.equal(first.sensitive, undefined);
+  assert.equal(items[1].sensitive, true);
+  assert.equal(items[1].sensitiveKind, 'politics');
+});
+
+test('보배드림: 베스트 표 본문 행만, 짧은 분류 라벨과 정치·사고플래그', () => {
+  const items = parseBobaedream(fixture('bobaedream-best.html'));
+  assert.equal(items.length, 5);
+  assert.ok(items.every((it) => /^https:\/\/www\.bobaedream\.co\.kr\/view\?code=best&No=\d+$/.test(it.url)));
+  const first = items[0];
+  assert.equal(first.id, 'bobaedream-1057902');
+  assert.equal(first.title, '개독에서 초등학생들 세뇌 시키는 방법');
+  assert.equal(first.comments, 15);
+  assert.equal(first.views, 1288);
+  assert.equal(first.votes, 37);
+  assert.equal(first.time, '16:26');
+  assert.equal(first.category, '이슈');
+  assert.equal(items[2].sensitiveKind, 'accident'); // 아버지 사망 보험금…
+  assert.equal(items[4].category, '정치');
+  assert.equal(items[4].sensitiveKind, 'politics');
+});
+
+test('정치·민감 분류: 정치 우선, 사고·성인 표현 구분', () => {
+  assert.equal(classifySensitive('국민의힘 의원 발언', ''), 'politics');
+  assert.equal(classifySensitive('아무 제목', '정치게시판'), 'politics');
+  assert.equal(classifySensitive('아파트 단지 내 사고 같이 봐주세요', ''), 'accident');
+  assert.equal(classifySensitive('오늘밤 모텔 근황', ''), 'adult');
+  assert.equal(classifySensitive('서핑보드 기본 자세 배워 보기', ''), null);
+});
+
+test('N곳 동시 HOT: 서로 다른 사이트의 같은 토큰만, 불용어·1글자·2글자 오탐 제외', () => {
+  const items = [
+    { id: 'a', site: 'fmkorea', title: '집게손 자살 허위사실 보도한 JTBC 기자 근황' },
+    { id: 'b', site: 'theqoo', title: "어제 핫게 갔던 '집게손 일러스트레이터 자살' 관련 게시사 공지" },
+    { id: 'c', site: 'dogdrip', title: '사실 "집게손"이란 말은 굉장히 순화된 표현이다' },
+    { id: 'd', site: 'ruliweb', title: '진짜 요즘 근황 ㅋㅋㅋ 신기하다.jpg' },
+    { id: 'e', site: 'fmkorea', title: '진짜 요즘 근황 ㅋㅋㅋ 신기하다.jpg' },
+    { id: 'f', site: 'dogdrip', title: '쿠팡 신작 공개' },
+    { id: 'g', site: 'theqoo', title: '쿠팡 이벤트 시작' },
+  ];
+  const { topics } = applyCrossHot(items, ['fmkorea', 'dogdrip', 'ruliweb', 'theqoo']);
+  assert.equal(topics.length, 1, `오탐 포함: ${topics.map((t) => t.keyword).join(',')}`);
+  assert.equal(topics[0].keyword, '집게손');
+  assert.equal(topics[0].count, 3);
+  assert.deepEqual(topics[0].sites, ['fmkorea', 'dogdrip', 'theqoo']);
+  assert.equal(items[0].crossHot.keyword, '집게손');
+  assert.equal(items[0].crossHot.count, 3);
+  assert.equal(items[3].crossHot, undefined);
+  // 2글자 '쿠팡' 은 2곳만으로는 인정하지 않는다 (3곳 이상이면 인정)
+  assert.equal(items[5].crossHot, undefined);
+  const items3 = items.concat([{ id: 'h', site: 'ruliweb', title: '쿠팡 관련 소식' }]);
+  const again = applyCrossHot(items3, ['fmkorea', 'dogdrip', 'ruliweb', 'theqoo']);
+  assert.ok(again.topics.some((t) => t.keyword === '쿠팡' && t.count === 3));
+});
+
+test('N곳 동시 HOT 토큰화: 조사·복수형·숫자·활용형·확장자를 걸러 낸다', () => {
+  const toks = extractTokens('[단독] 2030이 바라보는 집게손2 논란.jpg ㅋㅋㅋ 죽여도 된다는 말하는 사람들');
+  assert.ok(toks.has('집게손'));       // 집게손2 → 숫자 꼬리 제거
+  assert.ok(!toks.has('2030'));
+  assert.ok(!toks.has('죽여도'));        // 활용형
+  assert.ok(!toks.has('말하는'));
+  assert.ok(!toks.has('사람들'));        // 복수형 · 불용어
+  assert.ok(![...toks].some((t) => /jpg|ㅋㅋ/.test(t)));
+  assert.ok(extractTokens('대학생들은 한국인들을 보고 있다').size > 0);
+  assert.ok(!extractTokens('대학생들은 한국인들을 보고 있다').has('대학생들은'));
 });

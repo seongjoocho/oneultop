@@ -1,11 +1,12 @@
-# 오늘의탑 — 6곳 통합 수집기 (GitHub Actions + 갤럭시북 분담)
+# 오늘의탑 — 8곳 통합 수집기 (GitHub Actions + 갤럭시북 분담)
 
-`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌` 6개 커뮤니티의 인기글을 순차 수집해서
+`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림` 8개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
-- **GitHub Actions가 2시간마다 자동 수집(해외 IP OK)**: 개드립 · 더쿠 · 네이트판
-  → `.github/workflows/collect.yml` → `node collector/collect.mjs --only=dogdrip,theqoo,natepann` 후 `feed.json` 자동 커밋·푸시
+- **GitHub Actions가 2시간마다 자동 수집(해외 IP OK)**: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림
+  → `.github/workflows/collect.yml` → `node collector/collect.mjs --only=dogdrip,theqoo,natepann,clien,bobaedream` 후 `feed.json` 자동 커밋·푸시
+  (v3.1 워크플로 최신본은 `downloads/collect_v31.yml` — 1클릭 업로드로 교체)
 - **집 갤럭시북(국내 IP)이 수동/예약 수집**: 에펨코리아 · 루리웹 · 뽐뿌
   → `run_domestic.bat` 더블클릭(또는 아래 세 줄) → `run_collect.bat`은 6곳 전부 수집용
 - 서로 `--only` 로 자기 담당만 다시 수집하므로 **상대가 채운 사이트의 데이터는 덮어쓰지 않고 그대로 보존**됩니다.
@@ -106,7 +107,10 @@ oneultop/
 ### 동작 메모
 - **더쿠 curl 폴백**: 더쿠는 Node(undici) TLS 지문에만 `403 보안 검사중`을 줄 때가 있어, `403/430 + 챌린지 페이지`일 때 **같은 공개 페이지를 curl로 딱 1회** 더 요청합니다(우회·위조 아님). curl이 없거나 실패하면 원래 오류를 그대로 기록합니다.
 - **인코딩 자동 판별(`decodeBody`)**: BOM > XML 선언 > `<meta charset>` > Content-Type charset 순으로 선언을 보고, UTF-8·EUC-KR(EUC-KR/CP949) 후보를 모두 읽어 품질 점수(한글 +, U+FFFD·호환용 한자·제어문자 −)가 가장 높은 결과를 씁니다. 선언이 틀려도(헤더 euc-kr + 본문 UTF-8) 깨지지 않습니다. 깨진 문자가 남은 제목(`looksGarbled`)은 버립니다.
-- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 에펨·루리웹·뽐뿌 파서를 검증합니다.
+- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 에펨·루리웹·뽐뿌·클리앙·보배드림 파서와 `crosshot.mjs` 토큰화를 검증합니다.
+- **v3.1 클리앙**: `https://www.clien.net/service/board/park?od=T33`(공감순) → `div.list_item.symph_row[data-role=list-row]` 행, 제목 `span.subject_fixed`, 공감 `list_symph span`, 댓글 `data-comment-count`, 조회 `span.hit`("34.1 k" 표기 처리), 시각 `span.time`. 공지·홍보(`notice`·`hongbo`) 행 제외. 정치·민감 글은 `sensitive: true, sensitiveKind` 플래그.
+- **v3.1 보배드림**: `https://www.bobaedream.co.kr/list?code=best` → `table#boardlist tbody tr`, 제목 `a.bsubject`, 분류 `td.category[title]`(카드에는 '이슈·유머·블박' 등 짧은 라벨), 댓글 `strong.totreply`, 추천 `td.recomm`, 조회 `td.count`, 시각 `td.date`. 정치게시판·사고·성인 표현은 `sensitive` 플래그.
+- **v3.1 N곳 동시 HOT (`crosshot.mjs`)**: `feed.json` 전체 8곳 제목을 한국어 핵심 토큰으로 클러스터링(불용어·ㅋㅋ·jpg·ㅇㅎ·1글자·숫자·활용형·복수형 제외, 2글자는 3곳 이상일 때만) → 서로 다른 2곳 이상에서 같은 키워드가 뜨면 글에 `crossHot: { count, sites, keyword }` + `meta.crossHot.topics` 저장.
 - **에펨·루리웹·뽐뿌 파서는 2026-12-24 갤럭시북 수집분에서 드러난 마크업 오류를 고쳐 다시 짰습니다.** 다음 국내 실행에서 결과 건수·지표를 확인하고, 마크업이 또 바뀌면 `collect.mjs`의 `parseFmkorea / parseRuliweb / parsePpomppu*`만 손보면 됩니다. 0건이면 `meta.status.<사이트>.error`에 `게시글 0건 (마크업 변경 가능성)`으로 표시됩니다.
 - **정치 글**: 더쿠는 쿠키+카테고리로 수집 단계에서 제외하고, 앱에서도 "정치·민감 글 숨기기" 토글(키워드 필터)을 제공합니다.
 - **요청 예절**: 사이트당 페이지 1회(+뽐뿌 폴백 1회), 순차 실행, 1.5~2초 딜레이. 하루 수 회(예: 2시간 간격) 이상 자주 돌리지 않는 것을 권합니다.

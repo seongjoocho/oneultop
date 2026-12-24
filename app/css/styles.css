@@ -92,6 +92,7 @@ img { display: block; }
   min-height: 100dvh;
   margin: 0 auto;
   background: var(--bg);
+  overflow-x: clip; /* 좌우 스와이프 슬라이드 인 애니메이션이 가로 스크롤을 만들지 않게 */
 }
 
 @media (min-width: 520px) {
@@ -462,6 +463,18 @@ img { display: block; }
   padding: 6px 12px calc(var(--dockh) + 22px + env(safe-area-inset-bottom));
 }
 
+/* v3.1 — 좌우 스와이프로 커뮤니티 칩을 넘길 때의 부드러운 슬라이드 인 */
+.feed.slide-next { animation: otop-slide-from-right 0.24s cubic-bezier(0.22, 0.82, 0.3, 1); }
+.feed.slide-prev { animation: otop-slide-from-left 0.24s cubic-bezier(0.22, 0.82, 0.3, 1); }
+@keyframes otop-slide-from-right {
+  from { opacity: 0.35; transform: translateX(26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes otop-slide-from-left {
+  from { opacity: 0.35; transform: translateX(-26px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+
 /* 게시글 카드 */
 .card {
   position: relative;
@@ -522,8 +535,14 @@ img { display: block; }
 .card-top {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   min-height: 20px;
+}
+.card-top .cat {
+  min-width: 0;
+  max-width: 72px;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* 출처 배지 — 사이트 컬러 틴트 */
@@ -576,6 +595,100 @@ img { display: block; }
   flex: 0 0 auto;
 }
 .hot-chip svg { width: 11px; height: 11px; }
+
+/* v3.1 — ⚡ N곳 동시 HOT 교차 급상승 배지 (인디고→스카이) */
+.cross-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 6px;
+  border-radius: 6px;
+  background: linear-gradient(135deg, #4F46E5 0%, #0EA5E9 100%);
+  color: #FFFFFF;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.28);
+  flex: 0 0 auto;
+}
+.cross-chip .cross-bolt {
+  font-style: normal;
+  font-size: 9.5px;
+  line-height: 1;
+  filter: drop-shadow(0 0 1px rgba(255, 255, 255, 0.35));
+}
+.card.hero .cross-chip {
+  background: linear-gradient(135deg, #FFE066 0%, #FFB020 100%);
+  color: #1E293B;
+  box-shadow: 0 2px 8px rgba(255, 176, 32, 0.42), inset 0 0 0 1px rgba(255, 255, 255, 0.32);
+}
+
+/* v3.1 — '지금 동시 화제' 칩 줄 (교차 키워드가 있을 때만 렌더됨) */
+.trend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 1px 1px 2px;
+  padding: 6px 6px 6px 10px;
+  border: 1px solid #D8E4FB;
+  border-radius: 14px;
+  background: linear-gradient(180deg, #F8FAFF 0%, #EEF3FD 100%);
+  overflow: hidden;
+}
+.trend-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #1E3A8A;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+}
+.trend-bolt { font-style: normal; font-size: 11px; line-height: 1; }
+.trend-chips {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.trend-chips::-webkit-scrollbar { display: none; }
+.trend-chip {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 24px;
+  padding: 0 4px 0 9px;
+  border: 1px solid #CBDCFB;
+  border-radius: 12px;
+  background: #FFFFFF;
+  color: #1D4ED8;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+}
+.trend-chip em {
+  font-style: normal;
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #4F46E5, #0EA5E9);
+  color: #FFFFFF;
+  font-size: 9.5px;
+  font-weight: 800;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
 
 /* 카드 우측 액션(공유·북마크): 히트영역 44×44, 보이는 아이콘은 18px */
 .card-actions {
@@ -683,9 +796,12 @@ img { display: block; }
 .hero-top {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 5px;
+  row-gap: 4px;
   min-height: 26px;
   margin-bottom: 4px;
+  padding-right: 78px; /* 우측 상단 고정 액션(공유·저장) 자리 */
 }
 
 .hero-rank {
@@ -738,8 +854,14 @@ img { display: block; }
   height: 20px;
   font-size: 11px;
 }
-.card.hero .cat { color: rgba(255, 255, 255, 0.66); }
-.card.hero .card-actions { margin-right: -8px; }
+.card.hero .cat { color: rgba(255, 255, 255, 0.66); max-width: 72px; overflow: hidden; text-overflow: ellipsis; }
+.card.hero .card-actions {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  z-index: 3;
+  margin: 0;
+}
 .card.hero .act-btn { margin: -8px 0; color: rgba(255, 255, 255, 0.66); }
 .card.hero .act-btn:active { background: rgba(255, 255, 255, 0.12); }
 .card.hero .bm-btn.is-saved { color: #93C5FD; }
