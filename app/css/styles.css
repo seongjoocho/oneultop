@@ -3492,3 +3492,121 @@ html:not(.ot-app):not([data-demo-ad]) .back-top { bottom: calc(env(safe-area-ins
 
 /* v4.4 — 키워드가 없을 때 빈 칩 영역(중복 설명을 뺀 자리)이 빈 줄로 남지 않게 */
 .kw-chips:empty { display: none; }
+
+/* ============================================================
+   오늘의탑 v4.5 — 공정 3단 정렬 · 15곳(와이고수) · 소비자 QA 마감
+   ============================================================ */
+
+/* ── 1) 정렬 3단(인기순|급상승|최신순): 390px·360px에서도 상태줄 넘침 0 ── */
+.header-sub { min-width: 0; }
+.header-sub > .sort-seg { margin-left: auto; flex: 0 0 auto; }
+@media (max-width: 400px) {
+  .header-sub { gap: 4px; padding-left: 14px; padding-right: 12px; font-size: 12px; }
+  .sort-seg { height: 25px; padding: 2px; }
+  .sort-btn { height: 21px; padding: 0 6.5px; font-size: 11.5px; letter-spacing: -0.02em; }
+  .stale-badge { padding: 0 6px; font-size: 10.5px; }
+}
+@media (max-width: 345px) {
+  .header-sub .dot-sep, .header-sub #updatedAt { display: none; }
+  .sort-btn { padding: 0 5.5px; font-size: 11px; }
+}
+
+/* ── 2) '전체' 칩 좌측 고정: 어느 커뮤니티를 보고 있어도 한 번에 복귀 ── */
+.chip-bar-wrap .site-chips .chip-all {
+  position: sticky;
+  left: 0;
+  z-index: 6;
+  background: var(--bg);
+  box-shadow: 8px 0 10px -8px rgba(15, 23, 42, 0.22);
+}
+.chip-bar-wrap .site-chips .chip-all.is-active {
+  background: var(--accent);
+  color: #FFFFFF;
+  box-shadow: 6px 0 10px -6px rgba(15, 23, 42, 0.26);
+}
+html[data-theme="dark"] .chip-bar-wrap .site-chips .chip-all { background: var(--bg); box-shadow: 8px 0 10px -8px rgba(0, 0, 0, 0.55); }
+html[data-theme="dark"] .chip-bar-wrap .site-chips .chip-all.is-active { background: var(--accent); color: #0F1115; }
+
+/* ── 3) 새 글 N개: 플로팅 대신 상태줄 바로 아래 인라인 배너 (겹침 0 · 저장함 숨김) ── */
+.new-pill {
+  position: static;
+  left: auto;
+  top: auto;
+  z-index: auto;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: calc(100% - 32px);
+  max-width: 448px;
+  height: 36px;
+  margin: 4px auto 2px;
+  padding: 0 14px;
+  border: 1px solid #D4E1FB;
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--accent);
+  box-shadow: none;
+  transform: none;
+  opacity: 1;
+  pointer-events: auto;
+  flex: 0 0 auto;
+}
+.new-pill.show { display: flex; transform: none; opacity: 1; pointer-events: auto; }
+html[data-theme="dark"] .new-pill { background: var(--card); border-color: var(--line); color: var(--accent); box-shadow: none; }
+
+/* ── 4) 본문 인피드 광고 자리는 웹에서 숨김 (앱 html.ot-app / 캡처 data-demo-ad 에서만) ── */
+html:not(.ot-app) .ad-native { display: none; }
+html[data-demo-ad] .ad-native { display: flex; }
+
+/* ── 5) 설정 시트: 우상단 × 닫기 + 제목 여백 ── */
+#onbSheet { position: relative; }
+#onbSheet .sheet-title { padding-right: 44px; }
+html[data-theme="dark"] #onbSheet .sheet-close { color: #E5E7EB; }
+
+/* ── 6) 다크모드: 모든 커뮤니티명 텍스트는 #E5E7EB 이상 · 클리앙 도트는 밝은 슬레이트 ── */
+html[data-theme="dark"] .onb-site,
+html[data-theme="dark"] .onb-name,
+html[data-theme="dark"] .meta-site,
+html[data-theme="dark"] .card.hero .meta-site,
+html[data-theme="dark"] .site-cell,
+html[data-theme="dark"] .chip,
+html[data-theme="dark"] .recent-item .site-badge { color: #E5E7EB; }
+html[data-theme="dark"] .onb-site[aria-pressed="true"] { color: #F3F4F6; }
+html[data-theme="dark"] .chip.is-active { color: #0F1115; }
+html[data-theme="dark"] .site-cell.is-on { color: #0F1115; }
+html[data-theme="dark"] .onb-site[data-onb-site="clien"] .onb-dot { background: #94A3B8; }
+html[data-theme="dark"] .onb-site[data-onb-site="ygosu"] .onb-dot { background: #FF8787; }
+
+/* ── 7) ↑/↓ 버튼: scale 축소 제거 → getBoundingClientRect 항상 44×44 ── */
+.back-top { transform: translateY(6px); }
+.back-top.show { transform: translateY(0); }
+.back-top.show:active { transform: translateY(0); }
+
+/* ── 8) 급상승 안내 · 빈 상태 버튼 · ▲ +N 배지 ── */
+.sort-guide {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 20px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  letter-spacing: -0.01em;
+}
+.sort-guide-ico { font-style: normal; font-size: 10px; color: var(--accent); }
+.meta-rise { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+html[data-theme="dark"] .meta-rise { color: #93C5FD; }
+.empty-btn {
+  margin-top: 6px;
+  height: 38px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+.empty-btn:active { opacity: 0.75; }

@@ -16,7 +16,7 @@
            첫 화면 노이즈 다이어트(숨기기 스위치→설정, 최근 본 글→저장함) · ⋮ 1개 + 길게 누르기 액션 시트 ·
            '전체' 칩 맨 앞 복귀 + ∨ 3열 커뮤니티 시트 · 화제 스트립 라벨 '지금 화제'
    - v3.5: 앱 로직 (순수 ES 모듈, 의존성 없음)
-   - v3.6: 14곳 라인업(다모앙·알구몬 제외) · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
+   - v3.6: 14곳 라인업(다모앙·알구몬 제외) · v4.5: 15곳(와이고수 추가) · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
            0.8초 오탑 스플래시 인트로 · 상단 '최근 본 글' 1줄 바(탭 → 저장함>최근 본 글) ·
            저장함 세그먼트(북마크 | 최근 본 글 최대 50건) · 다크모드 3단(시스템/라이트/다크) ·
            원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 ·
@@ -62,10 +62,12 @@ const KW_MUTE_MAX = 30;
 const READ_MAX = 500;
 const FONT_SCALES = ['sm', 'md', 'lg'];
 const FONT_DEFAULT = 'md';
-/* v4.3 — 정렬 방식 (기본 인기순 = 14곳 라운드로빈 · 최신순 = 새 글 먼저 + 작성 시각 최신순) */
+/* v4.5 — 정렬 3단: popular(인기순·공정 공식) | rising(급상승·ΔH) | latest(최신순·작성시각) */
 const SORT_KEY = 'oneultop.sort.v1';
-const SORT_MODES = ['rank', 'latest'];
-const SORT_DEFAULT = 'rank';
+const SORT_MODES = ['popular', 'rising', 'latest'];
+const SORT_DEFAULT = 'popular';
+const LEGACY_SORT = { rank: 'popular' };
+const normalizeSortMode = (v) => { const s = LEGACY_SORT[v] || v; return SORT_MODES.includes(s) ? s : SORT_DEFAULT; };
 
 /* v4.2 — 애니메이션 (스태거: 행당 24ms · 최대 8행) */
 const STAGGER_MAX = 8;
@@ -73,7 +75,7 @@ const STAGGER_MAX = 8;
 /* v4.2 — 탭 알약 물리 스프링 (stiffness 320 · damping 26 · mass 1 · restDelta 0.005) */
 const PILL_SPRING = { stiffness: 320, damping: 26, mass: 1, restDelta: 0.005, restSpeed: 0.5 };
 
-/* 사이트별 포인트 색 (배지 점) — v3.6 14곳 */
+/* 사이트별 포인트 색 (배지 점) — v4.5 15곳 */
 const SITE_COLORS = {
   fmkorea: '#4263EB',
   dogdrip: '#F08C00',
@@ -89,6 +91,7 @@ const SITE_COLORS = {
   '82cook': '#2B8A3E',    // 포레스트
   slrclub: '#6C757D',     // 슬레이트 그레이
   humoruniv: '#D9480F',   // 번트 오렌지
+  ygosu: '#D6332A',       // 와이고수 레드
 };
 
 /* 출처 배지 톤 */
@@ -107,6 +110,7 @@ const SITE_TONES = {
   '82cook': { bg: '#E1F3E6', fg: '#2B8A3E' },
   slrclub: { bg: '#EEF0F3', fg: '#495057' },
   humoruniv: { bg: '#FFE9DC', fg: '#D9480F' },
+  ygosu: { bg: '#FFE3E3', fg: '#C92A2A' },
 };
 
 /* HOT 기준 (v3): 댓글 300+ 또는 조회 50,000+ — 진짜 폭발한 소수 글만 강조 */
@@ -124,7 +128,7 @@ const HOTDEAL_CAT_RE = /(핫딜|지름|할인\s*정보|쇼핑)/;
 /* v4.4 — 교차 QA 반영: 지지율·공화당·국힘·시국선언(정치) · 시신·살해·긴급체포·사체(사고·범죄) ·
    성매매·강간·ㅅㅅ·좃창·글레(선정·욕설) · 약혐(혐오 표현) 추가.
    단어 경계·문맥 고려: 시신경(optic nerve)·글레이/글래스 같은 정상 낱말은 걸리지 않도록 부정 전방탐색 */
-const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|더불어민주당|국민의힘|(?:^|[^한])국힘|공화당|정부|장관|의원|총리|선거|후보|지지율|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|한동훈|조국|김어준|이언주|곽상언|조희대|유시민|계엄|북한|외교|관세|시국선언|학생총회|총학생회장|정족수|대자보|헌재|자살|사망|살해|살인|시신(?!경)|사체(?!험|육|조|계)|긴급체포|성폭행|성폭력|성매매|강간|마약|음주운전|학폭|학교폭력|피해자|尹|존나|ㅈㄴ|시발(?!점)|ㅅㅂ|씨발|씨팔|애새끼|새끼|병신|ㅂㅅ|미친년|미친놈|야동|섹스|ㅅㅅ|성교|자위|음란|야짤|야겜|후방|ㅇㅎ|19금|좆|좃창|엠창|걸레|창녀|음몽|음담|글레(?!이|스|어)|약혐)/;
+const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|더불어민주당|국민의힘|(?:^|[^한])국힘|공화당|정부|장관|의원|총리|선거|후보|지지율|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|한동훈|조국|김어준|이언주|곽상언|조희대|유시민|계엄|북한|외교|관세|시국선언|학생총회|총학생회장|정족수|대자보|헌재|자살|사망|살해|살인|시신(?!경)|사체(?!험|육|조|계)|긴급체포|성폭행|성폭력|성매매|강간|마약|음주운전|학폭|학교폭력|피해자|尹|존나|ㅈㄴ|시발(?!점)|ㅅㅂ|씨[0-9]발|시[0-9]발|씨[0-9]팔|씨발|씨팔|애새끼|개새끼|새끼|병['’]신|ㅂㅅ|ㅈ같|미친년|미친놈|야동|섹스|ㅅㅅ|성교|자위|음란|야짤|야겜|후방|ㅇㅎ|19금|좆|좃창|엠창|걸레|창녀|음몽|음담|글레(?!이|스|어)|약혐|혐주의|ㅆㄷ|한학자|우파|좌파|사법부|국민연금|운동권|트럼프|(?:^|[^하])여야(?!지)|광우병|제주대|한녀한남|한남(?!대)|한녀|[\[［]\s*속보\s*[\]］]|시위|삼권분립)/;
 
 const ICON = {
   bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
@@ -156,6 +160,7 @@ const DEFAULT_SITES = [
   { id: '82cook', name: '82쿡', short: '82쿡', group: 'humor' },
   { id: 'slrclub', name: 'SLR클럽', short: 'SLR', group: 'humor' },
   { id: 'humoruniv', name: '웃긴대학', short: '웃대', group: 'humor' },
+  { id: 'ygosu', name: '와이고수', short: '와고', group: 'humor' },
 ];
 
 /* v3.0까지의 기본 6곳 — 이전에 '전체'로 저장한 사람은 새로 추가된 2곳까지 자동 포함 */
@@ -165,7 +170,7 @@ const state = {
   feed: null,
   tab: 'all',
   site: 'all',
-  enabled: null,      // null = 14곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
+  enabled: null,      // null = 15곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
   hideSensitive: true,
   saved: new Map(),   // id -> { item, savedAt }
   loading: false,
@@ -213,8 +218,8 @@ const state = {
   menuId: null,         // 카드 액션 시트가 열린 카드 id
   siteSheetOpen: false, // ∨ 커뮤니티 3열 선택 시트 열림
   themeMode: THEME_DEFAULT, // 'system' | 'light' | 'dark'
-  /* v4.3 */
-  sortMode: SORT_DEFAULT,     // 'rank' (인기순) | 'latest' (최신순)
+  /* v4.5 */
+  sortMode: SORT_DEFAULT,     // 'popular' (인기순) | 'rising' (급상승) | 'latest' (최신순)
   refreshNewIds: new Set(),   // 마지막 새로고침에서 새로 들어온 글 id (다음 새로고침 전까지 파란 점 유지)
   lastReturnToastAt: 0,       // '마지막 위치로 돌아왔어요' 토스트 중복 방지
 };
@@ -598,10 +603,11 @@ function parseDisplayTimeMs(raw) {
     if (ms > Date.now() + 60000) ms -= 86400000;
     return ms;
   }
-  /* '2026-12-24 22:13' · '2026.12.24 22:13' · '12-24 22:13' · '12-23' */
-  m = s.match(/^(?:(\d{4})[.\-])?(\d{1,2})[.\-](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  /* '2026-12-24 22:13' · '2026.12.24 22:13' · '26.12.23'(YY.MM.DD) · '12-24 22:13' · '12-23' */
+  m = s.match(/^(?:(\d{4}|\d{2})[.\-])?(\d{1,2})[.\-](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
   if (m) {
-    const y = m[1] ? Number(m[1]) : kstNow.getUTCFullYear();
+    const rawYear = m[1] ? Number(m[1]) : null;
+    const y = rawYear != null ? (rawYear < 100 ? 2000 + rawYear : rawYear) : kstNow.getUTCFullYear();
     const build = (yy) => Date.UTC(yy, Number(m[2]) - 1, Number(m[3]), m[4] ? Number(m[4]) : 0, m[5] ? Number(m[5]) : 0, m[6] ? Number(m[6]) : 0) - 9 * 3600 * 1000;
     let ms = build(y);
     if (!m[1] && ms > Date.now() + 60000) ms = build(y - 1); // 연도 없는 날짜가 미래면 작년
@@ -619,20 +625,181 @@ function normalizeDisplayTime(raw) {
   return formatTimeAgo(ms);
 }
 
-/* ─────────────────────────── v4.3 최신순 정렬 ─────────────────────────── */
+/* ─────────────────────────── v4.5 공정 3단 정렬 ───────────────────────────
+   인기순(popular): H = 1.0·ln(1+댓글) + 0.6·ln(1+추천) + 0.25·ln(1+조회)
+                   S = (0.45·P_local + 0.55·P_global) × max(0.15, 0.5^(나이/18h)) × 1.15(교차) × 1.05(급상승)
+   급상승(rising): ΔH = 1.0·ln(1+Δ댓글) + 0.6·ln(1+Δ추천) + 0.25·ln(1+Δ조회)
+                   r = ΔH ÷ (H_prev + 10) · S_rise = ΔH × (1 + 0.5·min(1, r)) × 1.15(교차)
+   최신순(latest): 작성시각 desc (time:null → firstSeen 대입, 같은 시각 묶음은 뒤로)
+   공통: 같은 커뮤니티 연속 3개 금지(최대 2개) · 상위 구간별 커뮤당 상한 그리디
+   ──────────────────────────────────────────────────────────────────────── */
 
-/** v4.3 — 최신순: 방금 새로고침으로 들어온 새 글(파란 점 ●) 최상단 → 작성 시각 최신순 → 시각 없는 글은 기존 순서(rank)로 하단 */
+const POPULAR_CROSS_BOOST = 1.15;
+const POPULAR_RISE_BOOST = 1.05;
+const RISING_CROSS_BOOST = 1.15;
+const RISING_MIN_DH = 3.0;
+const RISING_MIN_DH_SMALL = 1.5;
+const RISING_SMALL_SITES = new Set(['mlbpark', 'instiz', 'inven']);
+const RISING_VIEW_SPIKE = 500;
+
+function heatOf(o) {
+  const c = Math.max(0, Number(o?.comments) || 0);
+  const v = Math.max(0, Number(o?.votes) || 0);
+  const w = Math.max(0, Number(o?.views) || 0);
+  return 1.0 * Math.log1p(c) + 0.6 * Math.log1p(v) + 0.25 * Math.log1p(w);
+}
+
+/** 같은 값 묶음은 중간 순위로 처리하는 백분위(0~100) — N이 1이하면 50 */
+function percentileRanks(values) {
+  const n = values.length;
+  const out = new Array(n).fill(50);
+  if (n <= 1) return out;
+  const sorted = [...values].sort((a, b) => a - b);
+  const lowerBound = (x) => { let lo = 0, hi = sorted.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] < x) lo = mid + 1; else hi = mid; } return lo; };
+  const upperBound = (x) => { let lo = 0, hi = sorted.length; while (lo < hi) { const mid = (lo + hi) >> 1; if (sorted[mid] <= x) lo = mid + 1; else hi = mid; } return lo; };
+  for (let i = 0; i < n; i++) {
+    const less = lowerBound(values[i]);
+    const equal = upperBound(values[i]) - less;
+    out[i] = ((less + equal / 2) / n) * 100;
+  }
+  return out;
+}
+
+/** 작성 시각(ms) 기준 나이(시간) — 시각을 못 읽으면 null */
+function itemAgeHours(it, nowMs = Date.now()) {
+  const t = parseDisplayTimeMs(it?.time);
+  if (t == null) return null;
+  return Math.max(0, (nowMs - t) / 3600000);
+}
+
+/** 커뮤니티 연속 2개까지 · 구간별 커뮤당 상한(capAt(pos)) 그리디 재배열.
+ *  상한·연속 규칙을 지키며 넣을 수 있는 후보가 없으면 거기서 멈춘다(도배 방지).
+ *  단일 커뮤니티 필터에서는 공정 규칙 없이 그대로 둔다. */
+function fairInterleave(ordered, capAt) {
+  const siteSet = new Set(ordered.map((it) => it.site));
+  if (siteSet.size <= 1) return ordered;
+  const out = [];
+  const used = new Map();
+  const pool = ordered.slice();
+  while (pool.length) {
+    const pos = out.length + 1;
+    const cap = capAt(pos);
+    let idx = -1;
+    for (let k = 0; k < pool.length; k++) {
+      const it = pool[k];
+      if ((used.get(it.site) || 0) >= cap) continue;
+      const n = out.length;
+      if (n >= 2 && out[n - 1].site === it.site && out[n - 2].site === it.site) continue;
+      idx = k;
+      break;
+    }
+    if (idx < 0) break;
+    const it = pool.splice(idx, 1)[0];
+    out.push(it);
+    used.set(it.site, (used.get(it.site) || 0) + 1);
+  }
+  return out;
+}
+
+/** 인기순 상한: 1~10위 커뮤당 2개 · 11~20위 3개 · 21~30위 4개 */
+const popularCapAt = (pos) => (pos <= 10 ? 2 : pos <= 20 ? 3 : pos <= 30 ? 4 : Infinity);
+/** 최신순 상한: 1~20위 커뮤당 3개 · 21~50위 5개 */
+const latestCapAt = (pos) => (pos <= 20 ? 3 : pos <= 50 ? 5 : Infinity);
+/** 급상승 상한: 1~20위 커뮤당 3개 */
+const risingCapAt = (pos) => (pos <= 20 ? 3 : Infinity);
+
+/** 인기순 — 공정 공식 점수로 정렬 후 구간별 커뮤 상한·연속 제한 */
+function rankPopularList(items, tab) {
+  if (items.length <= 1) return items;
+  const nowMs = Date.now();
+  /* 제외: 나이 48시간↑ & 화력 0(방치), 핫딜 탭 밖의 뽐뿌 핫딜(댓글 0) */
+  const pool = [];
+  const origIdx = [];
+  items.forEach((it, i) => {
+    const ageH = itemAgeHours(it, nowMs);
+    if (ageH != null && ageH >= 48 && heatOf(it) === 0) return;
+    if (tab !== 'hotdeal' && isHotdeal(it) && (Number(it.comments) || 0) === 0) return;
+    pool.push(it);
+    origIdx.push(i);
+  });
+  if (!pool.length) return items;
+  const heats = pool.map((it) => heatOf(it));
+  const globalP = percentileRanks(heats);
+  const bySite = new Map();
+  pool.forEach((it, i) => { if (!bySite.has(it.site)) bySite.set(it.site, []); bySite.get(it.site).push(i); });
+  const localP = new Array(pool.length).fill(50);
+  const prevLocalP = new Array(pool.length).fill(50);
+  const prevHeats = pool.map((it, i) => (it.prev ? heatOf(it.prev) : heats[i]));
+  for (const idxs of bySite.values()) {
+    const lp = percentileRanks(idxs.map((i) => heats[i]));
+    const pp = percentileRanks(idxs.map((i) => prevHeats[i]));
+    idxs.forEach((i, k) => { localP[i] = lp[k]; prevLocalP[i] = pp[k]; });
+  }
+  const scored = pool.map((it, i) => {
+    const ageH = itemAgeHours(it, nowMs);
+    const decay = ageH == null ? 0.85 : Math.max(0.15, Math.pow(0.5, ageH / 18));
+    const cross = it.crossHot && it.crossHot.count >= 2 ? POPULAR_CROSS_BOOST : 1;
+    const d = it.delta;
+    const grew = d ? ((d.comments || 0) + (d.votes || 0) + (d.views || 0)) > 0 : false;
+    const rise = grew && localP[i] - prevLocalP[i] >= 20 ? POPULAR_RISE_BOOST : 1;
+    const S = (0.45 * localP[i] + 0.55 * globalP[i]) * decay * cross * rise;
+    return { it, i: origIdx[i], S };
+  }).sort((a, b) => b.S - a.S || a.i - b.i).map((x) => x.it);
+  return fairInterleave(scored, popularCapAt);
+}
+
+/** 급상승 — 직전 회차 대비 반응이 빨라진 글 (ΔH 최소컷 · 어뷰징 제외 · 핫딜 제외) */
+function rankRisingList(items) {
+  const feedUpdated = Date.parse(state.feed?.meta?.updatedAt || '');
+  const scored = [];
+  items.forEach((it, i) => {
+    if (isHotdeal(it)) return; // 오늘의탑 group=hotdeal(뽐뿌) → 급상승 제외
+    const d = it.delta;
+    if (!d) return;
+    if (Number.isFinite(feedUpdated)) {
+      const c = Date.parse(it.collectedAt || '');
+      if (Number.isFinite(c) && feedUpdated - c > 45 * 60000) return; // 45분 넘은 소스(이번 회차 미갱신)
+    }
+    const rawC = Math.max(0, Number(d.comments) || 0);
+    const rawV = Math.max(0, Number(d.votes) || 0);
+    const rawW = Math.max(0, Number(d.views) || 0);
+    if (rawC + rawV + rawW <= 0) return; // 직전 회차 대비 변화 없음
+    if (rawW >= RISING_VIEW_SPIKE && rawC + rawV === 0) return; // 조회만 폭주
+    if (rawC >= 50 && rawV === 0) return; // 댓글만 폭주
+    const minutes = Number(d.minutes) || 0;
+    const scale = minutes > 30 ? 30 / minutes : 1; // 한 회차 건너뛴 소스 보정
+    const dc = rawC * scale, dv = rawV * scale, dw = rawW * scale;
+    const dH = heatOf({ comments: dc, votes: dv, views: dw });
+    const minDH = RISING_SMALL_SITES.has(it.site) ? RISING_MIN_DH_SMALL : RISING_MIN_DH;
+    if (dH < minDH) return;
+    const prevHeat = it.prev ? heatOf(it.prev) : 0;
+    const r = dH / (prevHeat + 10);
+    const cross = it.crossHot && it.crossHot.count >= 2 ? RISING_CROSS_BOOST : 1;
+    const S = dH * (1 + 0.5 * Math.min(1, r)) * cross;
+    scored.push({ it, i, S });
+  });
+  scored.sort((a, b) => b.S - a.S || a.i - b.i);
+  return fairInterleave(scored.map((x) => x.it), risingCapAt);
+}
+
+/** 최신순 — 순수 작성시각 desc. time:null 은 firstSeen 대입(같은 시각 묶음에선 뒤로), 새 글 점 ● 은 표시만 */
 function sortLatestList(items) {
-  const keyed = items.map((it, i) => ({ it, i, t: parseDisplayTimeMs(it.time), fresh: state.refreshNewIds.has(it.id) ? 0 : 1 }));
+  if (items.length <= 1) return items;
+  const keyed = items.map((it, i) => {
+    const real = parseDisplayTimeMs(it.time);
+    const fs = Date.parse(it.firstSeen || it.collectedAt || '');
+    const t = real != null ? real : (Number.isFinite(fs) ? fs : null);
+    return { it, i, t, guessed: real == null ? 1 : 0 };
+  });
   keyed.sort((a, b) => {
-    if (a.fresh !== b.fresh) return a.fresh - b.fresh;
     if (a.t == null && b.t == null) return a.i - b.i;
     if (a.t == null) return 1;
     if (b.t == null) return -1;
     if (a.t !== b.t) return b.t - a.t;
+    if (a.guessed !== b.guessed) return a.guessed - b.guessed;
     return a.i - b.i;
   });
-  return keyed.map((k) => k.it);
+  return fairInterleave(keyed.map((k) => k.it), latestCapAt);
 }
 
 function toast(msg) {
@@ -648,7 +815,7 @@ function toast(msg) {
    v4.4 — 아니라·자신의·논란중인·있는거·나홀로 + 조사·관형어(같은·이런·그런·어떤·그냥·진짜·너무·정말·완전·아직·지금) + 이렇게·올라온·거리로·이브에 추가 */
 const CROSS_HOT_STOPWORDS = new Set([
   '남을', '내가', '모든', '아니라', '자신의', '논란중인', '있는거', '나홀로',
-  '같은', '이런', '그런', '어떤', '그냥', '진짜', '너무', '정말', '완전', '아직', '지금', '이렇게', '올라온', '거리로', '이브에',
+  '같은', '이런', '그런', '어떤', '그냥', '진짜', '너무', '정말', '완전', '아직', '지금', '이렇게', '올라온', '거리로', '이브에', '하나만',
 ]);
 
 /** 이미 받아 둔 feed.json·캐시에 옛 불용어 crossHot 이 남아 있어도 화면에는 내보내지 않는다 */
@@ -732,7 +899,11 @@ async function loadFeed() {
 
 function siteList() {
   const sites = state.feed?.meta?.sites;
-  return Array.isArray(sites) && sites.length ? sites : DEFAULT_SITES;
+  if (!Array.isArray(sites) || !sites.length) return DEFAULT_SITES;
+  /* v4.5 — 피드 meta.sites 에 아직 없는 신규 커뮤니티(와이고수)도 라인업에 맞춰 보완 */
+  const have = new Set(sites.map((s) => s && s.id));
+  const missing = DEFAULT_SITES.filter((s) => !have.has(s.id));
+  return missing.length ? [...sites, ...missing] : sites;
 }
 
 function enabledSiteIds() {
@@ -812,31 +983,33 @@ function renderChips() {
   const prevLeft = el.siteChips.scrollLeft;
   const sites = siteList();
   const enabled = new Set(enabledSiteIds());
-  /* v3.4 — 핫딜 탭에서는 핫딜 글이 실제로 있는 커뮤니티 칩만 보여 준다(0건 칩 → 빈 화면 방지) */
-  let hotdealSites = null;
-  if (state.tab === 'hotdeal' && state.feed) {
-    hotdealSites = new Set();
+  /* v4.5 — 현재 탭에서 보이는 글이 1건이라도 있는 커뮤니티 칩만 보여 준다 (0건 칩 → 빈 화면 방지)
+     · 웃긴글 탭에서는 핫딜 전용 뽐뿌가 자동으로 빠지고, 아직 수집 전인 와이고수 칩도 숨는다 */
+  let visibleSites = null;
+  if (state.feed && state.tab !== 'saved') {
+    visibleSites = new Set();
     for (const it of state.feed.items || []) {
-      if (!enabled.has(it.site) || !tabMatch(it, 'hotdeal')) continue;
+      if (!enabled.has(it.site) || !tabMatch(it, state.tab)) continue;
+      if (state.hiddenIds.has(it.id)) continue;
       if (state.muteKeywords.length && titleHasKeyword(it.title, state.muteKeywords)) continue;
       if (state.hideSensitive && isSensitive(it)) continue;
-      hotdealSites.add(it.site);
+      visibleSites.add(it.site);
     }
   }
   const chips = [`<button class="chip chip-all${state.site === 'all' ? ' is-active' : ''}" type="button" data-site="all" aria-pressed="${state.site === 'all'}">전체</button>`];
   for (const s of sites) {
     if (!enabled.has(s.id)) continue;
-    if (hotdealSites && !hotdealSites.has(s.id)) continue;
+    if (visibleSites && !visibleSites.has(s.id) && state.site !== s.id) continue;
     const active = state.site === s.id;
     /* v3.4 — 3시간 이상 지난 소스는 톤 다운 + '이전' 미니 라벨 */
     const old = isOldSite(s.id);
     const oldTag = old ? '<span class="chip-old">이전</span>' : '';
-    /* v3.5 — 소스별 수집 실패 점 (meta.status[id].ok === false) */
+    /* v3.5 — 소스별 수집 실패 점 (meta.status[id].ok === false) — v4.5 사람 말투 툴팁 */
     const st = siteStatus(s.id);
     const failed = !!(st && st.ok === false);
     const warnTag = failed ? '<span class="chip-warn" aria-hidden="true"></span>' : '';
     const tip = failed
-      ? `${s.name} · 수집 실패: ${st.error || '오류'}${st.carriedOver ? ` (이전 ${st.carriedOver}건 표시)` : ''}`
+      ? `${s.name} · 연결이 잠시 지연되고 있어요`
       : old ? `${s.name} · 이전 데이터 (${relTime(siteUpdatedIso(s.id))})` : s.name;
     chips.push(`<button class="chip${active ? ' is-active' : ''}${old ? ' is-old' : ''}${failed ? ' is-failed' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}" title="${esc(tip)}">${esc(s.short || s.name)}${oldTag}${warnTag}</button>`);
   }
@@ -893,6 +1066,13 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   if (item.comments != null) parts.push(`<span class="meta-num${hot ? ' is-hot' : ''}" title="댓글">댓글 ${fmt(item.comments)}</span>`);
   if (item.views != null) parts.push(`<span class="meta-num${hot ? ' is-hot' : ''}" title="조회">조회 ${fmtCompact(item.views)}</span>`);
   if (item.comments == null && item.views == null && item.votes != null) parts.push(`<span class="meta-num">추천 ${fmt(item.votes)}</span>`);
+  /* v4.5 — 급상승 탭: 직전 수집 대비 증가폭 (▲ +N = Δ댓글+Δ추천, 없으면 Δ조회) */
+  if (state.sortMode === 'rising' && item.delta) {
+    const dN = Math.max(0, Number(item.delta.comments) || 0) + Math.max(0, Number(item.delta.votes) || 0);
+    const dW = Math.max(0, Number(item.delta.views) || 0);
+    const riseN = dN > 0 ? dN : dW;
+    if (riseN > 0) parts.push(`<span class="meta-rise" title="직전 수집 대비 증가">▲ +${fmt(riseN)}</span>`);
+  }
   if (cross) {
     const names = (cross.sites || []).map((id) => { const m = sites.find((s) => s.id === id); return m?.short || m?.name || id; });
     const tip = `${names.join(' · ')} ${cross.count}곳에서 함께 화제인 키워드: ${cross.keyword}`;
@@ -1066,6 +1246,11 @@ function emptyHTML(tab) {
   return `<div class="empty">${ICON.emptyFeed}<strong>표시할 글이 없어요</strong><span>${hint}</span></div>${NOTICE_HTML}`;
 }
 
+/** v4.5 — 급상승 후보 0건: 담백한 빈 상태 + 인기순 이동 버튼 */
+function risingEmptyHTML() {
+  return `<div class="empty rising-empty">${ICON.emptyFeed}<strong>아직 직전 회차와 비교할 데이터가 부족해요</strong><span>다음 수집이 끝나면 급상승 글을 보여 드릴게요.</span><button class="empty-btn" type="button" data-sort-jump="popular">인기순으로 보기</button></div>${NOTICE_HTML}`;
+}
+
 /** v4.0 — 홈 상단 '최근 본 글' 1줄 바는 저장함 > 최근 본 글 안으로 이동했다 (첫 화면 클린) */
 function recentBarHTML() {
   return '';
@@ -1107,13 +1292,14 @@ function recentHistoryHTML() {
     <ul class="recent-list" aria-label="최근 본 글 목록">${rows}</ul>`;
 }
 
-/** v3.5 — 고른 커뮤니티 소스의 마지막 수집 실패 안내 */
+/** v3.5 — 고른 커뮤니티 소스의 마지막 수집 지연 안내 (v4.5 — 에러 코드·내부 용어 없이 사람 말투 1줄) */
 function sourceWarnHTML() {
   if (state.tab === 'saved' || state.site === 'all') return '';
   const st = siteStatus(state.site);
   if (!st || st.ok !== false) return '';
   const name = st.name || state.site;
-  return `<div class="source-warn" role="status"><b>${esc(name)}</b> 소스가 마지막 수집에 실패했어요${st.carriedOver ? ` · 이전 ${st.carriedOver}건을 보여 드려요` : ''}${st.error ? ` (${esc(String(st.error).slice(0, 80))})` : ''}</div>`;
+  if (st.error) console.warn(`[오늘의탑] ${name} 수집 실패:`, st.error);
+  return `<div class="source-warn" role="status">${esc(name)} 연결이 잠시 지연되고 있어요. 이전 글을 보여 드려요.</div>`;
 }
 
 function renderFeed(items, tab, trendBase) {
@@ -1132,11 +1318,16 @@ function renderFeed(items, tab, trendBase) {
   const srcWarn = sourceWarnHTML();
   const mynew = tab !== 'saved' ? myNewRowHTML(base) : '';
   const trend = tab !== 'saved' ? trendRowHTML(base, state.topic) : '';
+  const isRising = tab !== 'saved' && state.sortMode === 'rising';
+  const risingGuide = isRising && items.length
+    ? `<div class="sort-guide" role="note"><i class="sort-guide-ico" aria-hidden="true">▲</i>직전 수집 대비 반응이 빨라진 글</div>`
+    : '';
   state.visibleIds = items.map((it) => it.id);
   const staggerCount = state.animateNext ? STAGGER_MAX : 0;
   state.animateNext = false;
   if (!items.length) {
-    el.feed.innerHTML = recent + savedSeg + srcWarn + mynew + trend + emptyHTML(tab);
+    const emptyBlock = isRising ? risingEmptyHTML() : emptyHTML(tab);
+    el.feed.innerHTML = recent + savedSeg + srcWarn + mynew + trend + emptyBlock;
     syncTrendToggle();
     updateNextBar();
     return;
@@ -1147,6 +1338,7 @@ function renderFeed(items, tab, trendBase) {
   if (srcWarn) html.push(srcWarn);
   if (mynew) html.push(mynew);
   if (trend) html.push(trend);
+  if (risingGuide) html.push(risingGuide);
   // 화제·내 키워드 새 글 필터·최신순에서는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
   const ranked = tab !== 'saved' && !state.topic && !state.kwNewOnly && state.sortMode !== 'latest';
   let shown = 0;
@@ -1273,15 +1465,13 @@ function renderUpdatedAt() {
 
 function updateNewPill() {
   const n = state.newIds.size;
-  const show = n > 0;
+  /* v4.5 — 저장함 탭에서는 숨김 · 피드 위 인라인 배너(상태줄 아래 흐름)로 겹침 0 */
+  const show = n > 0 && state.tab !== 'saved';
   el.newPostText.textContent = `새 글 ${n}개`;
   el.newPostBtn.classList.toggle('show', show);
   el.newPostBtn.tabIndex = show ? 0 : -1;
   el.newPostBtn.setAttribute('aria-hidden', show ? 'false' : 'true');
-  if (show) {
-    const top = Math.round(el.header.getBoundingClientRect().bottom + 10);
-    el.newPostBtn.style.top = `${top}px`;
-  }
+  el.newPostBtn.style.top = '';
 }
 
 function render() {
@@ -1334,8 +1524,10 @@ function render() {
       res = buildFeedScope(enabled);
     }
     list = res.list;
-    /* v4.3 — 최신순: 새 글(파란 점 ●) 최상단 → 작성 시각 최신순 → 시각 없는 글은 기존 순서로 하단 */
-    if (state.sortMode === 'latest' && list.length > 1) list = sortLatestList(list);
+    /* v4.5 — 공정 3단: 인기순(공정 공식) | 급상승(ΔH) | 최신순(작성시각 desc) */
+    if (state.sortMode === 'rising') list = rankRisingList(list);
+    else if (state.sortMode === 'latest') list = sortLatestList(list);
+    else list = rankPopularList(list, state.tab);
     trendBase = res.trendBase;
     hiddenCount = res.hiddenCount;
     el.filterCount.textContent = state.kwNewOnly
@@ -1505,7 +1697,7 @@ function acknowledgeNew(silent = false) {
 
 /* 3) 이어보기 — 탭/커뮤니티 칩/동시 화제 필터별 스크롤 위치 */
 function viewKey() {
-  return `${state.tab}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}|${state.sortMode === 'latest' ? 'latest' : 'rank'}`;
+  return `${state.tab}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}|${state.sortMode}`;
 }
 
 function saveScroll() {
@@ -1563,7 +1755,7 @@ function renderSortSeg() {
 }
 
 function applySortMode(mode) {
-  const next = SORT_MODES.includes(mode) ? mode : SORT_DEFAULT;
+  const next = normalizeSortMode(mode);
   if (state.sortMode === next) return;
   saveScroll();
   state.sortMode = next;
@@ -1743,10 +1935,10 @@ function setTab(tab) {
   saveScroll();
   closeNextBar();
   state.tab = tab;
-  /* v3.4 — 핫딜·저장함 탭은 커뮤니티 칩·필터와 상관없이 전체 기준으로 보여 준다(빈 화면 0건)
-     (예: 상단 '개드립' 칩 상태에서 핫딜 탭을 눌러도 뽐뿌 핫딜이 바로 나온다) */
+  /* v4.5 — 탭을 바꿀 때 이전에 골랐던 커뮤니티 필터(state.site)는 항상 리셋 (빈 화면·혼동 0)
+     · 핫딜·저장함은 화제 필터·키워드 새 글 필터도 함께 리셋(전체 기준으로 보여 준다) */
+  state.site = 'all';
   if (tab === 'saved' || tab === 'hotdeal') {
-    state.site = 'all';
     state.topic = null;
     state.kwNewOnly = false;
   }
@@ -1770,9 +1962,9 @@ function setSite(site) {
   render();
   animateFeedFade();
   restoreScroll();
-  /* v3.5 — 수집 실패한 소스 칩을 골랐으면 안내 */
+  /* v3.5 — 수집 실패한 소스 칩을 골랐으면 안내 (v4.5 — 사람 말투) */
   const st = site !== 'all' ? siteStatus(site) : null;
-  if (st && st.ok === false) toast(`${st.name || site} · 마지막 수집에 실패했어요`);
+  if (st && st.ok === false) toast(`${st.name || site} 연결이 잠시 지연되고 있어요`);
 }
 
 /* v3.5 — 저장함 세그먼트 전환: 북마크 | 최근 본 글 */
@@ -1890,7 +2082,7 @@ function closeActionSheet() {
   }, 240);
 }
 
-/** ∨ 칩 바 끝 버튼: 14곳 커뮤니티 3열 그리드 */
+/** ∨ 칩 바 끝 버튼: 15곳 커뮤니티 3열 그리드 */
 function renderSiteGrid() {
   if (!el.siteGrid) return;
   const enabled = new Set(enabledSiteIds());
@@ -2355,8 +2547,8 @@ function openOnboarding(mode = 'settings') {
 
   el.onbTitle.textContent = isFirst ? '보고 싶은 커뮤니티를 골라 주세요' : '설정';
   el.onbDesc.innerHTML = isFirst
-    ? '14곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
-    : '읽기 편하게 취향대로 맞춰 두세요.';
+    ? `${siteList().length}곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.`
+    : '화면과 필터를 설정할 수 있어요.';
   el.onbStart.textContent = isFirst ? '오늘의탑 시작하기' : '저장하고 닫기';
   el.onbSkip.hidden = !isFirst;
   el.onbSkip.textContent = mode === 'test' ? '닫기' : '기본 설정으로 시작';
@@ -2737,7 +2929,15 @@ function bindScrollFx() {
 function bindEvents() {
   el.tabbar.addEventListener('click', (e) => {
     const btn = e.target.closest('.tab');
-    if (btn) setTab(btn.dataset.tab);
+    if (!btn) return;
+    const next = btn.dataset.tab;
+    /* v4.5 — 같은 탭 재클릭: 필터·상태는 유지하고 맨 위로만 스크롤 */
+    if (state.tab === next) {
+      haptic(6);
+      window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      return;
+    }
+    setTab(next);
   });
 
   /* v4.1 — 탭 누름(:active) 시 알약이 살짝 눌렸다(scale 0.94) 튕기는 햅틱 느낌 */
@@ -2763,7 +2963,7 @@ function bindEvents() {
     setSite(site);
   });
 
-  /* v4.0 — 칩 바 오른쪽 끝 ∨: 14곳 커뮤니티 3열 선택 시트 / 카드 액션 시트 */
+  /* v4.0 — 칩 바 오른쪽 끝 ∨: 15곳 커뮤니티 3열 선택 시트 / 카드 액션 시트 */
   el.siteSheetBtn?.addEventListener('click', openSiteSheet);
   el.siteGrid?.addEventListener('click', (e) => {
     const cell = e.target.closest('[data-site-pick]');
@@ -2799,6 +2999,9 @@ function bindEvents() {
   /* ── v3.2.1 '지금 화제' 칩 필터 (칩은 피드 안에 렌더됨) ── */
   el.feed.addEventListener('click', (e) => {
     if (Date.now() < (state.suppressClickUntil || 0)) return;
+    /* v4.5 — 급상승 빈 상태의 '인기순으로 보기' 버튼 */
+    const sortJump = e.target.closest('[data-sort-jump]');
+    if (sortJump) { e.preventDefault(); applySortMode(sortJump.dataset.sortJump); return; }
     const clear = e.target.closest('[data-topic-clear]');
     if (clear) { e.preventDefault(); haptic(8); setTopic(null); return; }
     const tchip = e.target.closest('.trend-chip[data-topic]');
@@ -3039,6 +3242,12 @@ function bindEvents() {
   });
   el.onbStart.addEventListener('click', () => applyOnboarding());
   el.onbSkip.addEventListener('click', () => applyOnboarding({ skip: true }));
+  /* v4.5 — 설정 시트 우상단 × 닫기 (커뮤니티 선택 시트와 통일) */
+  el.onbClose?.addEventListener('click', () => {
+    haptic(6);
+    if (state.onboardingMode === 'first') applyOnboarding({ skip: true });
+    else closeOnboarding();
+  });
   el.onboarding.addEventListener('click', (e) => {
     if (e.target !== el.onboarding) return;
     if (state.onboardingMode === 'settings') closeOnboarding();
@@ -3110,7 +3319,7 @@ async function init() {
     'header', 'feed', 'tabbar', 'siteChips', 'updatedAt', 'totalCount', 'staleBadge', 'filterCount',
     'refreshBtn', 'openSavedBtn', 'settingsBtn', 'savedBadge', 'hideSensitive', 'clearSavedBtn', 'toast',
     'newPostBtn', 'newPostText', 'ptr', 'ptrText',
-    'onboarding', 'onbSheet', 'onbTitle', 'onbDesc', 'onbSites', 'onbHideSensitive', 'onbHint', 'onbStart', 'onbSkip',
+    'onboarding', 'onbSheet', 'onbTitle', 'onbDesc', 'onbSites', 'onbHideSensitive', 'onbHint', 'onbStart', 'onbSkip', 'onbClose',
     'setExtras', 'fontSeg', 'kwHighlightInput', 'kwHighlightAdd', 'kwHighlightChips',
     'kwMuteInput', 'kwMuteAdd', 'kwMuteChips', 'readResetBtn', 'readCount',
     'nextBar', 'nextBarPrev', 'nextBarNext', 'nextBarTitle', 'nextBarClose', 'nextBarDir',
@@ -3180,9 +3389,10 @@ async function init() {
 
   // v3.2 설정 복원: 글씨 크기 · 관심/차단 키워드 · 읽은 글
   applyFontScale(storageGet(FONT_KEY, FONT_DEFAULT), { persist: false });
-  /* v4.3 — 정렬 방식 복원 (기본 인기순 · 최신순 선택은 기억) */
+  /* v4.5 — 정렬 방식 복원 (기본 인기순 · 급상승·최신순 선택은 기억 · 옛 'rank' → 'popular') */
   const sortRaw = storageGet(SORT_KEY, SORT_DEFAULT);
-  state.sortMode = SORT_MODES.includes(sortRaw) ? sortRaw : SORT_DEFAULT;
+  state.sortMode = normalizeSortMode(sortRaw);
+  if (sortRaw !== state.sortMode) storageSet(SORT_KEY, state.sortMode);
   renderSortSeg();
   const hlRaw = storageGet(KW_HIGHLIGHT_KEY, []);
   const muteRaw = storageGet(KW_MUTE_KEY, []);

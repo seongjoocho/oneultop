@@ -89,6 +89,12 @@
         "name": "웃긴대학",
         "short": "웃대",
         "group": "humor"
+      },
+      {
+        "id": "ygosu",
+        "name": "와이고수",
+        "short": "와고",
+        "group": "humor"
       }
     ],
     "totals": {
@@ -700,7 +706,15 @@
         ],
         "keyword": "한국사"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10687845555",
@@ -716,7 +730,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10687902068",
@@ -741,7 +763,15 @@
         ],
         "keyword": "시위"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688289087",
@@ -757,15 +787,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 4,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "fmkorea",
-          "slrclub"
-        ],
-        "keyword": "하나만"
-      },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10686475475",
@@ -781,7 +811,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688338276",
@@ -797,7 +835,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688334922",
@@ -813,7 +859,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10686563367",
@@ -829,7 +883,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688325018",
@@ -853,7 +915,15 @@
         ],
         "keyword": "의도가"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688265908",
@@ -869,7 +939,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688296358",
@@ -885,7 +963,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10687460620",
@@ -901,7 +987,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688293655",
@@ -917,7 +1011,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688306466",
@@ -933,7 +1035,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10687836308",
@@ -949,7 +1059,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10687288153",
@@ -965,7 +1083,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "fmkorea-10688212656",
@@ -990,7 +1116,20 @@
         ],
         "keyword": "탄핵"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 45,
+        "votes": 248,
+        "views": null,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 35,
+        "votes": 274,
+        "views": 0,
+        "minutes": 30
+      }
     },
     {
       "id": "fmkorea-10688239123",
@@ -1006,7 +1145,20 @@
       "short": "에펨",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 94,
+        "votes": 369,
+        "views": null,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 47,
+        "votes": 159,
+        "views": 0,
+        "minutes": 30
+      }
     },
     {
       "id": "fmkorea-10678450560",
@@ -1022,7 +1174,20 @@
       "short": "에펨",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 19,
+        "votes": 37,
+        "views": null,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 13,
+        "votes": 16,
+        "views": 0,
+        "minutes": 30
+      }
     },
     {
       "id": "fmkorea-10688054788",
@@ -1038,7 +1203,20 @@
       "short": "에펨",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 81,
+        "votes": 356,
+        "views": null,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 26,
+        "votes": 189,
+        "views": 0,
+        "minutes": 30
+      }
     },
     {
       "id": "fmkorea-10688206310",
@@ -1054,7 +1232,20 @@
       "short": "에펨",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 33,
+        "votes": 295,
+        "views": null,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 9,
+        "votes": 106,
+        "views": 0,
+        "minutes": 30
+      }
     },
     {
       "id": "fmkorea-10688217290",
@@ -1070,7 +1261,20 @@
       "short": "에펨",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 14,
+        "votes": 227,
+        "views": null,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 71,
+        "views": 0,
+        "minutes": 30
+      }
     },
     {
       "id": "fmkorea-10688247920",
@@ -1094,7 +1298,20 @@
         ],
         "keyword": "여러분"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 24,
+        "votes": 503,
+        "views": null,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 198,
+        "views": 0,
+        "minutes": 30
+      }
     },
     {
       "id": "dogdrip-741209470",
@@ -1118,6 +1335,14 @@
           "mlbpark"
         ],
         "keyword": "공기업"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -1134,7 +1359,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741234924",
@@ -1150,7 +1383,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741185613",
@@ -1166,7 +1407,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741222833",
@@ -1182,7 +1431,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741248020",
@@ -1198,7 +1455,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741287173",
@@ -1214,7 +1479,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741286231",
@@ -1230,7 +1503,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741193709",
@@ -1246,7 +1527,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741294330",
@@ -1262,7 +1551,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741295049",
@@ -1286,6 +1583,14 @@
           "theqoo"
         ],
         "keyword": "이화여대생"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -1302,7 +1607,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741297935",
@@ -1328,6 +1641,14 @@
           "inven"
         ],
         "keyword": "무죄"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -1352,6 +1673,14 @@
           "instiz"
         ],
         "keyword": "제주점"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -1382,6 +1711,14 @@
           "ruliweb"
         ],
         "keyword": "낚시하"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -1398,7 +1735,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741214953",
@@ -1414,7 +1759,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741215962",
@@ -1430,7 +1783,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741231416",
@@ -1446,7 +1807,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741246881",
@@ -1462,7 +1831,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741257045",
@@ -1478,7 +1855,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741285213",
@@ -1494,7 +1879,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "dogdrip-741228042",
@@ -1510,7 +1903,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77849098",
@@ -1526,7 +1927,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77847470",
@@ -1542,7 +1951,20 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 108,
+        "votes": 212,
+        "views": 29157,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 4,
+        "votes": 5,
+        "views": 2109,
+        "minutes": 30
+      }
     },
     {
       "id": "ruliweb-77848296",
@@ -1558,7 +1980,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77850249",
@@ -1574,7 +2004,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851416",
@@ -1590,7 +2028,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851417",
@@ -1606,7 +2052,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77850886",
@@ -1622,7 +2076,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851366",
@@ -1638,7 +2100,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77835430",
@@ -1654,7 +2124,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851349",
@@ -1670,7 +2148,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851341",
@@ -1695,7 +2181,15 @@
         ],
         "keyword": "청년"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851374",
@@ -1711,7 +2205,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851364",
@@ -1727,7 +2229,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851361",
@@ -1743,7 +2253,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851377",
@@ -1759,7 +2277,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851323",
@@ -1775,7 +2301,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77847213",
@@ -1791,7 +2325,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851337",
@@ -1807,7 +2349,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851336",
@@ -1823,7 +2373,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851330",
@@ -1839,7 +2397,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-110176",
@@ -1855,7 +2421,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851319",
@@ -1871,7 +2445,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851297",
@@ -1887,7 +2469,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 24,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851312",
@@ -1903,7 +2493,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851205",
@@ -1919,7 +2517,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 26,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851250",
@@ -1935,7 +2541,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 27,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851247",
@@ -1951,7 +2565,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 28,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851139",
@@ -1967,7 +2589,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 29,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ruliweb-77851105",
@@ -1992,7 +2622,15 @@
         ],
         "keyword": "산타"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "theqoo-4443754664",
@@ -2008,7 +2646,15 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "theqoo-4443734098",
@@ -2032,6 +2678,14 @@
           "clien"
         ],
         "keyword": "삼권분립"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -2048,7 +2702,15 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "theqoo-4443706655",
@@ -2074,6 +2736,14 @@
           "inven"
         ],
         "keyword": "민주당"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -2098,6 +2768,14 @@
           "clien"
         ],
         "keyword": "이화여대"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -2122,6 +2800,14 @@
           "theqoo"
         ],
         "keyword": "이화여대생"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -2146,6 +2832,19 @@
           "82cook"
         ],
         "keyword": "지역인재"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 128,
+        "votes": null,
+        "views": 8691,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 319,
+        "votes": 0,
+        "views": 34512,
+        "minutes": 172
       }
     },
     {
@@ -2162,7 +2861,15 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "theqoo-4443642915",
@@ -2178,7 +2885,15 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "theqoo-4443633039",
@@ -2194,7 +2909,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 71,
+        "votes": null,
+        "views": 2164,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 302,
+        "votes": 0,
+        "views": 17309,
+        "minutes": 172
+      }
     },
     {
       "id": "theqoo-4443558553",
@@ -2210,7 +2938,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 365,
+        "votes": null,
+        "views": 69242,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 21,
+        "votes": 0,
+        "views": 20794,
+        "minutes": 172
+      }
     },
     {
       "id": "theqoo-4443549190",
@@ -2226,7 +2967,15 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "theqoo-4443541826",
@@ -2242,7 +2991,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 521,
+        "votes": null,
+        "views": 32962,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 48,
+        "votes": 0,
+        "views": 10462,
+        "minutes": 172
+      }
     },
     {
       "id": "theqoo-4443536294",
@@ -2258,7 +3020,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 481,
+        "votes": null,
+        "views": 79140,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 33,
+        "votes": 0,
+        "views": 21549,
+        "minutes": 172
+      }
     },
     {
       "id": "theqoo-4443531043",
@@ -2283,6 +3058,19 @@
           "slrclub"
         ],
         "keyword": "청년"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 805,
+        "votes": null,
+        "views": 44718,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 70,
+        "votes": 0,
+        "views": 10117,
+        "minutes": 172
       }
     },
     {
@@ -2299,7 +3087,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 688,
+        "votes": null,
+        "views": 49780,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 103,
+        "votes": 0,
+        "views": 9905,
+        "minutes": 172
+      }
     },
     {
       "id": "theqoo-4443512826",
@@ -2315,7 +3116,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 531,
+        "votes": null,
+        "views": 70496,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 36,
+        "votes": 0,
+        "views": 11882,
+        "minutes": 172
+      }
     },
     {
       "id": "theqoo-4443499147",
@@ -2331,7 +3145,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 143,
+        "votes": null,
+        "views": 25312,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 32,
+        "votes": 0,
+        "views": 9676,
+        "minutes": 172
+      }
     },
     {
       "id": "theqoo-4443490707",
@@ -2347,7 +3174,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 325,
+        "votes": null,
+        "views": 28693,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 34,
+        "votes": 0,
+        "views": 6736,
+        "minutes": 172
+      }
     },
     {
       "id": "theqoo-4443477288",
@@ -2363,7 +3203,20 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 131,
+        "votes": null,
+        "views": 21437,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 40,
+        "votes": 0,
+        "views": 8392,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375789363",
@@ -2389,6 +3242,19 @@
           "slrclub"
         ],
         "keyword": "조희대"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 96,
+        "votes": 104,
+        "views": 18365,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 21,
+        "votes": 35,
+        "views": 8942,
+        "minutes": 172
       }
     },
     {
@@ -2405,7 +3271,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 145,
+        "votes": 8,
+        "views": 28156,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 10,
+        "votes": 0,
+        "views": 4301,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375789585",
@@ -2421,7 +3300,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 21,
+        "votes": 37,
+        "views": 8473,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 15,
+        "views": 3925,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375789905",
@@ -2437,7 +3329,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 15,
+        "votes": 5,
+        "views": 1626,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 6,
+        "votes": 2,
+        "views": 3092,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375789193",
@@ -2453,7 +3358,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 16,
+        "votes": 5,
+        "views": 849,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 0,
+        "views": 640,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375789790",
@@ -2469,7 +3387,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789542",
@@ -2485,7 +3411,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 9,
+        "votes": 6,
+        "views": 9229,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 3,
+        "views": 2886,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375789348",
@@ -2509,6 +3448,14 @@
           "clien"
         ],
         "keyword": "전남대"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -2525,7 +3472,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 9,
+        "votes": 1,
+        "views": 1651,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 2,
+        "votes": 2,
+        "views": 1555,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375790450",
@@ -2541,7 +3501,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 9,
+        "votes": 1,
+        "views": 2003,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 1288,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375789385",
@@ -2557,7 +3530,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 2,
+        "votes": 3,
+        "views": 2009,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 3,
+        "votes": 1,
+        "views": 3777,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375790055",
@@ -2573,7 +3559,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789321",
@@ -2589,7 +3583,20 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 2,
+        "votes": 2,
+        "views": 1565,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 1427,
+        "minutes": 172
+      }
     },
     {
       "id": "natepann-375789201",
@@ -2605,7 +3612,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789129",
@@ -2621,7 +3636,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789375",
@@ -2637,7 +3660,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375790461",
@@ -2661,6 +3692,19 @@
           "bobaedream"
         ],
         "keyword": "알바생"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 0,
+        "votes": 1,
+        "views": 1592,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 616,
+        "minutes": 172
       }
     },
     {
@@ -2677,7 +3721,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789640",
@@ -2693,7 +3745,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789928",
@@ -2709,7 +3769,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789571",
@@ -2725,7 +3793,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375790624",
@@ -2741,7 +3817,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375790145",
@@ -2757,7 +3841,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375790538",
@@ -2773,7 +3865,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 24,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789527",
@@ -2789,7 +3889,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789440",
@@ -2805,7 +3913,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 26,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375790476",
@@ -2821,7 +3937,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 27,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789280",
@@ -2837,7 +3961,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 28,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375789181",
@@ -2853,7 +3985,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 29,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "natepann-375790472",
@@ -2869,7 +4009,15 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 30,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ppomppu-758827",
@@ -2886,7 +4034,15 @@
       "group": "hotdeal",
       "rank": 1,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "ppomppu-758826",
@@ -2903,7 +4059,20 @@
       "group": "hotdeal",
       "rank": 2,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 0,
+        "views": 442,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 527,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758825",
@@ -2920,7 +4089,20 @@
       "group": "hotdeal",
       "rank": 3,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 1,
+        "views": 510,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 1,
+        "views": 328,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758824",
@@ -2937,7 +4119,20 @@
       "group": "hotdeal",
       "rank": 4,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 0,
+        "views": 1325,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 424,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758823",
@@ -2954,7 +4149,20 @@
       "group": "hotdeal",
       "rank": 5,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 2,
+        "views": 978,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 316,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758822",
@@ -2971,7 +4179,20 @@
       "group": "hotdeal",
       "rank": 6,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 4,
+        "votes": 2,
+        "views": 860,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 231,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758821",
@@ -2988,7 +4209,20 @@
       "group": "hotdeal",
       "rank": 7,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 0,
+        "views": 1444,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 311,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758820",
@@ -3005,7 +4239,20 @@
       "group": "hotdeal",
       "rank": 8,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 0,
+        "views": 642,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 130,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758819",
@@ -3022,7 +4269,20 @@
       "group": "hotdeal",
       "rank": 9,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 0,
+        "views": 2127,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 515,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758818",
@@ -3039,7 +4299,20 @@
       "group": "hotdeal",
       "rank": 10,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 0,
+        "views": 533,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 98,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758817",
@@ -3056,7 +4329,20 @@
       "group": "hotdeal",
       "rank": 11,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 0,
+        "views": 2901,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 648,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758816",
@@ -3073,7 +4359,20 @@
       "group": "hotdeal",
       "rank": 12,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 5,
+        "views": 879,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 101,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758815",
@@ -3090,7 +4389,20 @@
       "group": "hotdeal",
       "rank": 13,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 5,
+        "views": 1815,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 234,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758814",
@@ -3107,7 +4419,20 @@
       "group": "hotdeal",
       "rank": 14,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 0,
+        "votes": 0,
+        "views": 804,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 93,
+        "minutes": 30
+      }
     },
     {
       "id": "ppomppu-758813",
@@ -3124,7 +4449,20 @@
       "group": "hotdeal",
       "rank": 15,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 2,
+        "votes": 3,
+        "views": 4176,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 477,
+        "minutes": 30
+      }
     },
     {
       "id": "clien-19314576",
@@ -3140,7 +4478,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "clien-19314018",
@@ -3167,6 +4513,19 @@
           "slrclub"
         ],
         "keyword": "이재명"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 64,
+        "votes": 27,
+        "views": 11000,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 0,
+        "views": 100,
+        "minutes": 172
       }
     },
     {
@@ -3194,6 +4553,19 @@
           "inven"
         ],
         "keyword": "시위"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 55,
+        "votes": 26,
+        "views": 9245,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 7,
+        "votes": 0,
+        "views": 413,
+        "minutes": 172
       }
     },
     {
@@ -3210,7 +4582,20 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 70,
+        "votes": 21,
+        "views": 6405,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 59,
+        "minutes": 172
+      }
     },
     {
       "id": "clien-19314499",
@@ -3237,6 +4622,19 @@
           "slrclub"
         ],
         "keyword": "이재명"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 15,
+        "votes": 20,
+        "views": 2320,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 0,
+        "views": 383,
+        "minutes": 172
       }
     },
     {
@@ -3263,6 +4661,19 @@
           "clien"
         ],
         "keyword": "의도가"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 12,
+        "votes": 19,
+        "views": 3779,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 1,
+        "views": 67,
+        "minutes": 172
       }
     },
     {
@@ -3289,6 +4700,19 @@
           "82cook"
         ],
         "keyword": "시국선언"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 46,
+        "votes": 19,
+        "views": 5614,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 119,
+        "minutes": 172
       }
     },
     {
@@ -3315,6 +4739,19 @@
           "clien"
         ],
         "keyword": "총학생회장"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 7,
+        "votes": 19,
+        "views": 4039,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 122,
+        "minutes": 172
       }
     },
     {
@@ -3333,7 +4770,20 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 19,
+        "votes": 18,
+        "views": 4134,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 4,
+        "votes": 0,
+        "views": 137,
+        "minutes": 172
+      }
     },
     {
       "id": "clien-19314139",
@@ -3360,6 +4810,19 @@
           "slrclub"
         ],
         "keyword": "이재명"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 15,
+        "votes": 18,
+        "views": 3465,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 44,
+        "minutes": 172
       }
     },
     {
@@ -3388,6 +4851,19 @@
           "slrclub"
         ],
         "keyword": "조희대"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 17,
+        "votes": 18,
+        "views": 5869,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 29,
+        "minutes": 172
       }
     },
     {
@@ -3414,6 +4890,19 @@
           "clien"
         ],
         "keyword": "이화여대"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 18,
+        "votes": 18,
+        "views": 6659,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 41,
+        "minutes": 172
       }
     },
     {
@@ -3430,7 +4919,20 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 10,
+        "votes": 18,
+        "views": 3529,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 15,
+        "minutes": 172
+      }
     },
     {
       "id": "clien-19314527",
@@ -3446,7 +4948,20 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 110,
+        "votes": 16,
+        "views": 3713,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 13,
+        "votes": 1,
+        "views": 827,
+        "minutes": 172
+      }
     },
     {
       "id": "clien-19314466",
@@ -3474,6 +4989,19 @@
           "inven"
         ],
         "keyword": "민주당"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 47,
+        "votes": 17,
+        "views": 5140,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 10,
+        "votes": 0,
+        "views": 502,
+        "minutes": 172
       }
     },
     {
@@ -3500,6 +5028,14 @@
           "82cook"
         ],
         "keyword": "시국선언"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -3518,7 +5054,20 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 15,
+        "votes": 17,
+        "views": 2200,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 53,
+        "minutes": 172
+      }
     },
     {
       "id": "clien-19314471",
@@ -3534,7 +5083,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "clien-19314449",
@@ -3562,6 +5119,14 @@
           "inven"
         ],
         "keyword": "무죄"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -3578,7 +5143,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "clien-19314066",
@@ -3596,7 +5169,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "clien-19314037",
@@ -3612,7 +5193,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "clien-19314008",
@@ -3628,7 +5217,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "clien-19314608",
@@ -3644,7 +5241,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 24,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "clien-19314579",
@@ -3668,6 +5273,14 @@
           "clien"
         ],
         "keyword": "신앙촌"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -3692,6 +5305,14 @@
           "clien"
         ],
         "keyword": "삼권분립"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -3720,6 +5341,14 @@
           "inven"
         ],
         "keyword": "민주당"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -3744,6 +5373,14 @@
           "clien"
         ],
         "keyword": "전남대"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -3760,7 +5397,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 29,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "clien-19314382",
@@ -3776,7 +5421,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 30,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057962",
@@ -3792,7 +5445,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057963",
@@ -3808,7 +5469,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057955",
@@ -3826,7 +5495,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057958",
@@ -3854,6 +5531,14 @@
           "inven"
         ],
         "keyword": "민주당"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -3878,6 +5563,14 @@
           "bobaedream"
         ],
         "keyword": "알바생"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -3894,7 +5587,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057961",
@@ -3910,7 +5611,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057964",
@@ -3926,7 +5635,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057945",
@@ -3942,7 +5659,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 6,
+        "votes": 50,
+        "views": 2541,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 6,
+        "votes": 50,
+        "views": 5425,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057944",
@@ -3970,6 +5700,19 @@
           "inven"
         ],
         "keyword": "무죄"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 21,
+        "votes": 58,
+        "views": 2484,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 15,
+        "votes": 69,
+        "views": 4642,
+        "minutes": 172
       }
     },
     {
@@ -3986,7 +5729,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 16,
+        "votes": 25,
+        "views": 1895,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 6,
+        "votes": 17,
+        "views": 1948,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057929",
@@ -4002,7 +5758,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 28,
+        "votes": 71,
+        "views": 9186,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 14,
+        "votes": 36,
+        "views": 7992,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057938",
@@ -4020,7 +5789,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 8,
+        "votes": 19,
+        "views": 955,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 2,
+        "votes": 1,
+        "views": 911,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057923",
@@ -4038,7 +5820,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 37,
+        "votes": 71,
+        "views": 6453,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 8,
+        "votes": 22,
+        "views": 4020,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057924",
@@ -4056,7 +5851,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 19,
+        "votes": 73,
+        "views": 5336,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 3,
+        "votes": 30,
+        "views": 3688,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057950",
@@ -4080,6 +5888,19 @@
           "instiz"
         ],
         "keyword": "피자스쿨"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 5,
+        "votes": 22,
+        "views": 1802,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 4,
+        "votes": 29,
+        "views": 4203,
+        "minutes": 172
       }
     },
     {
@@ -4096,7 +5917,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057953",
@@ -4120,6 +5949,14 @@
           "inven"
         ],
         "keyword": "명예회장"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4136,7 +5973,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057949",
@@ -4152,7 +5997,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 4,
+        "votes": 26,
+        "views": 1017,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 3,
+        "votes": 26,
+        "views": 1504,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057917",
@@ -4176,6 +6034,19 @@
           "slrclub"
         ],
         "keyword": "곽상언"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 50,
+        "votes": 146,
+        "views": 9391,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 5,
+        "votes": 27,
+        "views": 2445,
+        "minutes": 172
       }
     },
     {
@@ -4194,7 +6065,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 10,
+        "votes": 26,
+        "views": 3187,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 6,
+        "votes": 14,
+        "views": 3194,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057913",
@@ -4210,7 +6094,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 36,
+        "votes": 185,
+        "views": 11480,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 8,
+        "votes": 33,
+        "views": 3694,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057925",
@@ -4226,7 +6123,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 24,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 17,
+        "votes": 46,
+        "views": 5869,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 4,
+        "votes": 20,
+        "views": 3481,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057902",
@@ -4244,7 +6154,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 51,
+        "votes": 178,
+        "views": 9472,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 2,
+        "votes": 19,
+        "views": 1850,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057904",
@@ -4260,7 +6183,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 26,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 42,
+        "votes": 247,
+        "views": 13846,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 12,
+        "votes": 72,
+        "views": 4288,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057954",
@@ -4276,7 +6212,15 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 27,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "bobaedream-1057903",
@@ -4292,7 +6236,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 28,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 24,
+        "votes": 78,
+        "views": 12400,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 5,
+        "votes": 12,
+        "views": 2796,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057919",
@@ -4308,7 +6265,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 29,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 28,
+        "votes": 40,
+        "views": 9834,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 5,
+        "votes": 19,
+        "views": 3877,
+        "minutes": 172
+      }
     },
     {
       "id": "bobaedream-1057942",
@@ -4326,7 +6296,20 @@
       "short": "보배드림",
       "group": "humor",
       "rank": 30,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 18,
+        "votes": 28,
+        "views": 2686,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 7,
+        "votes": 15,
+        "views": 1234,
+        "minutes": 172
+      }
     },
     {
       "id": "instiz-7939673",
@@ -4342,7 +6325,15 @@
       "short": "인스티즈",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "instiz-7939656",
@@ -4366,6 +6357,14 @@
           "instiz"
         ],
         "keyword": "제주점"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4390,6 +6389,14 @@
           "humoruniv"
         ],
         "keyword": "강아지"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4406,7 +6413,15 @@
       "short": "인스티즈",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "instiz-7939696",
@@ -4422,7 +6437,15 @@
       "short": "인스티즈",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "instiz-7939665",
@@ -4446,6 +6469,14 @@
           "instiz"
         ],
         "keyword": "피자스쿨"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4462,7 +6493,15 @@
       "short": "인스티즈",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "instiz-7939670",
@@ -4478,7 +6517,15 @@
       "short": "인스티즈",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "instiz-7939682",
@@ -4494,7 +6541,15 @@
       "short": "인스티즈",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "instiz-7939695",
@@ -4510,7 +6565,15 @@
       "short": "인스티즈",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "instiz-7939692",
@@ -4526,7 +6589,15 @@
       "short": "인스티즈",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796575",
@@ -4542,7 +6613,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796566",
@@ -4558,7 +6637,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796563",
@@ -4574,7 +6661,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796554",
@@ -4590,7 +6685,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796551",
@@ -4606,7 +6709,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796548",
@@ -4622,7 +6733,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796542",
@@ -4638,7 +6757,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796536",
@@ -4654,7 +6781,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796533",
@@ -4670,7 +6805,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796530",
@@ -4686,7 +6829,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796521",
@@ -4702,7 +6853,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796518",
@@ -4718,7 +6877,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796515",
@@ -4742,6 +6909,14 @@
           "inven"
         ],
         "keyword": "삼국지"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4758,7 +6933,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796503",
@@ -4774,7 +6957,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120794379",
@@ -4790,7 +6981,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796500",
@@ -4814,6 +7013,14 @@
           "humoruniv"
         ],
         "keyword": "노가다"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4830,7 +7037,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796494",
@@ -4846,7 +7061,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796491",
@@ -4870,6 +7093,14 @@
           "82cook"
         ],
         "keyword": "크리스마스때"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4886,7 +7117,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796485",
@@ -4911,6 +7150,14 @@
           "slrclub"
         ],
         "keyword": "산타"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4927,7 +7174,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796479",
@@ -4951,6 +7206,14 @@
           "slrclub"
         ],
         "keyword": "대통령"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -4967,7 +7230,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796473",
@@ -4983,7 +7254,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 26,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796470",
@@ -4999,7 +7278,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 27,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796467",
@@ -5015,7 +7302,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 28,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "mlbpark-202612240120796464",
@@ -5039,6 +7334,14 @@
           "mlbpark"
         ],
         "keyword": "공기업"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5055,7 +7358,15 @@
       "short": "MLB",
       "group": "humor",
       "rank": 30,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767548",
@@ -5071,7 +7382,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767547",
@@ -5097,6 +7416,14 @@
           "slrclub"
         ],
         "keyword": "조희대"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5113,7 +7440,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767545",
@@ -5137,6 +7472,14 @@
           "inven"
         ],
         "keyword": "명예회장"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5161,6 +7504,14 @@
           "humoruniv"
         ],
         "keyword": "댕댕이"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5177,7 +7528,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767542",
@@ -5193,7 +7552,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767541",
@@ -5209,7 +7576,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767540",
@@ -5235,6 +7610,14 @@
           "inven"
         ],
         "keyword": "무죄"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5251,7 +7634,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767538",
@@ -5267,7 +7658,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767537",
@@ -5283,7 +7682,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767536",
@@ -5299,7 +7706,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767535",
@@ -5315,7 +7730,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767534",
@@ -5331,7 +7754,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767533",
@@ -5357,6 +7788,14 @@
           "slrclub"
         ],
         "keyword": "조희대"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5373,7 +7812,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767531",
@@ -5389,7 +7836,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767530",
@@ -5405,7 +7860,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767529",
@@ -5421,7 +7884,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767528",
@@ -5437,7 +7908,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767527",
@@ -5453,7 +7932,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767526",
@@ -5469,7 +7956,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767525",
@@ -5485,7 +7980,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 24,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767524",
@@ -5501,7 +8004,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767523",
@@ -5527,6 +8038,14 @@
           "slrclub"
         ],
         "keyword": "조희대"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5543,7 +8062,15 @@
       "short": "인벤",
       "group": "humor",
       "rank": 27,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "inven-2767521",
@@ -5567,6 +8094,14 @@
           "inven"
         ],
         "keyword": "여러분"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5591,6 +8126,14 @@
           "inven"
         ],
         "keyword": "삼국지"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5615,6 +8158,14 @@
           "inven"
         ],
         "keyword": "여러분"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5631,7 +8182,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272900",
@@ -5647,7 +8206,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272899",
@@ -5671,6 +8238,14 @@
           "82cook"
         ],
         "keyword": "시국선언"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5687,7 +8262,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272897",
@@ -5703,7 +8286,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272896",
@@ -5719,7 +8310,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272895",
@@ -5735,7 +8334,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272894",
@@ -5751,7 +8358,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272893",
@@ -5767,7 +8382,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272892",
@@ -5783,7 +8406,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272891",
@@ -5799,7 +8430,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272890",
@@ -5815,7 +8454,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272889",
@@ -5839,6 +8486,14 @@
           "82cook"
         ],
         "keyword": "지역인재"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5855,7 +8510,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272887",
@@ -5871,7 +8534,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272886",
@@ -5887,7 +8558,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272885",
@@ -5903,7 +8582,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272884",
@@ -5919,7 +8606,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272883",
@@ -5935,7 +8630,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272882",
@@ -5951,7 +8654,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272880",
@@ -5976,6 +8687,14 @@
           "slrclub"
         ],
         "keyword": "이재명"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -5992,7 +8711,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272877",
@@ -6008,7 +8735,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "82cook-4272876",
@@ -6032,6 +8767,14 @@
           "82cook"
         ],
         "keyword": "크리스마스때"
+      },
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
       }
     },
     {
@@ -6048,7 +8791,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T14:32:12.202Z"
+      "collectedAt": "2026-12-24T14:32:12.202Z",
+      "firstSeen": "2026-12-24T14:32:12.202Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "slrclub-1476070",
@@ -6065,7 +8816,20 @@
       "group": "humor",
       "rank": 1,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 9,
+        "votes": 5,
+        "views": 466,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476069",
@@ -6091,6 +8855,19 @@
           "slrclub"
         ],
         "keyword": "청년"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 10,
+        "votes": 3,
+        "views": 546,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
       }
     },
     {
@@ -6108,7 +8885,20 @@
       "group": "humor",
       "rank": 3,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 31,
+        "votes": 7,
+        "views": 1356,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476067",
@@ -6125,7 +8915,20 @@
       "group": "humor",
       "rank": 4,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 7,
+        "votes": 0,
+        "views": 359,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476066",
@@ -6152,6 +8955,19 @@
           "slrclub"
         ],
         "keyword": "곽상언"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 32,
+        "votes": 4,
+        "views": 1852,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
       }
     },
     {
@@ -6169,7 +8985,20 @@
       "group": "humor",
       "rank": 6,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 24,
+        "votes": 0,
+        "views": 2863,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476064",
@@ -6198,6 +9027,19 @@
           "slrclub"
         ],
         "keyword": "조희대"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 35,
+        "votes": 3,
+        "views": 1731,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
       }
     },
     {
@@ -6215,7 +9057,20 @@
       "group": "humor",
       "rank": 8,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 33,
+        "votes": 1,
+        "views": 2228,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476062",
@@ -6242,6 +9097,19 @@
           "slrclub"
         ],
         "keyword": "대통령"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 23,
+        "votes": 2,
+        "views": 2247,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
       }
     },
     {
@@ -6259,7 +9127,20 @@
       "group": "humor",
       "rank": 10,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 12,
+        "votes": 2,
+        "views": 1152,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476060",
@@ -6276,7 +9157,20 @@
       "group": "humor",
       "rank": 11,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 27,
+        "votes": 2,
+        "views": 2490,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476059",
@@ -6293,7 +9187,20 @@
       "group": "humor",
       "rank": 12,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 38,
+        "votes": 2,
+        "views": 3884,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476058",
@@ -6321,6 +9228,19 @@
           "slrclub"
         ],
         "keyword": "이재명"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 36,
+        "votes": 11,
+        "views": 1685,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
       }
     },
     {
@@ -6338,7 +9258,20 @@
       "group": "humor",
       "rank": 14,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 21,
+        "votes": 1,
+        "views": 1431,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476056",
@@ -6356,13 +9289,18 @@
       "rank": 15,
       "collectedAt": "2026-12-24T11:53:36.526Z",
       "stale": true,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "fmkorea",
-          "slrclub"
-        ],
-        "keyword": "하나만"
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 7,
+        "votes": 0,
+        "views": 833,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
       }
     },
     {
@@ -6380,7 +9318,20 @@
       "group": "humor",
       "rank": 16,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 10,
+        "votes": 1,
+        "views": 2102,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476054",
@@ -6397,7 +9348,20 @@
       "group": "humor",
       "rank": 17,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 9,
+        "votes": 0,
+        "views": 534,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476053",
@@ -6414,7 +9378,20 @@
       "group": "humor",
       "rank": 18,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 18,
+        "votes": 1,
+        "views": 1800,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476052",
@@ -6431,7 +9408,20 @@
       "group": "humor",
       "rank": 19,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 15,
+        "votes": 1,
+        "views": 3077,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476051",
@@ -6448,7 +9438,20 @@
       "group": "humor",
       "rank": 20,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 10,
+        "votes": 1,
+        "views": 1744,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476050",
@@ -6465,7 +9468,20 @@
       "group": "humor",
       "rank": 21,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 26,
+        "votes": 7,
+        "views": 3457,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476049",
@@ -6484,7 +9500,20 @@
       "group": "humor",
       "rank": 22,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 18,
+        "votes": 1,
+        "views": 1510,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476048",
@@ -6510,6 +9539,19 @@
           "slrclub"
         ],
         "keyword": "산타"
+      },
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 26,
+        "votes": 1,
+        "views": 4538,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
       }
     },
     {
@@ -6527,7 +9569,20 @@
       "group": "humor",
       "rank": 24,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 10,
+        "votes": 10,
+        "views": 1913,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476046",
@@ -6544,7 +9599,20 @@
       "group": "humor",
       "rank": 25,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 31,
+        "votes": 0,
+        "views": 4908,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476045",
@@ -6561,7 +9629,20 @@
       "group": "humor",
       "rank": 26,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 35,
+        "votes": 0,
+        "views": 1438,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476044",
@@ -6578,7 +9659,20 @@
       "group": "humor",
       "rank": 27,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 15,
+        "votes": 9,
+        "views": 1964,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476042",
@@ -6595,7 +9689,20 @@
       "group": "humor",
       "rank": 28,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 11,
+        "votes": 0,
+        "views": 3606,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476041",
@@ -6612,7 +9719,20 @@
       "group": "humor",
       "rank": 29,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 43,
+        "votes": 3,
+        "views": 4712,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "slrclub-1476040",
@@ -6629,7 +9749,20 @@
       "group": "humor",
       "rank": 30,
       "collectedAt": "2026-12-24T11:53:36.526Z",
-      "stale": true
+      "stale": true,
+      "firstSeen": "2026-12-24T11:53:36.526Z",
+      "prev": {
+        "comments": 45,
+        "votes": 0,
+        "views": 6794,
+        "collectedAt": "2026-12-24T11:53:36.526Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 172
+      }
     },
     {
       "id": "humoruniv-1437460",
@@ -6645,7 +9778,15 @@
       "short": "웃대",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "humoruniv-1437459",
@@ -6661,7 +9802,15 @@
       "short": "웃대",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:45:13.972Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
     },
     {
       "id": "humoruniv-1437458",
@@ -6677,7 +9826,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 8,
+        "votes": 45,
+        "views": 221,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 27,
+        "views": 2574,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437457",
@@ -6693,7 +9855,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 7,
+        "votes": 46,
+        "views": 338,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 2,
+        "votes": 22,
+        "views": 2121,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437456",
@@ -6709,7 +9884,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 7,
+        "votes": 47,
+        "views": 428,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 23,
+        "views": 2930,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437455",
@@ -6725,7 +9913,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 6,
+        "votes": 61,
+        "views": 1763,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 29,
+        "views": 2267,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437454",
@@ -6741,7 +9942,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 28,
+        "votes": 82,
+        "views": 2420,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 7,
+        "votes": 19,
+        "views": 2043,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437453",
@@ -6757,7 +9971,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 12,
+        "votes": 107,
+        "views": 4674,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 11,
+        "views": 1403,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437452",
@@ -6773,7 +10000,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 21,
+        "votes": 96,
+        "views": 6519,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 3,
+        "votes": 9,
+        "views": 2001,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437451",
@@ -6789,7 +10029,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 27,
+        "votes": 120,
+        "views": 5135,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 17,
+        "views": 1472,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437450",
@@ -6813,7 +10066,20 @@
         ],
         "keyword": "댕댕이"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 7,
+        "votes": 90,
+        "views": 3941,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 3,
+        "votes": 12,
+        "views": 1089,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437449",
@@ -6829,7 +10095,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 24,
+        "votes": 155,
+        "views": 7886,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 2,
+        "votes": 20,
+        "views": 1877,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437448",
@@ -6845,7 +10124,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 24,
+        "votes": 121,
+        "views": 6751,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 2,
+        "votes": 14,
+        "views": 1197,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437447",
@@ -6861,7 +10153,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 43,
+        "votes": 121,
+        "views": 7049,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 2,
+        "votes": 11,
+        "views": 1527,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437446",
@@ -6885,7 +10190,20 @@
         ],
         "keyword": "노가다"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 8,
+        "votes": 109,
+        "views": 6960,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 9,
+        "views": 1391,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437445",
@@ -6901,7 +10219,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 35,
+        "votes": 121,
+        "views": 8110,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 5,
+        "views": 1008,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437444",
@@ -6917,7 +10248,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 21,
+        "votes": 127,
+        "views": 11000,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 7,
+        "views": 1494,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437443",
@@ -6933,7 +10277,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 13,
+        "votes": 149,
+        "views": 8677,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 6,
+        "views": 1111,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437442",
@@ -6957,7 +10314,20 @@
         ],
         "keyword": "강아지"
       },
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 19,
+        "votes": 107,
+        "views": 7170,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 1,
+        "votes": 3,
+        "views": 641,
+        "minutes": 30
+      }
     },
     {
       "id": "humoruniv-1437441",
@@ -6973,7 +10343,20 @@
       "short": "웃대",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T14:45:13.972Z"
+      "collectedAt": "2026-12-24T14:45:13.972Z",
+      "firstSeen": "2026-12-24T14:15:11.703Z",
+      "prev": {
+        "comments": 11,
+        "votes": 168,
+        "views": 14309,
+        "collectedAt": "2026-12-24T14:15:11.703Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 7,
+        "views": 1222,
+        "minutes": 30
+      }
     }
   ]
 }

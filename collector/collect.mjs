@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 14개 커뮤니티 통합 수집기 (v3.6)
+ * 오늘의탑 — 15개 커뮤니티 통합 수집기 (v4.5)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
- *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학
+ *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
  *        (보류: 다모앙·알구몬 — Cloudflare/봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
- * 출력 : ../app/data/feed.json  (+ 14곳 제목 교차 클러스터링 → crossHot / meta.crossHot)
+ * 출력 : ../app/data/feed.json  (+ 15곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (14곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (15곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500 --no-samples
  *
@@ -49,14 +49,14 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      14개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      15개 사이트 전체 수집 → ../app/data/feed.json
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
   node collect.mjs --no-samples          실패 사이트에 예시 카드 채우지 않기
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
-           instiz, mlbpark, inven, 82cook, slrclub, humoruniv
+           instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu
   (보류: damoang, algumon — Cloudflare/봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)`);
   process.exit(0);
 }
@@ -668,9 +668,10 @@ function parseCountText(s) {
   return Math.round(n);
 }
 
-/* 정치·민감 분류 (v3.1 신규 2곳에 적용) — 앱의 '정치·민감 글 숨기기'가 이 플래그를 존중한다 */
-const SENSITIVE_POLITICS_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|국힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|조희대|헌재|시국|학생총회|총학|대자보|정권|내란|적폐|재판|판사|김어준|정치인|지지율|극우|극좌|좌파|우파|일베|친일|종북|반중|혐중|이대남|이대녀|여가부|의대\s*증원|간호법|공소취소|총궐기|탄핵소추|학우|민주|尹|문재인|박근혜|이준석|한동훈|조국|김정은|트럼프|바이든|시진핑|푸틴|권성동|우원식|추경호|안철수|대선|총선)/;
-const SENSITIVE_ADULT_RE = /(ㅇㅎ|후방|19금|야짤|야동|야겜|성인물|성인\s*웹툰|AV\s*배우|비아그라|섹스|ㅅㅅ|음란|모텔|나체|누드|원나잇|자위|오르가즘|폰섹|야사)/;
+/* 정치·민감 분류 — 앱의 '정치·민감 글 숨기기'가 이 플래그를 존중한다.
+   v4.5 — 앱 SENSITIVE_RE 와 같은 기준으로 보강 (제주대·국민연금·사법부·여야·광우병·한학자·한녀/한남·운동권·혐주의·ㅆㄷ …) */
+const SENSITIVE_POLITICS_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|국힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|조희대|헌재|시국|학생총회|총학|대자보|정권|내란|적폐|재판|판사|김어준|정치인|지지율|극우|극좌|좌파|우파|일베|친일|종북|반중|혐중|이대남|이대녀|여가부|의대\s*증원|간호법|공소취소|총궐기|탄핵소추|학우|민주|尹|문재인|박근혜|이준석|한동훈|조국|김정은|트럼프|바이든|시진핑|푸틴|권성동|우원식|추경호|안철수|대선|총선|한학자|사법부|국민연금|운동권|여야|광우병|제주대|한녀|한남|혐주의|\[속보\]|시위|삼권분립)/;
+const SENSITIVE_ADULT_RE = /(ㅇㅎ|후방|19금|야짤|야동|야겜|성인물|성인\s*웹툰|AV\s*배우|비아그라|섹스|ㅅㅅ|음란|모텔|나체|누드|원나잇|자위|오르가즘|폰섹|야사|ㅆㄷ|병['’]신)/;
 const SENSITIVE_ACCIDENT_RE = /(교통사고|사고|사망|숨지|숨진|화재|살해|살인|시신|시체|변사|성폭|성추행|성희롱|마약|음주운전|자살|블박|추락|익사|부검|흉기|칼부림|사상자|중상|치사|방화|폭발|붕괴|실종|납치|감금|폭행|학폭|학교폭력|뺑소니)/;
 
 /** @returns {'politics'|'adult'|'accident'|null} */
@@ -678,7 +679,8 @@ function classifySensitive(title, category = '') {
   const cat = String(category || '');
   const text = String(title || '');
   if (/정치/.test(cat) || SENSITIVE_POLITICS_RE.test(text)) return 'politics';
-  if (SENSITIVE_ADULT_RE.test(text)) return 'adult';
+  /* 와이고수 '엽게' 등 성인 게시판은 제목이 멀쩡해도 성인으로 분류 */
+  if (/엽게|야짤|후방|성인|17\+|주번나/.test(cat) || SENSITIVE_ADULT_RE.test(text)) return 'adult';
   if (/교통사고|블박|사고/.test(cat) || SENSITIVE_ACCIDENT_RE.test(text)) return 'accident';
   return null;
 }
@@ -910,13 +912,61 @@ function parseInven(html) {
 }
 
 /**
- * MLB파크 불펜 (mlbpark.donga.com/mp/b.php?b=bullpen&m=list) — 최신 목록 표
- * - 행 안의 div.tit > a.txt(m=view) 만 제목으로 읽는다 (키워드 검색 링크 a.list_word 제외).
- * - 댓글 a.replycnt [N], 작성자 span.nick, 시각 span.date, 조회 span.viewV
- * - 표가 없으면(레이아웃 변경) li.items div.title > a 위젯 파서로 폴백.
+ * MLB파크 불펜 인기글 — TODAY BEST 페이지(best.php?b=bullpen)의 'BULLPEN 실시간' 목록
+ * (목록 페이지 b.php?b=bullpen&m=list 의 오른쪽 burning 위젯과 같은 마크업)
+ * - ul.lists.realtime 안의 b=bullpen 글만: a.title > span.txt 제목, span.replycont [N], span.views N
+ * - 조회 0~45 최신목록 대신 댓글 25~100 · 조회 6천~4만의 진짜 인기글을 읽는다.
+ */
+function parseMlbparkBurning(src) {
+  const items = [];
+  const seen = new Set();
+  const ulRe = /<ul\b[^>]*class\s*=\s*['"][^'"]*\blists\b[^'"]*\brealtime\b[^'"]*['"][^>]*>([\s\S]*?)<\/ul>/gi;
+  let um;
+  while ((um = ulRe.exec(src))) {
+    const block = um[1];
+    if (!/b=bullpen(?:&amp;|&)id=/.test(block)) continue;
+    const aRe = /<a\b[^>]*href\s*=\s*['"]([^'"]+)['"][^>]*class\s*=\s*['"]title['"][^>]*>([\s\S]*?)<\/a>/gi;
+    let am;
+    while ((am = aRe.exec(block))) {
+      const href = decodeEntities(am[1]);
+      if (!/[?&]b=bullpen(?:&|$)/.test(href) || !/[?&]m=view(?:&|$)/.test(href)) continue;
+      const docId = (href.match(/[?&]id=(\d{8,})/) || [])[1];
+      if (!docId || seen.has(docId)) continue;
+      const inner = am[2];
+      const tM = inner.match(/<span\b[^>]*class\s*=\s*['"]txt['"][^>]*>([\s\S]*?)<\/span>/i);
+      const title = cleanText(tM ? tM[1] : inner).slice(0, 160);
+      if (!title || title.length < 2 || looksGarbled(title)) continue;
+      const cM = inner.match(/<span\b[^>]*class\s*=\s*['"]replycont['"][^>]*>\s*\[?\s*([\d,]+)\s*\]?\s*<\/span>/i);
+      const vM = inner.match(/<span\b[^>]*class\s*=\s*['"]views['"][^>]*>\s*([\d,]+)\s*<\/span>/i);
+      seen.add(docId);
+      items.push({
+        id: `mlbpark-${docId}`,
+        site: 'mlbpark',
+        title,
+        url: `https://mlbpark.donga.com/mp/b.php?id=${docId}&b=bullpen&m=view`,
+        comments: cM ? toInt(cM[1]) : null,
+        views: vM ? toInt(vM[1]) : null,
+        votes: null,
+        time: null,
+        category: null,
+      });
+    }
+  }
+  return dedupe(items);
+}
+
+/**
+ * MLB파크 불펜 — v4.5 인기목록(best.php?b=bullpen) 우선.
+ * 1) BULLPEN 실시간 burning 목록(댓글·조회 있음)
+ * 2) TODAY BEST 표(번호/제목/글쓴이/날짜 — 지표 없음)
+ * 3) 기존 최신 목록 표(b.php?b=bullpen&m=list) — div.tit > a.txt(m=view) 만 제목으로, 댓글·조회·시각
+ * 4) 폴백: li.items div.title > a 위젯 파서
+ * 해외 IP는 두 URL 모두 응답이 막히는 경우가 있어(타임아웃·SSL EOF) 국내 IP(갤럭시북) 수집이 확실하다.
  */
 function parseMlbpark(html) {
   const src = String(html);
+  const burning = parseMlbparkBurning(src);
+  if (burning.length) return burning;
   const items = [];
   const seen = new Set();
   const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
@@ -947,6 +997,37 @@ function parseMlbpark(html) {
     });
   }
   if (items.length) return dedupe(items);
+
+  // 폴백 2: TODAY BEST 표 (best.php — 번호 / 제목 / 글쓴이 / 날짜, 지표 없음)
+  {
+    const trRe2 = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+    let bm;
+    while ((bm = trRe2.exec(src))) {
+      const row = bm[1];
+      const cellM = row.match(/<td\b[^>]*class\s*=\s*['"][^'"]*\bt_left\b[^'"]*['"][^>]*>\s*<a\b([^>]*)>([\s\S]*?)<\/a>/i);
+      if (!cellM) continue;
+      const href = decodeEntities((cellM[1].match(/href\s*=\s*['"]([^'"]+)['"]/i) || [])[1] || '');
+      if (!/[?&]b=bullpen/.test(href) || !/m=view/.test(href)) continue;
+      const docId = (href.match(/[?&]id=(\d{8,})/) || [])[1];
+      if (!docId || seen.has(docId)) continue;
+      const title = cleanText(cellM[2]).slice(0, 160);
+      if (!title || title.length < 2 || looksGarbled(title)) continue;
+      const dM2 = row.match(/<span\b[^>]*class\s*=\s*['"]date['"][^>]*>([^<]*)<\/span>/i);
+      seen.add(docId);
+      items.push({
+        id: `mlbpark-${docId}`,
+        site: 'mlbpark',
+        title,
+        url: `https://mlbpark.donga.com/mp/b.php?id=${docId}&b=bullpen&m=view`,
+        comments: null,
+        views: null,
+        votes: null,
+        time: dM2 ? cleanText(dM2[1]) || null : null,
+        category: null,
+      });
+    }
+    if (items.length) return dedupe(items);
+  }
 
   // 폴백: li.items 위젯 목록 (div.title > a, span.nick, span.date)
   const liRe = /<li\b[^>]*class\s*=\s*['"][^'"]*\bitems\b[^'"]*['"][^>]*>([\s\S]*?)<\/li>/gi;
@@ -1111,6 +1192,61 @@ function parseHumoruniv(html) {
       votes: vM ? toInt(vM[1]) : null,
       time: dM ? cleanText(dM[1]) || null : null,
       category: null,
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 와이고수 실시간 (ygosu.com/board/real_article) — 전체 게시판 실시간 인기글
+ * - 행 단위 <tr>: td.tit 안 span.category [말머리] + a href="/board/<board>/<번호>/" 제목
+ *   + (앵커 밖) span.reply_cnt (N)
+ * - td.read 조회수 · td.date 시각(HH:MM) · td.vote 추천수
+ * - 공지(notice) · 광고(ad) · real_article/best_article 자체 링크는 제외. 성인 게시판(엽게)은
+ *   제목이 멀쩡해도 classifySensitive(category)로 adult 표시 → 앱 기본 필터에서 숨겨진다.
+ */
+function parseYgosu(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(src))) {
+    const row = m[1];
+    const tM = row.match(/<td\b[^>]*class\s*=\s*['"]tit['"][^>]*>([\s\S]*?)<\/td>/i);
+    if (!tM) continue;
+    const cell = tM[1];
+    const aM = cell.match(/<a\b[^>]*href\s*=\s*['"]([^'"]+)['"][^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const href = decodeEntities(aM[1]);
+    const pM = href.match(/\/board\/([a-z0-9_]+)\/(\d+)/i);
+    if (!pM) continue;
+    const board = pM[1].toLowerCase();
+    const num = pM[2];
+    if (board === 'notice' || board === 'ad' || board === 'real_article' || board === 'best_article' || board === 'all_article') continue;
+    const key = `${board}-${num}`;
+    if (seen.has(key)) continue;
+    const title = cleanText(aM[2]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const catM = cell.match(/<span\b[^>]*class\s*=\s*['"]category['"][^>]*>\s*\[([^\]]*)\]\s*<\/span>/i);
+    const replyM = cell.match(/<span\b[^>]*class\s*=\s*['"]reply_cnt['"][^>]*>\s*\(?\s*([\d,]+)\s*\)?\s*<\/span>/i);
+    const viewM = row.match(/<td\b[^>]*class\s*=\s*['"]read\b[^'"]*['"][^>]*>([\s\S]*?)<\/td>/i);
+    const dateM = row.match(/<td\b[^>]*class\s*=\s*['"]date['"][^>]*>([\s\S]*?)<\/td>/i);
+    const voteM = row.match(/<td\b[^>]*class\s*=\s*['"]vote['"][^>]*>([\s\S]*?)<\/td>/i);
+    const category = catM ? cleanText(catM[1]) || null : null;
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(key);
+    items.push({
+      id: `ygosu-${key}`,
+      site: 'ygosu',
+      title,
+      url: `https://ygosu.com/board/${board}/${num}/`,
+      comments: replyM ? toInt(replyM[1]) : null,
+      views: viewM ? toInt(viewM[1]) : null,
+      votes: voteM ? toInt(voteM[1]) : null,
+      time: dateM ? cleanText(dateM[1]) || null : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
     });
   }
   return dedupe(items);
@@ -1517,7 +1653,8 @@ function buildSites() {
       name: 'MLB파크',
       short: 'MLB',
       group: 'humor',
-      url: 'https://mlbpark.donga.com/mp/b.php?b=bullpen&m=list',
+      /* v4.5 — 최신 목록(m=list) 대신 TODAY BEST 인기 페이지. 파서가 BULLPEN 실시간 위젯(댓글·조회)을 우선 읽는다 */
+      url: 'https://mlbpark.donga.com/mp/best.php?b=bullpen',
       async collect() {
         const { text, ms, status, bytes } = await fetchText(this.url);
         return { items: parseMlbpark(text), httpStatus: status, bytes, ms };
@@ -1557,7 +1694,7 @@ function buildSites() {
       },
     },
     /* ── v3.5 신규: 국내 갤럭시북 (해외 IP 차단 → 국내 IP에서만 수집) ──
-       (v3.6 — 다모앙·알구몬은 Cloudflare/봇 차단 지속으로 14곳 라인업에서 제외. 파서 함수는 코드에 보존) ── */
+       (v3.6 — 다모앙·알구몬은 Cloudflare/봇 차단 지속으로 라인업에서 제외. 파서 함수는 코드에 보존 · v4.5 와이고수 추가) ── */
     {
       id: 'humoruniv',
       name: '웃긴대학',
@@ -1570,6 +1707,18 @@ function buildSites() {
           throw Object.assign(new CollectError('보안 쿠키(WAF) 안내 페이지 응답', { httpStatus: status, bytes, hint: '해외 IP는 WAF로 빈 페이지 — 국내 IP(갤럭시북)에서 수집' }), { ms });
         }
         return { items: parseHumoruniv(text), httpStatus: status, bytes, ms };
+      },
+    },
+    /* ── v4.5 신규: 와이고수 (ygosu.com/board/real_article) — 해외 IP에서도 200 열림 ── */
+    {
+      id: 'ygosu',
+      name: '와이고수',
+      short: '와고',
+      group: 'humor',
+      url: 'https://ygosu.com/board/real_article',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseYgosu(text), httpStatus: status, bytes, ms };
       },
     },
   ];
@@ -1706,11 +1855,65 @@ async function main() {
   const mergedCount = mergeResult.merged.reduce((n, m) => n + m.dropped.length, 0);
 
   const updatedAt = nowIso();
+  const updatedMs = Date.parse(updatedAt);
+
+  /* v4.5 — 직전 회차 스냅샷과 비교: firstSeen · prev · delta
+     - firstSeen: 처음 등장한 회차 ISO 시각 (기존 글은 이전 값 유지, 없으면 collectedAt)
+     - prev: 같은 id 의 직전 수치 { comments, votes, views, collectedAt }
+     - delta: 양수 증가분 { comments, votes, views, minutes } (증가 없음 0 · 신규 글은 prev null · delta 0) */
+  const prevById = new Map();
+  for (const it of prev?.items || []) {
+    if (!it || !it.id || it.sample) continue;
+    prevById.set(it.id, it);
+  }
+  const numOrNull = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
+  const positiveDiff = (cur, old) => Math.max(0, (numOrNull(cur) ?? 0) - (numOrNull(old) ?? 0));
+  const withHistory = finalItems.map((it) => {
+    const collectedAt = it.collectedAt || updatedAt;
+    const p = prevById.get(it.id);
+    const firstSeen = (p && (p.firstSeen || p.collectedAt)) || collectedAt;
+    if (!p) {
+      return { ...it, collectedAt, firstSeen, prev: null, delta: { comments: 0, votes: 0, views: 0, minutes: 0 } };
+    }
+    const pAt = Date.parse(p.collectedAt || '');
+    const minutes = Number.isFinite(pAt) ? Math.max(0, Math.round((updatedMs - pAt) / 60000)) : 0;
+    return {
+      ...it,
+      collectedAt,
+      firstSeen,
+      prev: { comments: numOrNull(p.comments), votes: numOrNull(p.votes), views: numOrNull(p.views), collectedAt: p.collectedAt || null },
+      delta: {
+        comments: positiveDiff(it.comments, p.comments),
+        votes: positiveDiff(it.votes, p.votes),
+        views: positiveDiff(it.views, p.views),
+        minutes,
+      },
+    };
+  });
+
+  /* v4.5 — 소스 신선도: checkedAt(또는 마지막 실제 수집 collectedAt) 기준 45분 초과면 stale:true
+     (성공한 소스는 이번 checkedAt, 실패·미수집 소스는 마지막 데이터 collectedAt 기준) */
+  const STALE_MINUTES = 45;
+  const latestDataAtBySite = new Map();
+  for (const it of withHistory) {
+    if (!it || it.sample) continue;
+    const t = Date.parse(it.collectedAt || '');
+    if (!Number.isFinite(t)) continue;
+    if (t > (latestDataAtBySite.get(it.site) || 0)) latestDataAtBySite.set(it.site, t);
+  }
   const statusOrdered = {};
-  for (const id of siteOrder) if (status[id]) statusOrdered[id] = { ...status[id], checkedAt: status[id].checkedAt || updatedAt };
+  for (const id of siteOrder) {
+    if (!status[id]) continue;
+    const st = { ...status[id], checkedAt: status[id].checkedAt || updatedAt };
+    const checkedMs = Date.parse(st.checkedAt);
+    const dataMs = latestDataAtBySite.get(id);
+    const refMs = st.ok ? checkedMs : (Number.isFinite(dataMs) ? dataMs : checkedMs);
+    st.stale = Number.isFinite(refMs) ? (updatedMs - refMs > STALE_MINUTES * 60000) : false;
+    statusOrdered[id] = st;
+  }
 
   // v3.1 — 여러 곳 제목을 교차 클러스터링해 'N곳 화제' 배지(crossHot)와 여러 곳 화제 목록(meta.crossHot.topics)을 계산
-  const cross = applyCrossHot(finalItems, siteOrder);
+  const cross = applyCrossHot(withHistory, siteOrder);
 
   const realCount = finalItems.filter((i) => !i.sample && !i.stale).length;
   const staleCount = finalItems.filter((i) => i.stale).length;
@@ -1729,7 +1932,7 @@ async function main() {
       crossHot: { minSites: 2, topics: cross.topics },
       merged: mergeResult.merged,
     },
-    items: finalItems.map((it) => ({ ...it, collectedAt: it.collectedAt || updatedAt })),
+    items: withHistory,
   };
 
   await mkdir(path.dirname(OPTS.out), { recursive: true });
@@ -1777,6 +1980,7 @@ export {
   parseInstiz,
   parseSlrclub,
   parseHumoruniv,
+  parseYgosu,
   parseDamoang,
   parseAlgumon,
   mergeCrossSiteDuplicates,

@@ -3,10 +3,11 @@ setlocal EnableExtensions
 cd /d "%~dp0.."
 
 rem ============================================================
-rem  Oneultop - domestic 4 sites collection + GitHub push
-rem  Sites: fmkorea, ruliweb, ppomppu, humoruniv
+rem  Oneultop - ALL 15 sites collection + GitHub push
+rem  Sites: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien,
+rem         bobaedream, instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu
 rem  1) git pull --rebase --autostash origin main
-rem  2) node collector/collect.mjs --only=fmkorea,ruliweb,ppomppu,humoruniv
+rem  2) node collector/collect.mjs --delay=0   (all sites, default/all mode)
 rem  3) commit app/data/feed.json only when changed
 rem  4) push origin HEAD:main - Vercel auto redeploys when connected
 rem  NOTE: damoang/algumon are on hold (Cloudflare/bot block) and not collected.
@@ -34,8 +35,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/4] Collect 4 domestic sites: fmkorea ruliweb ppomppu humoruniv
-node collector/collect.mjs --only=fmkorea,ruliweb,ppomppu,humoruniv
+echo [2/4] Collect ALL 15 sites: collect.mjs --delay=0
+node collector/collect.mjs --delay=0
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="2" echo [oneultop] WARN: no site succeeded this run. Check meta.status in feed.json.
@@ -47,7 +48,7 @@ if not errorlevel 1 (
   echo No changes - skip commit and push.
   goto :done
 )
-git commit -m "feed: domestic auto collect - fmkorea,ruliweb,ppomppu,humoruniv [galaxybook]"
+git commit -m "feed: auto collect - all 15 sites [galaxybook]"
 if errorlevel 1 (
   echo [oneultop] ERROR: git commit failed.
   exit /b 1

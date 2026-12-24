@@ -17,6 +17,7 @@ import {
   parseInstiz,
   parseSlrclub,
   parseHumoruniv,
+  parseYgosu,
   parseDamoang,
   parseAlgumon,
   mergeCrossSiteDuplicates,
@@ -268,6 +269,62 @@ test('MLB파크 불펜: 표 행의 div.tit > a.txt 만, 키워드 검색 링크(
   assert.equal(first.time, '20:08:46');
   assert.ok(items.every((it) => !/^아이돌$|^역사$|^핫딜$/.test(it.title)), '키워드 검색 링크(list_word)가 제목으로 들어옴');
   assert.ok(items.every((it) => /m=view/.test(it.url) && it.url.startsWith('https://mlbpark.donga.com/mp/b.php?id=')));
+});
+
+test('v4.5 MLB파크 베스트: BULLPEN 실시간 burning 위젯 우선 (댓글·조회) — 다른 타운·주간 목록 제외', () => {
+  const items = parseMlbpark(fixture('mlbpark-best.html'));
+  assert.equal(items.length, 3);
+  assert.deepEqual(items.map((i) => i.id), ['mlbpark-202612240120791520', 'mlbpark-202612240120793872', 'mlbpark-202612240120792525']);
+  assert.equal(items[0].title, '23살 여자 산타복 미쳤네요 ㄷㄷ...JPG');
+  assert.equal(items[0].comments, 68);
+  assert.equal(items[0].views, 39037);
+  assert.equal(items[0].time, null);
+  assert.equal(items[0].url, 'https://mlbpark.donga.com/mp/b.php?id=202612240120791520&b=bullpen&m=view');
+  assert.ok(items.every((it) => /b=bullpen/.test(it.url) && it.id.startsWith('mlbpark-')));
+});
+
+test('v4.5 MLB파크 베스트 표 폴백: 실시간 위젯이 없으면 TODAY BEST 표(제목·날짜)를 읽는다', () => {
+  const html = `<table><tr><td>1</td><td class="t_left"><a href="https://mlbpark.donga.com/mp/b.php?b=bullpen&amp;id=202612230120773892&amp;m=view" alt="" class="txt">놀랍도록 조용한 곧 2주기 되는 사건</a></td><td class="t_left"><span class="nick">dybing</span></td><td><span class="date">2026-12-23</span></td></tr></table>`;
+  const items = parseMlbpark(html);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].id, 'mlbpark-202612230120773892');
+  assert.equal(items[0].title, '놀랍도록 조용한 곧 2주기 되는 사건');
+  assert.equal(items[0].time, '2026-12-23');
+  assert.equal(items[0].comments, null);
+});
+
+test('v4.5 와이고수: 실시간 표 행만, 공지·광고 제외, 엽게는 adult 민감 표시, 빈 조회수는 null', () => {
+  const items = parseYgosu(fixture('ygosu-real.html'));
+  assert.equal(items.length, 5);
+  assert.deepEqual(items.map((i) => i.id), [
+    'ygosu-yeobgi-2156514',
+    'ygosu-food-99011',
+    'ygosu-food-99010',
+    'ygosu-yeobgi-2156504',
+    'ygosu-yeobgi-2156482',
+  ]);
+  const adult = items[0];
+  assert.equal(adult.title, 'ㅇㅎ} 오구라 유나에게 한국어 배우는 운파이');
+  assert.equal(adult.url, 'https://ygosu.com/board/yeobgi/2156514/');
+  assert.equal(adult.comments, 1);
+  assert.equal(adult.views, 129);
+  assert.equal(adult.votes, 2);
+  assert.equal(adult.time, '23:33');
+  assert.equal(adult.category, '엽게');
+  assert.equal(adult.sensitive, true);
+  assert.equal(adult.sensitiveKind, 'adult');
+  const food = items[1];
+  assert.equal(food.title, '더 미식 유니 짜장면');
+  assert.equal(food.comments, 1);
+  assert.equal(food.views, 252);
+  assert.equal(food.votes, 3);
+  assert.equal(food.sensitive, undefined);
+  const noRead = items[4];
+  assert.equal(noRead.comments, null);
+  assert.equal(noRead.views, null);
+  assert.equal(noRead.time, '20:33');
+  assert.equal(noRead.sensitiveKind, 'adult');
+  assert.ok(items.every((it) => !/\/notice\/|\/ad\/|real_article\/ad/.test(it.url)));
 });
 
 test('인스티즈: 이슈(pt) 실시간 차트만, 다른 슬라이드(name_enter 등) 링크 제외, 제목·댓글', () => {
