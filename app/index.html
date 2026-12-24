@@ -48,18 +48,18 @@
         </button>
         <div class="header-actions">
           <button class="icon-btn" id="refreshBtn" type="button" aria-label="새로고침" title="새로고침">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
             </svg>
           </button>
           <button class="icon-btn" id="openSavedBtn" type="button" aria-label="저장함 보기" title="저장함 보기">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/>
             </svg>
             <span class="badge" id="savedBadge" hidden>0</span>
           </button>
           <button class="icon-btn" id="settingsBtn" type="button" aria-label="설정" title="설정">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="3"/>
               <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.87 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.56-1.11 1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.08A1.7 1.7 0 0 0 9 3.09V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.08A1.7 1.7 0 0 0 20.91 9H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/>
             </svg>
@@ -72,7 +72,7 @@
         <span id="totalCount">불러오는 중</span>
         <span class="dot-sep" aria-hidden="true">·</span>
         <span id="updatedAt">불러오는 중…</span>
-        <span class="stale-badge" id="staleBadge" hidden>이전 목록 표시 중</span>
+        <span class="stale-badge" id="staleBadge" hidden>이전 목록이에요</span>
       </div>
 
       <!-- v4.0 — 칩 바 + 오른쪽 끝 ∨ (14곳 3열 선택 시트) -->
@@ -80,7 +80,7 @@
       <div class="chips-wrap chip-bar-wrap">
         <nav class="chips site-chips" id="siteChips" aria-label="커뮤니티 필터"></nav>
         <button class="chips-more" id="siteSheetBtn" type="button" aria-label="커뮤니티 전체 선택" title="커뮤니티 전체 선택">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
         </button>
       </div>
     </header>
@@ -98,14 +98,14 @@
 
     <!-- ───────── 새 글 알림 칩 ───────── -->
     <button class="new-pill" id="newPostBtn" type="button" tabindex="-1" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
       <span id="newPostText">새 글 0개</span>
     </button>
 
     <!-- ───────── 당겨서 새로고침 표시 ───────── -->
     <div class="ptr" id="ptr" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>
-      <span id="ptrText">당겨서 새로고침</span>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>
+      <span id="ptrText">당겨서</span>
     </div>
 
     <!-- ───────── 피드 ───────── -->
@@ -114,7 +114,6 @@
     <!-- ───────── v4.0 하단 광고 자리 (플로팅 글래스 독 위 · 겹침 0) ───────── -->
     <div class="ad-banner" id="adBanner" data-ad-slot="banner" role="complementary" aria-label="광고">
       <div class="ad-banner-inner">
-        <span class="ad-chip">AD</span>
         <span class="ad-label">광고</span>
       </div>
     </div>
@@ -126,25 +125,25 @@
         <span class="dock-pill" id="dockPill" aria-hidden="true"><span class="dock-pill-liquid"></span></span>
         <button class="tab is-active" type="button" data-tab="all" aria-current="page">
           <span class="tab-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
           </span>
-          <span class="tab-label">전체 TOP</span>
+          <span class="tab-label">전체</span>
         </button>
         <button class="tab" type="button" data-tab="humor">
           <span class="tab-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle class="ico-fill" cx="12" cy="12" r="9"/><path class="ico-line" d="M8.4 14.2a4.3 4.3 0 0 0 7.2 0"/><path class="ico-line" d="M9 9.4h.01M15 9.4h.01"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle class="ico-fill" cx="12" cy="12" r="9"/><path class="ico-line" d="M8.4 14.2a4.3 4.3 0 0 0 7.2 0"/><path class="ico-line" d="M9 9.4h.01M15 9.4h.01"/></svg>
           </span>
-          <span class="tab-label">유머·썰</span>
+          <span class="tab-label">웃긴글</span>
         </button>
         <button class="tab" type="button" data-tab="hotdeal">
           <span class="tab-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle class="ico-dot" cx="7.5" cy="7.5" r="1.3"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle class="ico-dot" cx="7.5" cy="7.5" r="1.3"/></svg>
           </span>
           <span class="tab-label">핫딜</span>
         </button>
         <button class="tab" type="button" data-tab="saved">
           <span class="tab-ico" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>
           </span>
           <span class="tab-label">저장함</span>
         </button>
@@ -161,6 +160,11 @@
       <button class="nextbar-close" id="nextBarClose" type="button" aria-label="다음 글 바 닫기">× 닫기</button>
     </div>
 
+    <!-- ───────── v4.2 B안 유리 원형 ↑ 버튼 (스크롤 위로 · 맨 위로 복귀) ───────── -->
+    <button class="back-top" id="backTopBtn" type="button" aria-label="맨 위로" title="맨 위로" tabindex="-1" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+    </button>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <!-- ───────── v4.0 커뮤니티 3열 선택 시트 (칩 바 ∨) ───────── -->
@@ -168,8 +172,8 @@
       <div class="sheet site-sheet" role="dialog" aria-modal="true" aria-labelledby="siteSheetTitle" tabindex="-1">
         <div class="sheet-grab" aria-hidden="true"></div>
         <span class="sheet-kicker">커뮤니티</span>
-        <h2 class="sheet-title" id="siteSheetTitle">어디를 볼까요?</h2>
-        <p class="sheet-desc">보고 싶은 커뮤니티를 한 번에 고를 수 있어요.</p>
+        <h2 class="sheet-title" id="siteSheetTitle">어디 볼래요?</h2>
+        <p class="sheet-desc">보고 싶은 곳만 골라요.</p>
         <div class="site-grid" id="siteGrid" role="group" aria-label="커뮤니티 선택"></div>
       </div>
     </div>
@@ -183,7 +187,7 @@
         <div class="action-list">
           <button class="action-item" type="button" data-sheet-action="share">공유</button>
           <button class="action-item" type="button" data-sheet-action="bookmark">저장</button>
-          <button class="action-item" type="button" data-sheet-action="hide">이 글 숨기기</button>
+          <button class="action-item" type="button" data-sheet-action="hide">숨기기</button>
           <button class="action-item is-quiet" type="button" data-sheet-action="report">신고하기</button>
         </div>
         <button class="action-cancel" id="actionCancel" type="button">취소</button>

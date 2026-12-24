@@ -3117,3 +3117,173 @@ html[data-theme="dark"] .dock-pill-liquid {
 .sheet-backdrop:not(.is-open) .sheet {
   transition: transform 220ms cubic-bezier(0.4, 0, 1, 1), opacity 180ms ease-in;
 }
+
+/* ============================================================
+   오늘의탑 v4.2 — 애플·토스 마스터 디테일
+   - rAF 물리 스프링 알약(JS) · 스크롤 연동 --sy/독 미세 반응 · 유리 ↑ 버튼
+   - 유리 스페큘러 림 1px + 0.5px 헤어라인 · 0.5px급 rgba 구분선
+   - 동심원 라운드(inner = outer - padding) · 다크 elevation 3단(중성 #2A2F3A 계열)
+   - 스태거 24ms × 최대 8행 · transform/opacity 만 사용 · 과잉 효과(글로우·blur 중첩) 금지
+   ============================================================ */
+
+/* ── 헤더 collapse: 스크롤 0~60px → --sy 0~1 ── */
+.header { overflow: visible; }
+.header::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 0.5px;
+  background: var(--line);
+  opacity: var(--sy, 0);
+  pointer-events: none;
+}
+.header-sub {
+  opacity: calc(1 - var(--sy, 0));
+  transform: translateY(calc(var(--sy, 0) * -4px));
+  will-change: transform, opacity;
+}
+html[data-theme="dark"] .header::after { background: #2A2F3A; }
+
+/* ── rAF 스프링 알약: CSS transition/WAAPI 제거 (JS가 매 프레임 transform 소유) ── */
+.dock-pill.is-ready { transition: none; }
+.dock-pill-liquid { transition: none; transform: none; }
+.dock-pill.is-press .dock-pill-liquid {
+  transform: scale(0.94);
+  transition: transform 90ms ease-out;
+}
+
+/* ── 글래스 독: 스페큘러 림 1px + 0.5px 헤어라인 + Sheen 0.55 + 스크롤 미세 반응 ── */
+.dock {
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease;
+  will-change: transform, opacity;
+}
+.dock::before {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.55) 0%, rgba(255, 255, 255, 0.16) 32%, rgba(255, 255, 255, 0) 60%);
+}
+.dock.is-down { transform: translateX(-50%) translateY(8px); opacity: 0.92; }
+html[data-theme="dark"] .dock {
+  box-shadow:
+    var(--glass-shadow),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 0.5px rgba(255, 255, 255, 0.10);
+}
+
+/* 알약(활성 탭): 스페큘러 림 1px + 0.5px 헤어라인 */
+.dock-pill-liquid {
+  box-shadow:
+    0 4px 12px rgba(31, 36, 48, 0.10),
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08);
+}
+html[data-theme="dark"] .dock-pill-liquid {
+  box-shadow:
+    0 4px 14px rgba(0, 0, 0, 0.38),
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 0.5px rgba(255, 255, 255, 0.10);
+}
+
+/* ── v4.2 B안: 유리 원형 ↑ 버튼 (스크롤 800px+ · 위로 8px+ 오를 때만 등장) ── */
+.back-top {
+  position: fixed;
+  right: max(16px, calc(50vw - 240px + 16px));
+  bottom: calc(env(safe-area-inset-bottom) + 138px); /* 독(78) + 광고 배너(40+8) 위 12px — 겹침 0 */
+  z-index: 45;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(252, 252, 254, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 4px 14px rgba(31, 36, 48, 0.10);
+  opacity: 0;
+  transform: translateY(6px) scale(0.92);
+  pointer-events: none;
+  transition: opacity 160ms ease, transform 160ms cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform, opacity;
+}
+.back-top::after { content: ""; position: absolute; inset: -3px; border-radius: 50%; } /* 히트영역 44×44 */
+.back-top svg { width: 18px; height: 18px; }
+.back-top.show { opacity: 1; transform: translateY(0) scale(1); pointer-events: auto; }
+.back-top.show:active { transform: scale(0.94); }
+html[data-theme="dark"] .back-top {
+  background: rgba(28, 32, 41, 0.72);
+  color: var(--text);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 0.5px rgba(255, 255, 255, 0.10),
+    0 4px 14px rgba(0, 0, 0, 0.4);
+}
+/* 다음 글 바가 뜨면 ↑ 와 겹치지 않도록 잠시 내려 둔다 (겹침 0) */
+body.has-nextbar .back-top { opacity: 0; pointer-events: none; }
+
+/* ── 리스트 구분선: rgba 헤어라인으로 더 섬세하게 ── */
+.card::after, .recent-item::after { background: rgba(31, 36, 48, 0.08); }
+html[data-theme="dark"] .card::after, html[data-theme="dark"] .recent-item::after { background: rgba(255, 255, 255, 0.08); }
+.action-list { border-top-color: rgba(31, 36, 48, 0.08); }
+.action-item { border-bottom-color: rgba(31, 36, 48, 0.08); }
+html[data-theme="dark"] .action-list { border-top-color: var(--line); }
+html[data-theme="dark"] .action-item { border-bottom-color: var(--line); }
+
+/* ── 스태거: 행당 24ms · 최대 8행 ── */
+.feed > .card.stagger-in {
+  animation-delay: calc(var(--stagger-i, 0) * 24ms);
+}
+
+/* ── 동심원 라운드: inner = outer - padding ──
+   시트 outer 32 · 좌우 padding 20 → inner 12 (site-cell·action-cancel·onb-*·onb-start) */
+.sheet { border-radius: 32px 32px 0 0; }
+.sheet.is-dragging { transition: none; }
+.site-cell, .action-cancel, .onb-site, .onb-row, .onb-start { border-radius: 12px; }
+
+/* ── 다크모드 elevation 3단: 배경(#0F1115) < 표면(#151821) < 떠 있는 유리(#1E222C) ──
+   구 네이비 틴트 잔존분을 중성 #2A2F3A 계열로 통일 · 그림자 최소화, 밝기 차이로 계층 표현 */
+html[data-theme="dark"] {
+  --elev-1: #151821;
+  --elev-2: #1A1E28;
+  --elev-3: #20242E;
+  --line: #2A2F3A;
+  --line-soft: #20242D;
+  --glass-bg: rgba(26, 30, 39, 0.78);
+  --glass-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+html[data-theme="dark"] body { background: #07080B; }
+html[data-theme="dark"] .app { background: var(--bg); }
+html[data-theme="dark"] .card:active { background: var(--elev-2); }
+html[data-theme="dark"] .recent-item:active { background: var(--elev-2); }
+html[data-theme="dark"] .icon-btn:active { background: var(--elev-2); }
+html[data-theme="dark"] .act-btn:active { background: var(--elev-2); }
+html[data-theme="dark"] .more-btn.is-open { background: var(--elev-2); color: var(--accent); }
+html[data-theme="dark"] .sheet { background: var(--elev-1); box-shadow: none; }
+html[data-theme="dark"] .sheet-backdrop.is-open { background: rgba(0, 0, 0, 0.58); }
+html[data-theme="dark"] .action-cancel { background: var(--elev-2); }
+html[data-theme="dark"] .ad-banner-inner { background: rgba(26, 30, 39, 0.95); box-shadow: none; }
+html[data-theme="dark"] .seg, html[data-theme="dark"] .saved-seg { background: #10131A; }
+html[data-theme="dark"] .seg-btn[aria-pressed="true"], html[data-theme="dark"] .saved-seg-btn.is-on { background: var(--elev-2); color: var(--accent); }
+html[data-theme="dark"] .site-cell { background: #10131A; }
+html[data-theme="dark"] .site-cell.is-on { background: var(--accent); color: #0F1115; }
+html[data-theme="dark"] .onb-row, html[data-theme="dark"] .set-switch-row { background: #10131A; }
+html[data-theme="dark"] .empty svg { color: #3A3F4C; }
+html[data-theme="dark"] .kw-chip-mute { border-color: #343946; background: #1E222B; color: #A3A9B6; }
+html[data-theme="dark"] .kw-chip-highlight { border-color: #574C22; background: #262316; color: #FFD98A; }
+html[data-theme="dark"] .kw-add { background: var(--elev-2); color: var(--accent); }
+html[data-theme="dark"] .nextbar, html[data-theme="dark"] .toast { box-shadow: none; }
+html[data-theme="dark"] .toast { background: var(--elev-3); color: var(--text); }
+html[data-theme="dark"] .mynew-clear { border-color: var(--line); background: transparent; }
+html[data-theme="dark"] .recent-clear { border-color: var(--line); background: var(--elev-1); }
+
+/* v4.2 — 시트 손잡이: 세로 드래그 전용(터치 스크롤·네이티브 드래그 차단) */
+.sheet-grab { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }

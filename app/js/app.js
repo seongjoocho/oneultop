@@ -1,5 +1,8 @@
 /* ============================================================
-   오늘의탑 v4.0 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.2 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.2: 인터럽트 가능한 rAF 물리 스프링(탭 연타에도 x0·v0 이어받기) · 스크롤 연동(--sy·독 미세 반응·유리 ↑ 버튼) ·
+           시트 드래그 닫기(속도·러버밴드) · 스태거 24ms×8 · 힙한 워딩 전면 교체 · SVG 선 굵기 1.75 통일
+   - v4.1: 물방울 알약 · Sheen · 칩 전환
    - v4.0: 애플·토스 미니멀 리디자인(무테두리 리스트 · 틴트 1위 · --accent 1색) · 캡슐형 플로팅 글래스 독 ·
            첫 화면 노이즈 다이어트(숨기기 스위치→설정, 최근 본 글→저장함) · ⋮ 1개 + 길게 누르기 액션 시트 ·
            '전체' 칩 맨 앞 복귀 + ∨ 3열 커뮤니티 시트 · 화제 스트립 라벨 '지금 화제'
@@ -51,8 +54,11 @@ const READ_MAX = 500;
 const FONT_SCALES = ['sm', 'md', 'lg'];
 const FONT_DEFAULT = 'md';
 
-/* v3.3 — 애니메이션 (첫 화면 스태거는 10장까지만) */
-const STAGGER_MAX = 10;
+/* v4.2 — 애니메이션 (스태거: 행당 24ms · 최대 8행) */
+const STAGGER_MAX = 8;
+
+/* v4.2 — 탭 알약 물리 스프링 (stiffness 320 · damping 26 · mass 1 · restDelta 0.005) */
+const PILL_SPRING = { stiffness: 320, damping: 26, mass: 1, restDelta: 0.005, restSpeed: 0.5 };
 
 /* 사이트별 포인트 색 (배지 점) — v3.6 14곳 */
 const SITE_COLORS = {
@@ -105,18 +111,18 @@ const HOTDEAL_CAT_RE = /(핫딜|지름|할인\s*정보|쇼핑)/;
 const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|자살|사망|성폭행|성폭력|마약|음주운전|학폭|학교폭력|살인|피해자|尹|존나|ㅈㄴ|시발|ㅅㅂ|씨발|씨팔|애새끼|새끼|병신|ㅂㅅ|미친년|미친놈|야동|섹스|성교|자위|음란|야짤|야겜|후방|ㅇㅎ|19금|좆|엠창|걸레|창녀|음몽|음담)/;
 
 const ICON = {
-  bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
-  bookmarkFill: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
-  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 7.5 12 3.5l4 4"/><path d="M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>',
-  comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.5-.7L3 21l1.7-4.6A8.3 8.3 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>',
-  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5.5 12 5.5 22.5 12 22.5 12 18.5 18.5 12 18.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-  thumb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10.5V21H4.2A1.2 1.2 0 0 1 3 19.8v-8.1A1.2 1.2 0 0 1 4.2 10.5H7z"/><path d="M7 10.5l4.1-7.2a1.9 1.9 0 0 1 3.6 1v4.4h4.9a2 2 0 0 1 2 2.4l-1.3 7a2 2 0 0 1-2 1.6H7"/></svg>',
-  flameSm: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
-  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
-  emptyBookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
-  emptyFeed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7"/></svg>',
+  bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+  bookmarkFill: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+  share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4"/><path d="M8 7.5 12 3.5l4 4"/><path d="M5 12.5v6A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5v-6"/></svg>',
+  comment: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.9 8.9 0 0 1-3.5-.7L3 21l1.7-4.6A8.3 8.3 0 0 1 3 11.5 8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/></svg>',
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1.5 12S5.5 5.5 12 5.5 22.5 12 22.5 12 18.5 18.5 12 18.5 1.5 12 1.5 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  thumb: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10.5V21H4.2A1.2 1.2 0 0 1 3 19.8v-8.1A1.2 1.2 0 0 1 4.2 10.5H7z"/><path d="M7 10.5l4.1-7.2a1.9 1.9 0 0 1 3.6 1v4.4h4.9a2 2 0 0 1 2 2.4l-1.3 7a2 2 0 0 1-2 1.6H7"/></svg>',
+  flameSm: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>',
+  check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  emptyBookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
+  emptyFeed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
-  history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>',
+  history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>',
 };
 
 const DEFAULT_SITES = [
@@ -517,19 +523,19 @@ function markVisitNow() {
   storageSet(LAST_SEEN_KEY, Date.now());
 }
 
-/** 상대시간: 방금 갱신 / N분 전 갱신 / N시간 전 갱신 / N일 전 갱신 */
+/** v4.2 — 상대시간(짧게): 방금 / N분 전 / N시간 전 / N일 전 */
 function relTime(iso) {
   const t = Date.parse(iso || '');
   if (!t) return '';
   const diff = Math.max(0, Date.now() - t);
   const min = Math.floor(diff / 60000);
-  if (min < 1) return '방금 갱신';
-  if (min < 60) return `${min}분 전 갱신`;
+  if (min < 1) return '방금';
+  if (min < 60) return `${min}분 전`;
   const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}시간 전 갱신`;
+  if (hr < 24) return `${hr}시간 전`;
   const day = Math.floor(hr / 24);
-  if (day < 7) return `${day}일 전 갱신`;
-  return formatKst(iso);
+  if (day < 7) return `${day}일 전`;
+  return formatKst(iso).replace(/ 갱신$/, '');
 }
 
 /** 게시글 시간 표기 정리: '5 시간 전'·'11:32'는 그대로, RFC/ISO 날짜 문자열은 상대시간으로 */
@@ -833,7 +839,6 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
 
 function adNativeHTML() {
   return `<div class="ad-native" data-ad-slot="native-feed" role="complementary" aria-label="광고">
-    <span class="ad-chip">AD</span>
     <span class="ad-label">광고</span>
   </div>`;
 }
@@ -882,12 +887,12 @@ function trendRowHTML(items, activeTopic) {
     return `<button class="trend-chip${on ? ' is-active' : ''}" type="button" data-topic="${esc(t.keyword)}" aria-pressed="${on}" title="${esc(tip)}"><b>${esc(t.keyword)}</b>${em}</button>`;
   }).join('');
   const clear = activeTopic
-    ? `<button class="trend-clear" type="button" data-topic-clear aria-label="화제 키워드 필터 해제" title="전체 목록으로 복귀">해제 ×</button>`
+    ? `<button class="trend-clear" type="button" data-topic-clear aria-label="화제 키워드 필터 취소" title="전체 목록으로 복귀">취소</button>`
     : '';
   const guide = activeTopic
     ? `<p class="trend-guide"><b>제목 매칭 기준</b> · ‘${esc(activeTopic)}’${josa(activeTopic, '이', '가')} 제목에 있거나 ⚡ 지금 화제로 엮인 글만 모았어요</p>`
     : '';
-  const toggle = `<button class="trend-toggle" type="button" data-trend-toggle data-count="${topics.length}" aria-expanded="${expanded}" aria-label="${expanded ? '지금 화제 접기' : `지금 화제 전체 ${topics.length}개 펼치기`}" title="${expanded ? '접기' : '지금 화제 전체 펼쳐 보기'}"><span class="trend-toggle-label">${expanded ? '접기' : `전체 ${topics.length}개`}</span><svg class="trend-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+  const toggle = `<button class="trend-toggle" type="button" data-trend-toggle data-count="${topics.length}" aria-expanded="${expanded}" aria-label="${expanded ? '지금 화제 접기' : `지금 화제 전체 ${topics.length}개 펼치기`}" title="${expanded ? '접기' : '지금 화제 전체 펼쳐 보기'}"><span class="trend-toggle-label">${expanded ? '접기' : `전체 ${topics.length}개`}</span><svg class="trend-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
   return `<section class="trend-block${expanded ? ' is-expanded' : ''}" aria-label="지금 화제">
     <div class="trend-row">
       <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 화제</span>
@@ -907,7 +912,7 @@ function myNewRowHTML(baseItems) {
   const n = hits.length;
   if (!n && !state.kwNewOnly) return '';
   const on = !!state.kwNewOnly;
-  const clear = on ? '<button class="mynew-clear" type="button" data-mynew-clear aria-label="내 키워드 새 글 필터 해제" title="전체 목록으로 복귀">해제 ×</button>' : '';
+  const clear = on ? '<button class="mynew-clear" type="button" data-mynew-clear aria-label="내 키워드 새 글 필터 취소" title="전체 목록으로 복귀">취소</button>' : '';
   const guide = on
     ? `<p class="mynew-guide"><b>관심 키워드 새 글만</b> · ${esc(kws.slice(0, 3).join(', '))}${kws.length > 3 ? ` 외 ${kws.length - 3}개` : ''} 키워드에 걸린 새 글만 모았어요</p>`
     : '';
@@ -933,10 +938,10 @@ function syncTrendToggle() {
 
 function emptyHTML(tab) {
   if (tab === 'saved') {
-    return `<div class="empty">${ICON.emptyBookmark}<strong>아직 저장한 글이 없어요</strong><span>카드 오른쪽 북마크 아이콘을 누르면<br>이곳에 차곡차곡 모여요.</span></div>${NOTICE_HTML}`;
+    return `<div class="empty">${ICON.emptyBookmark}<strong>저장한 글이 없어요</strong><span>마음에 드는 글을 담아보세요.</span></div>${NOTICE_HTML}`;
   }
   if (state.topic) {
-    return `<div class="empty">${ICON.emptyFeed}<strong>‘${esc(state.topic)}’에 맞는 글이 없어요</strong><span>다른 커뮤니티 칩을 골라 보거나<br>칩 줄의 해제 × 를 눌러 전체로 돌아가세요.</span></div>${NOTICE_HTML}`;
+    return `<div class="empty">${ICON.emptyFeed}<strong>‘${esc(state.topic)}’에 맞는 글이 없어요</strong><span>다른 커뮤니티 칩을 골라 보거나<br>칩 줄의 취소를 눌러 전체로 돌아가세요.</span></div>${NOTICE_HTML}`;
   }
   const hint = state.hideSensitive
     ? '정치·민감·욕설 글 숨기기를 끄거나 다른 커뮤니티 칩을 골라 보세요.'
@@ -949,11 +954,11 @@ function recentBarHTML() {
   return '';
 }
 
-/** v3.5 — 저장함 상단 세그먼트: 북마크 | 최근 본 글 */
+/** v4.2 — 저장함 상단 세그먼트: 저장한 글 | 최근 본 글 */
 function savedSegHTML() {
   const on = state.savedSeg;
   return `<div class="saved-seg" role="tablist" aria-label="저장함 보기">
-    <button class="saved-seg-btn${on === 'bookmark' ? ' is-on' : ''}" type="button" role="tab" aria-selected="${on === 'bookmark'}" data-saved-seg="bookmark">북마크 <em>${state.saved.size}</em></button>
+    <button class="saved-seg-btn${on === 'bookmark' ? ' is-on' : ''}" type="button" role="tab" aria-selected="${on === 'bookmark'}" data-saved-seg="bookmark">저장한 글 <em>${state.saved.size}</em></button>
     <button class="saved-seg-btn${on === 'recent' ? ' is-on' : ''}" type="button" role="tab" aria-selected="${on === 'recent'}" data-saved-seg="recent">최근 본 글 <em>${state.recent.length}</em></button>
   </div>`;
 }
@@ -961,7 +966,7 @@ function savedSegHTML() {
 /** v3.5 — 최근 본 글 히스토리 목록 (최대 50건, 최신순 · 사이트 배지 + 본 시각 + 기록 전체 삭제) */
 function recentHistoryHTML() {
   if (!state.recent.length) {
-    return `<div class="empty">${ICON.history}<strong>아직 본 글이 없어요</strong><span>카드를 눌러 원문을 열면<br>여기에 최근 본 글이 최대 50건까지 쌓여요.</span></div>`;
+    return `<div class="empty">${ICON.history}<strong>본 글이 없어요</strong><span>카드를 눌러 원문을 열면<br>여기에 최근 본 글이 최대 50건까지 쌓여요.</span></div>`;
   }
   const sites = siteList();
   const rows = state.recent.map((r) => {
@@ -1053,32 +1058,73 @@ function renderTabs() {
   updateDockPill(activeBtn);
 }
 
-/** v4.1 — 물방울(Liquid Pill) 인디케이터: translateX 슬라이드 + 중간 스트레치(scaleX 1.16 · scaleY 0.92) 스프링 안착 */
+/** v4.2 — 인터럽트 가능한 rAF 물리 스프링 인디케이터(stiffness 320 · damping 26 · mass 1 · restDelta 0.005)
+ *  탭을 연타해도 진행 중인 위치(x0)와 속도(v0)를 그대로 이어받아 끊김 없이 새 탭으로 안착한다.
+ *  이동 속도에 비례해 알약이 살짝 늘었다(최대 1.16 · 0.92) 줄어드는 리퀴드 스트레치는 transform 만 사용. */
+const pillSpring = { raf: 0, x: null, v: 0, target: null, last: 0 };
+
+function stopPillSpring() {
+  if (pillSpring.raf) cancelAnimationFrame(pillSpring.raf);
+  pillSpring.raf = 0;
+}
+
+function settlePill(liquid, x) {
+  stopPillSpring();
+  pillSpring.x = x;
+  pillSpring.v = 0;
+  pillSpring.target = x;
+  el.dockPill.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+  if (liquid) liquid.style.transform = ''; // CSS :active(누름 0.94) 이 다시 먹도록 인라인 해제
+}
+
 function updateDockPill(activeBtn, { snap = false } = {}) {
   if (!el.dockPill) return;
   const btn = activeBtn || el.tabbar.querySelector('.tab.is-active');
   if (!btn) return;
-  const x = Math.round(btn.offsetLeft + (btn.offsetWidth - el.dockPill.offsetWidth) / 2);
-  const prevRaw = el.dockPill.dataset.x;
-  const prev = prevRaw === undefined ? null : Number(prevRaw);
-  el.dockPill.dataset.x = String(x);
+  const x = btn.offsetLeft + (btn.offsetWidth - el.dockPill.offsetWidth) / 2;
+  el.dockPill.dataset.x = String(Math.round(x));
   el.dockPill.dataset.tab = btn.dataset.tab || '';
+  el.dockPill.classList.add('is-ready');
   const liquid = el.dockPill.firstElementChild;
-  if (prev === null || prev === x || snap || reducedMotion()) {
-    el.dockPill.style.transform = `translate3d(${Math.round(x)}px, 0, 0)`;
+
+  if (snap || reducedMotion() || pillSpring.x === null) {
+    settlePill(liquid, x);
     return;
   }
-  el.dockPill.classList.add('is-ready');
-  el.dockPill.style.transform = `translate3d(${Math.round(x)}px, 0, 0)`;
-  if (liquid && typeof liquid.animate === 'function') {
-    /* 미끄러지는 중간 구간에 살짝 쫀득하게 늘었다가(1.16 · 0.92) 스프링으로 착 안착 */
-    liquid.animate([
-      { transform: 'translateZ(0) scale(1, 1)', offset: 0, easing: 'cubic-bezier(0.2, 0.6, 0.35, 1)' },
-      { transform: 'translateZ(0) scale(1.16, 0.92)', offset: 0.24, easing: 'cubic-bezier(0.34, 1.36, 0.64, 1)' },
-      { transform: 'translateZ(0) scale(0.985, 1.02)', offset: 0.62, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' },
-      { transform: 'translateZ(0) scale(1, 1)', offset: 1 },
-    ], { duration: 440 });
+  if (Math.abs(x - pillSpring.target) < 0.01 && !pillSpring.raf) {
+    pillSpring.x = x;
+    el.dockPill.style.transform = `translate3d(${x.toFixed(2)}px, 0, 0)`;
+    return;
   }
+  pillSpring.target = x;
+  if (pillSpring.raf) return; // 진행 중: 현재 x0·v0 그대로 목표만 바꿔 인터럽트
+  pillSpring.last = performance.now();
+
+  const step = (now) => {
+    const elapsed = Math.min(64, Math.max(0, now - pillSpring.last));
+    pillSpring.last = now;
+    /* 120Hz 고정 서브스텝으로 적분 → 프레임 간격이 흔들려도 같은 물리 곡선 */
+    const sub = 1 / 120;
+    const steps = Math.max(1, Math.round(elapsed / 1000 / sub));
+    const dt = elapsed > 0 ? elapsed / 1000 / steps : sub;
+    const { stiffness: k, damping: c, mass: m, restDelta, restSpeed } = PILL_SPRING;
+    for (let i = 0; i < steps; i++) {
+      const a = (-k * (pillSpring.x - pillSpring.target) - c * pillSpring.v) / m;
+      pillSpring.v += a * dt;
+      pillSpring.x += pillSpring.v * dt;
+    }
+    if (Math.abs(pillSpring.x - pillSpring.target) <= restDelta && Math.abs(pillSpring.v) <= restSpeed) {
+      settlePill(liquid, pillSpring.target);
+      return;
+    }
+    el.dockPill.style.transform = `translate3d(${pillSpring.x.toFixed(2)}px, 0, 0)`;
+    if (liquid) {
+      const s = Math.min(0.16, Math.abs(pillSpring.v) * 0.00032);
+      liquid.style.transform = `scale(${(1 + s).toFixed(3)}, ${(1 - s * 0.5).toFixed(3)})`;
+    }
+    pillSpring.raf = requestAnimationFrame(step);
+  };
+  pillSpring.raf = requestAnimationFrame(step);
 }
 
 /** v3.3 — 탭 선택 바를 선택된 탭 중앙으로 translateX 이동 */
@@ -1142,7 +1188,7 @@ function render() {
       el.filterCount.textContent = `최근 본 글 ${state.recent.length}건`;
     } else {
       list = [...state.saved.values()].sort((a, b) => b.savedAt - a.savedAt).map((s) => s.item);
-      el.filterCount.textContent = `저장 ${list.length}건`;
+      el.filterCount.textContent = `저장한 글 ${list.length}건`;
     }
   } else {
     let res = buildFeedScope(enabled);
@@ -1929,7 +1975,7 @@ function bindSwipeNavigation() {
   const H_RATIO = 1.05;        // |dx| >= |dy| * 1.05 → 살짝 대각선이어도 가로로 인정
   const V_RATIO = 1.8;         // dy > |dx| * 1.8 → 뚜렷하게 아래로 당길 때만 세로
   const DIST_THRESHOLD = 60;   // 이만큼 끌면 넘김
-  const FLICK_VEL = 0.5;       // px/ms — 빠르게 튕기면 짧게 끌어도 넘김
+  const FLICK_VEL = 0.35;      // v4.2 — px/ms: |v| > 0.35 빠른 플릭이면 짧게 끌어도 넘김
   const FLICK_MIN_DX = 24;
   const RUBBER = 0.25;         // 첫/마지막 칩 끝 러버밴드 저항
   const VEL_STALE_MS = 120;    // 마지막 이동 후 이만큼 멈췄으면 플릭 아님
@@ -2078,7 +2124,7 @@ async function refresh() {
   el.refreshBtn.disabled = true;
   const res = await loadFeed();
   if (res.ok || res.kept) renderPreservingScroll();
-  if (res.ok) toast('최신 피드로 새로고침했어요');
+  if (res.ok) toast('최신 글로 업데이트했어요');
   else if (res.kept) toast('이전 목록을 표시하고 있어요');
   else toast('피드를 불러오지 못했어요');
   setTimeout(() => {
@@ -2230,7 +2276,7 @@ function bindPullToRefresh() {
     el.ptr.classList.add('show');
     el.ptr.classList.toggle('ready', d >= THRESHOLD);
     el.ptr.classList.remove('loading');
-    el.ptrText.textContent = d >= THRESHOLD ? '놓아서 새로고침' : '당겨서 새로고침';
+    el.ptrText.textContent = d >= THRESHOLD ? '놓으면 업데이트' : '당겨서';
     const shift = Math.min(d * 0.5, 34);
     el.feed.style.transform = shift ? `translateY(${shift}px)` : '';
   };
@@ -2305,7 +2351,7 @@ function bindPullToRefresh() {
     haptic(10);
     el.ptr.classList.add('show', 'loading');
     el.ptr.classList.remove('ready');
-    el.ptrText.textContent = '새로고침 중…';
+    el.ptrText.textContent = '업데이트 중…';
     el.feed.style.transition = 'transform .2s ease';
     el.feed.style.transform = 'translateY(20px)';
     await refresh();
@@ -2314,6 +2360,149 @@ function bindPullToRefresh() {
 
   document.addEventListener('touchend', finish, { passive: true });
   document.addEventListener('touchcancel', () => reset(), { passive: true });
+}
+
+/* ─────────────────────────── v4.2 바텀시트 드래그로 닫기 ─────────────────────────── */
+
+/** 손잡이(.sheet-grab)를 아래로 끌어 닫기: 손가락 1:1 추적 + 위로 밀면 경계 러버밴드 ·
+ *  놓을 때 아래 방향 속도 > 0.5px/ms 또는 시트 높이의 22% 이상 끌었으면 닫힘, 아니면 스프링 복귀 */
+function bindSheetDrag() {
+  const CLOSE_VEL = 0.5;      // px/ms (아래로 +)
+  const CLOSE_RATIO = 0.22;   // 시트 높이 대비
+  const RUBBER_UP = 0.22;     // 위로 밀 때 고무줄 저항
+  const STALE_MS = 120;
+  const sheets = [
+    { backdrop: el.siteSheet, isOpen: () => state.siteSheetOpen, close: () => closeSiteSheet() },
+    { backdrop: el.actionSheet, isOpen: () => !!state.menuId, close: () => closeActionSheet() },
+    { backdrop: el.onboarding, isOpen: () => state.onboardingOpen, close: () => (state.onboardingMode === 'first' ? applyOnboarding({ skip: true }) : closeOnboarding()) },
+  ];
+  for (const { backdrop, isOpen, close } of sheets) {
+    if (!backdrop) continue;
+    const sheet = backdrop.querySelector('.sheet');
+    if (!sheet) continue;
+    let drag = null;
+
+    sheet.addEventListener('pointerdown', (e) => {
+      if (!isOpen() || drag) return;
+      const target = e.target instanceof Element ? e.target : null;
+      if (!target || !target.closest('.sheet-grab')) return;
+      if (e.cancelable) e.preventDefault(); // 네이티브 드래그·선택 시작 방지
+      drag = { id: e.pointerId, startY: e.clientY, lastY: e.clientY, lastT: performance.now(), dy: 0, vy: 0 };
+      clearTimeout(sheet._dragBackTimer);
+      sheet.style.transition = '';
+      sheet.classList.add('is-dragging');
+      try { sheet.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
+    });
+
+    sheet.addEventListener('pointermove', (e) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      const now = performance.now();
+      const y = e.clientY;
+      const raw = y - drag.startY;
+      drag.dy = raw >= 0 ? raw : raw * RUBBER_UP; // 위로 밀면 고무줄처럼 덜 따라옴
+      const dt = Math.max(1, now - drag.lastT);
+      drag.vy = (y - drag.lastY) / dt;
+      drag.lastY = y;
+      drag.lastT = now;
+      sheet.style.transform = `translateY(${drag.dy.toFixed(1)}px) scale(1)`;
+    });
+
+    const finish = (e) => {
+      if (!drag || (e && e.pointerId !== drag.id)) return;
+      const d = drag;
+      drag = null;
+      sheet.classList.remove('is-dragging');
+      try { sheet.releasePointerCapture(d.id); } catch { /* 무시 */ }
+      const vy = performance.now() - d.lastT > STALE_MS ? 0 : d.vy;
+      const shouldClose = vy > CLOSE_VEL || d.dy > Math.max(90, sheet.offsetHeight * CLOSE_RATIO);
+      if (shouldClose) {
+        sheet.style.transition = '';
+        sheet.style.transform = '';
+        close();
+      } else {
+        sheet.style.transition = 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
+        sheet.style.transform = 'translateY(0px) scale(1)';
+        clearTimeout(sheet._dragBackTimer);
+        sheet._dragBackTimer = setTimeout(() => {
+          sheet.style.transition = '';
+          sheet.style.transform = '';
+        }, 380);
+      }
+    };
+    sheet.addEventListener('pointerup', finish);
+    sheet.addEventListener('pointercancel', finish);
+    sheet.addEventListener('dragstart', (e) => { if (drag) e.preventDefault(); });
+  }
+}
+
+/* ─────────────────────────── v4.2 스크롤 연동 (--sy · 독 미세 반응 · ↑ 버튼) ─────────────────────────── */
+
+function bindScrollFx() {
+  const root = document.documentElement;
+  const SHOW_Y = 800;       // 이 아래로 내려갔을 때만 ↑ 버튼
+  const UP_SHOW = 8;        // 위로 이만큼(px) 오르면 ↑ 버튼 등장
+  const DOCK_BACK = 6;      // 위로 이만큼(px) 오르면 독 즉시 복귀
+  const HIDE_DELAY = 1500;  // 멈추고 1.5초 뒤 fade-out
+  let lastY = Math.max(0, window.scrollY || 0);
+  let upDist = 0;
+  let downDist = 0;
+  let raf = 0;
+  let hideTimer = 0;
+  let shown = false;
+
+  const setShown = (on) => {
+    if (!el.backTopBtn || shown === on) return;
+    shown = on;
+    el.backTopBtn.classList.toggle('show', on);
+    el.backTopBtn.setAttribute('aria-hidden', on ? 'false' : 'true');
+    el.backTopBtn.tabIndex = on ? 0 : -1;
+    clearTimeout(hideTimer);
+    if (on) hideTimer = setTimeout(() => setShown(false), HIDE_DELAY);
+  };
+
+  const paint = () => {
+    raf = 0;
+    const y = Math.max(0, window.scrollY || 0);
+    const dy = y - lastY;
+    /* --sy: 0~60px 구간을 0~1로 보간 (CSS — 헤더 collapse·헤어라인) */
+    const sy = Math.min(1, Math.max(0, y / 60));
+    root.style.setProperty('--sy', sy.toFixed(3));
+    if (dy > 0) {
+      upDist = 0;
+      downDist += dy;
+      if (downDist >= 2 && el.dock) el.dock.classList.add('is-down');
+      setShown(false); // 아래로 스크롤 → 즉시 숨김
+    } else if (dy < 0) {
+      downDist = 0;
+      upDist += -dy;
+      if (upDist >= DOCK_BACK && el.dock) el.dock.classList.remove('is-down');
+      if (y > SHOW_Y && upDist >= UP_SHOW) setShown(true);
+      else if (y <= SHOW_Y) setShown(false);
+      if (shown) {
+        clearTimeout(hideTimer);
+        hideTimer = setTimeout(() => setShown(false), HIDE_DELAY);
+      }
+    }
+    if (y <= 0) {
+      el.dock?.classList.remove('is-down');
+      setShown(false);
+    }
+    lastY = y;
+  };
+
+  window.addEventListener('scroll', () => {
+    if (!raf) raf = requestAnimationFrame(paint);
+  }, { passive: true });
+
+  el.backTopBtn?.addEventListener('click', () => {
+    haptic(8);
+    setShown(false);
+    state.scrollMem.set(viewKey(), 0);
+    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  });
+
+  /* 테스트·외부에서 읽을 수 있게 현재 스크롤 상태 노출 */
+  window.__otopScrollFx = { get shown() { return shown; } };
 }
 
 /* ─────────────────────────── 초기화 ─────────────────────────── */
@@ -2691,6 +2880,8 @@ async function init() {
     'splash', 'offlineBanner', 'brandHome', 'themeSeg', 'hiddenFoot', 'hiddenResetBtn', 'hiddenCount',
     /* v4.0 */
     'siteSheetBtn', 'siteSheet', 'siteGrid', 'actionSheet', 'actionTitle', 'actionSite', 'actionCancel', 'savedTools',
+    /* v4.2 */
+    'dock', 'backTopBtn',
   ]) {
     el[id] = $(id);
   }
@@ -2774,6 +2965,8 @@ async function init() {
   bindEvents();
   bindSwipeNavigation();
   bindPullToRefresh();
+  bindSheetDrag();
+  bindScrollFx();
   state.tickTimer = setInterval(renderUpdatedAt, 60000);
 
   const res = await loadFeed();
