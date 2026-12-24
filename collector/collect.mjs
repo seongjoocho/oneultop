@@ -1868,7 +1868,11 @@ async function main() {
   }
   const numOrNull = (v) => (typeof v === 'number' && Number.isFinite(v) ? v : null);
   const positiveDiff = (cur, old) => Math.max(0, (numOrNull(cur) ?? 0) - (numOrNull(old) ?? 0));
+  const collectedSiteIds = new Set(sites.map((s) => s.id));
   const withHistory = finalItems.map((it) => {
+    /* v4.5.1 — --only 실행 시 이번에 수집하지 않은 사이트의 firstSeen·prev·delta 는 손대지 않고 그대로 보존
+       (prev 와 같은 항목을 다시 비교해 증가분이 0 으로 덮여 급상승 후보가 사라지던 문제 방지) */
+    if (OPTS.only && prev && !collectedSiteIds.has(it.site)) return it;
     const collectedAt = it.collectedAt || updatedAt;
     const p = prevById.get(it.id);
     const firstSeen = (p && (p.firstSeen || p.collectedAt)) || collectedAt;

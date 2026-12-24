@@ -3610,3 +3610,45 @@ html[data-theme="dark"] .meta-rise { color: #93C5FD; }
   letter-spacing: -0.01em;
 }
 .empty-btn:active { opacity: 0.75; }
+
+/* ============================================================
+   오늘의탑 v4.5.1 — 최종 QA 마감 (최종 스토어 심사 직전 폴리싱)
+   - '전체' 칩: 가로 스크롤 밖 왼쪽 고정 슬롯 분리 → 스크롤 시 왼쪽 비침 0.00px (∨ 버튼과 대칭)
+   - 카드 메타 줄바꿈: ▲ +N · N곳 화제 배지 우측 잘림 0.00px (390·360px)
+   ============================================================ */
+
+/* ── 1) '전체' 칩 왼쪽 고정 슬롯 (스크롤 컨테이너 밖 flex 형제) ── */
+.chip-bar-wrap > .chip-all {
+  position: static;
+  flex: 0 0 auto;
+  z-index: auto;
+  margin: 0 0 4px 16px;
+  box-shadow: none;
+}
+.chip-bar-wrap > .chip-all::before,
+.chip-bar-wrap > .chip-all::after { content: none; }
+.chip-bar-wrap > .chip-all.is-active {
+  background: var(--accent);
+  border-color: transparent;
+  color: #FFFFFF;
+  box-shadow: none;
+}
+html[data-theme="dark"] .chip-bar-wrap > .chip-all { background: transparent; color: #E5E7EB; }
+html[data-theme="dark"] .chip-bar-wrap > .chip-all.is-active { background: var(--accent); color: #0F1115; }
+/* 전체 슬롯 바로 옆에서 스크롤 시작 (전체 ↔ 첫 칩 간격 6px = wrap gap 2 + padding 4) */
+.chip-bar-wrap .site-chips { padding-left: 4px; scroll-padding-left: 8px; }
+
+/* ── 2) 카드 메타 줄바꿈 — 긴 급상승 메타(▲ +N · N곳 화제)가 우측에서 잘리지 않게 ── */
+.card-meta,
+.card.hero .card-meta {
+  flex-wrap: wrap;
+  row-gap: 2px;
+  column-gap: 1px;
+  white-space: normal;
+  overflow: visible;
+}
+.card-meta > * { white-space: nowrap; max-width: 100%; }
+.card-meta .dot { margin: 0 2px; }
+
+/* ── 3) 급상승 1줄 안내: 360px에서도 한 줄 유지 ── */
+.sort-guide { white-space: nowrap; }

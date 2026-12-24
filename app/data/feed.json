@@ -2,9 +2,9 @@
   "meta": {
     "app": "오늘의탑",
     "schema": 1,
-    "updatedAt": "2026-12-24T15:15:17.458Z",
-    "updatedAtKst": "2026-12-25 00:15 KST",
-    "collectorMs": 10008,
+    "updatedAt": "2026-12-24T15:25:59.072Z",
+    "updatedAtKst": "2026-12-25 00:25 KST",
+    "collectorMs": 828,
     "sites": [
       {
         "id": "fmkorea",
@@ -102,7 +102,7 @@
       "real": 380,
       "stale": 0,
       "sample": 0,
-      "merged": 1
+      "merged": 0
     },
     "status": {
       "fmkorea": {
@@ -322,10 +322,10 @@
         "error": null,
         "hint": null,
         "httpStatus": 200,
-        "bytes": 98621,
-        "ms": 509,
+        "bytes": 98608,
+        "ms": 662,
         "source": "https://ygosu.com/board/real_article",
-        "checkedAt": "2026-12-24T15:15:16.587Z",
+        "checkedAt": "2026-12-24T15:25:58.252Z",
         "sample": false,
         "stale": false,
         "carriedOver": 0
@@ -642,23 +642,7 @@
         }
       ]
     },
-    "merged": [
-      {
-        "kept": "ruliweb-77851182",
-        "keptSite": "ruliweb",
-        "dropped": [
-          "bobaedream-1057922"
-        ],
-        "droppedSites": [
-          "bobaedream"
-        ],
-        "sites": [
-          "ruliweb",
-          "bobaedream"
-        ],
-        "reason": "title"
-      }
-    ]
+    "merged": []
   },
   "items": [
     {
@@ -10829,7 +10813,7 @@
       "title": "ㅇㅎ) 진심으로 너무 시켜 볼게 너무 많을 참참찌찌",
       "url": "https://ygosu.com/board/yeobgi/2156512/",
       "comments": 1,
-      "views": 948,
+      "views": 1124,
       "votes": 4,
       "time": "26.12.24",
       "category": "엽게",
@@ -10839,14 +10823,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 1,
+        "votes": 4,
+        "views": 948,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 176,
+        "minutes": 11
       }
     },
     {
@@ -10855,7 +10844,7 @@
       "title": "ㅇㅎ> 묵직한 누나",
       "url": "https://ygosu.com/board/yeobgi/2156513/",
       "comments": null,
-      "views": 718,
+      "views": 844,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -10865,14 +10854,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": null,
+        "votes": 3,
+        "views": 718,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 126,
+        "minutes": 11
       }
     },
     {
@@ -10881,7 +10875,7 @@
       "title": "ㅇㅎ] 불닭 야무지게 끓인 여자",
       "url": "https://ygosu.com/board/yeobgi/2156518/",
       "comments": null,
-      "views": 651,
+      "views": 767,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -10891,14 +10885,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": null,
+        "votes": 3,
+        "views": 651,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 116,
+        "minutes": 11
       }
     },
     {
@@ -10907,7 +10906,7 @@
       "title": "ㅇㅎ) 제복도 잘 어울리는 누나",
       "url": "https://ygosu.com/board/yeobgi/2156519/",
       "comments": null,
-      "views": 607,
+      "views": 716,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -10917,14 +10916,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": null,
+        "votes": 3,
+        "views": 607,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 109,
+        "minutes": 11
       }
     },
     {
@@ -10933,7 +10937,7 @@
       "title": "ㅇㅎ} 오구라 유나에게 한국어 배우는 운파이",
       "url": "https://ygosu.com/board/yeobgi/2156514/",
       "comments": 2,
-      "views": 536,
+      "views": 652,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -10943,14 +10947,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 2,
+        "votes": 3,
+        "views": 536,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 116,
+        "minutes": 11
       },
       "crossHot": {
         "count": 2,
@@ -10967,22 +10976,27 @@
       "title": "더 미식 유니 짜장면",
       "url": "https://ygosu.com/board/food/99011/",
       "comments": 2,
-      "views": 383,
-      "votes": 3,
+      "views": 416,
+      "votes": 4,
       "time": "26.12.24",
       "category": "음식",
       "siteName": "와이고수",
       "short": "와고",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 2,
+        "votes": 3,
+        "views": 383,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
-        "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "votes": 1,
+        "views": 33,
+        "minutes": 11
       }
     },
     {
@@ -10991,22 +11005,27 @@
       "title": "인생 ㅈ같다. 크리스마슨데 맥주에 편의점 라면이나 처먹고잇네",
       "url": "https://ygosu.com/board/food/99010/",
       "comments": 5,
-      "views": 560,
-      "votes": 4,
+      "views": 601,
+      "votes": 5,
       "time": "26.12.24",
       "category": "음식",
       "siteName": "와이고수",
       "short": "와고",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 5,
+        "votes": 4,
+        "views": 560,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
-        "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "votes": 1,
+        "views": 41,
+        "minutes": 11
       }
     },
     {
@@ -11015,7 +11034,7 @@
       "title": "진짜 카섹스 ㅎㄷㄷ",
       "url": "https://ygosu.com/board/yeobgi/2156504/",
       "comments": null,
-      "views": 1456,
+      "views": 1577,
       "votes": 2,
       "time": "26.12.24",
       "category": "엽게",
@@ -11025,14 +11044,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": null,
+        "votes": 2,
+        "views": 1456,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 121,
+        "minutes": 11
       }
     },
     {
@@ -11041,7 +11065,7 @@
       "title": "자기 실존 인물이라고 하는 여자 ㅗㅜㅑ",
       "url": "https://ygosu.com/board/yeobgi/2156507/",
       "comments": 1,
-      "views": 1501,
+      "views": 1634,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -11051,14 +11075,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 1,
+        "votes": 3,
+        "views": 1501,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 133,
+        "minutes": 11
       }
     },
     {
@@ -11067,7 +11096,7 @@
       "title": "오나라 SNS",
       "url": "https://ygosu.com/board/yeobgi/2156503/",
       "comments": 3,
-      "views": 1413,
+      "views": 1500,
       "votes": 2,
       "time": "26.12.24",
       "category": "엽게",
@@ -11077,14 +11106,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 3,
+        "votes": 2,
+        "views": 1413,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 87,
+        "minutes": 11
       }
     },
     {
@@ -11093,7 +11127,7 @@
       "title": "남초회사기준 대기업과 ㅈㅅ차이",
       "url": "https://ygosu.com/board/jobs/42520/",
       "comments": 1,
-      "views": 928,
+      "views": 960,
       "votes": 3,
       "time": "26.12.24",
       "category": "취업/알바/직장생활",
@@ -11101,14 +11135,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 1,
+        "votes": 3,
+        "views": 928,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 32,
+        "minutes": 11
       }
     },
     {
@@ -11117,7 +11156,7 @@
       "title": "짬뽕",
       "url": "https://ygosu.com/board/food/99009/",
       "comments": 1,
-      "views": 303,
+      "views": 314,
       "votes": 4,
       "time": "26.12.24",
       "category": "음식",
@@ -11125,14 +11164,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 1,
+        "votes": 4,
+        "views": 303,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 11,
+        "minutes": 11
       }
     },
     {
@@ -11141,7 +11185,7 @@
       "title": "1993년 로봇. MP4",
       "url": "https://ygosu.com/board/yeobgi/2156501/",
       "comments": 3,
-      "views": 908,
+      "views": 935,
       "votes": 2,
       "time": "26.12.24",
       "category": "엽게",
@@ -11151,14 +11195,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 3,
+        "votes": 2,
+        "views": 908,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 27,
+        "minutes": 11
       }
     },
     {
@@ -11167,7 +11216,7 @@
       "title": "80년대 형님들의 웹툰",
       "url": "https://ygosu.com/board/yeobgi/2156495/",
       "comments": 1,
-      "views": 1282,
+      "views": 1312,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -11177,14 +11226,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 1,
+        "votes": 3,
+        "views": 1282,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 30,
+        "minutes": 11
       }
     },
     {
@@ -11193,7 +11247,7 @@
       "title": "삼겹살",
       "url": "https://ygosu.com/board/food/99008/",
       "comments": 2,
-      "views": 335,
+      "views": 349,
       "votes": 4,
       "time": "26.12.24",
       "category": "음식",
@@ -11201,14 +11255,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 2,
+        "votes": 4,
+        "views": 335,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 14,
+        "minutes": 11
       },
       "crossHot": {
         "count": 2,
@@ -11225,7 +11284,7 @@
       "title": "이렇게까지해서 먹어야하나 싶음",
       "url": "https://ygosu.com/board/yeobgi/2156497/",
       "comments": 9,
-      "views": 1407,
+      "views": 1464,
       "votes": 2,
       "time": "26.12.24",
       "category": "엽게",
@@ -11235,14 +11294,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 9,
+        "votes": 2,
+        "views": 1407,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 57,
+        "minutes": 11
       }
     },
     {
@@ -11251,7 +11315,7 @@
       "title": "궁예의.크리스마스 메시지",
       "url": "https://ygosu.com/board/yeobgi/2156499/",
       "comments": 2,
-      "views": 818,
+      "views": 845,
       "votes": 5,
       "time": "26.12.24",
       "category": "엽게",
@@ -11261,14 +11325,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 2,
+        "votes": 5,
+        "views": 818,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 27,
+        "minutes": 11
       },
       "crossHot": {
         "count": 2,
@@ -11285,7 +11354,7 @@
       "title": "강의를 못하는데 수요가 있음",
       "url": "https://ygosu.com/board/yeobgi/2156498/",
       "comments": 5,
-      "views": 2530,
+      "views": 2625,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -11295,14 +11364,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 5,
+        "votes": 3,
+        "views": 2530,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 95,
+        "minutes": 11
       }
     },
     {
@@ -11311,7 +11385,7 @@
       "title": "소갈비살",
       "url": "https://ygosu.com/board/food/99006/",
       "comments": 2,
-      "views": 460,
+      "views": 469,
       "votes": 6,
       "time": "26.12.24",
       "category": "음식",
@@ -11319,14 +11393,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 2,
+        "votes": 6,
+        "views": 460,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 9,
+        "minutes": 11
       }
     },
     {
@@ -11335,7 +11414,7 @@
       "title": "점심",
       "url": "https://ygosu.com/board/food/99005/",
       "comments": 3,
-      "views": 263,
+      "views": 271,
       "votes": 5,
       "time": "26.12.24",
       "category": "음식",
@@ -11343,14 +11422,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 3,
+        "votes": 5,
+        "views": 263,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 8,
+        "minutes": 11
       }
     },
     {
@@ -11359,7 +11443,7 @@
       "title": "일본 걸그룹 코스모시. MP4",
       "url": "https://ygosu.com/board/yeobgi/2156482/",
       "comments": 3,
-      "views": 1307,
+      "views": 1332,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -11369,14 +11453,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 3,
+        "votes": 3,
+        "views": 1307,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 25,
+        "minutes": 11
       }
     },
     {
@@ -11385,7 +11474,7 @@
       "title": "애인을 자꾸 기절 시킨다는 남친.jpg",
       "url": "https://ygosu.com/board/yeobgi/2156489/",
       "comments": 2,
-      "views": 2223,
+      "views": 2279,
       "votes": 4,
       "time": "26.12.24",
       "category": "엽게",
@@ -11395,14 +11484,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 2,
+        "votes": 4,
+        "views": 2223,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 56,
+        "minutes": 11
       },
       "crossHot": {
         "count": 3,
@@ -11420,7 +11514,7 @@
       "title": "산타옷 코스프레",
       "url": "https://ygosu.com/board/yeobgi/2156487/",
       "comments": 6,
-      "views": 1807,
+      "views": 1856,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -11430,14 +11524,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 6,
+        "votes": 3,
+        "views": 1807,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 49,
+        "minutes": 11
       }
     },
     {
@@ -11446,7 +11545,7 @@
       "title": "초등학교 6학년에서 성장이 멈춘 여자",
       "url": "https://ygosu.com/board/yeobgi/2156490/",
       "comments": 3,
-      "views": 1933,
+      "views": 1994,
       "votes": 3,
       "time": "26.12.24",
       "category": "엽게",
@@ -11456,14 +11555,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 24,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 3,
+        "votes": 3,
+        "views": 1933,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 61,
+        "minutes": 11
       }
     },
     {
@@ -11472,7 +11576,7 @@
       "title": "왁싱을 못하는 이유",
       "url": "https://ygosu.com/board/yeobgi/2156491/",
       "comments": 1,
-      "views": 1737,
+      "views": 1788,
       "votes": 4,
       "time": "26.12.24",
       "category": "엽게",
@@ -11482,14 +11586,19 @@
       "short": "와고",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T15:15:17.458Z",
+      "collectedAt": "2026-12-24T15:25:59.072Z",
       "firstSeen": "2026-12-24T15:15:17.458Z",
-      "prev": null,
+      "prev": {
+        "comments": 1,
+        "votes": 4,
+        "views": 1737,
+        "collectedAt": "2026-12-24T15:15:17.458Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
-        "views": 0,
-        "minutes": 0
+        "views": 51,
+        "minutes": 11
       }
     }
   ]

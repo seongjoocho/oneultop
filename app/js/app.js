@@ -127,8 +127,10 @@ const HOTDEAL_CAT_RE = /(핫딜|지름|할인\s*정보|쇼핑)/;
    v3.5 — 명백한 욕설·비속어·선정 표현 추가 (기본 On, 설정에서 토글) */
 /* v4.4 — 교차 QA 반영: 지지율·공화당·국힘·시국선언(정치) · 시신·살해·긴급체포·사체(사고·범죄) ·
    성매매·강간·ㅅㅅ·좃창·글레(선정·욕설) · 약혐(혐오 표현) 추가.
-   단어 경계·문맥 고려: 시신경(optic nerve)·글레이/글래스 같은 정상 낱말은 걸리지 않도록 부정 전방탐색 */
-const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|더불어민주당|국민의힘|(?:^|[^한])국힘|공화당|정부|장관|의원|총리|선거|후보|지지율|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|한동훈|조국|김어준|이언주|곽상언|조희대|유시민|계엄|북한|외교|관세|시국선언|학생총회|총학생회장|정족수|대자보|헌재|자살|사망|살해|살인|시신(?!경)|사체(?!험|육|조|계)|긴급체포|성폭행|성폭력|성매매|강간|마약|음주운전|학폭|학교폭력|피해자|尹|존나|ㅈㄴ|시발(?!점)|ㅅㅂ|씨[0-9]발|시[0-9]발|씨[0-9]팔|씨발|씨팔|애새끼|개새끼|새끼|병['’]신|ㅂㅅ|ㅈ같|미친년|미친놈|야동|섹스|ㅅㅅ|성교|자위|음란|야짤|야겜|후방|ㅇㅎ|19금|좆|좃창|엠창|걸레|창녀|음몽|음담|글레(?!이|스|어)|약혐|혐주의|ㅆㄷ|한학자|우파|좌파|사법부|국민연금|운동권|트럼프|(?:^|[^하])여야(?!지)|광우병|제주대|한녀한남|한남(?!대)|한녀|[\[［]\s*속보\s*[\]］]|시위|삼권분립)/;
+   단어 경계·문맥 고려: 시신경(optic nerve)·글레이/글래스 같은 정상 낱말은 걸리지 않도록 부정 전방탐색
+   v4.5.1 — 성욕·찢재·쳐망·외모정병·성추행·성범죄·극우·극좌(극좌표 제외)·배현진·안철수·MB(독립 단어만 — MBTI·MBC 제외)·개념녀·등신(등신대 제외)·여혐·남혐·혐) 추가.
+   ※ lookbehind(?<!…) 는 iOS 15 Safari 에서 파싱 오류 → 같은 기능의 (?:^|[^A-Za-z]) 전방 소비로 대체 */
+const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|더불어민주당|국민의힘|(?:^|[^한])국힘|공화당|정부|장관|의원|총리|선거|후보|지지율|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|한동훈|조국|김어준|이언주|곽상언|조희대|유시민|계엄|북한|외교|관세|시국선언|학생총회|총학생회장|정족수|대자보|헌재|자살|사망|살해|살인|시신(?!경)|사체(?!험|육|조|계)|긴급체포|성폭행|성폭력|성매매|강간|마약|음주운전|학폭|학교폭력|피해자|尹|존나|ㅈㄴ|시발(?!점)|ㅅㅂ|씨[0-9]발|시[0-9]발|씨[0-9]팔|씨발|씨팔|애새끼|개새끼|새끼|병['’]신|ㅂㅅ|ㅈ같|미친년|미친놈|야동|섹스|ㅅㅅ|성교|자위|음란|야짤|야겜|후방|ㅇㅎ|19금|좆|좃창|엠창|걸레|창녀|음몽|음담|글레(?!이|스|어)|약혐|혐주의|ㅆㄷ|한학자|우파|좌파|사법부|국민연금|운동권|트럼프|(?:^|[^하])여야(?!지)|광우병|제주대|한녀한남|한남(?!대)|한녀|[\[［]\s*속보\s*[\]］]|시위|삼권분립|성욕|찢재|쳐망|외모\s*정병|성추행|성범죄|극우|극좌(?!표)|배현진|안철수|(?:^|[^A-Za-z])MB(?![A-Za-z])|개념녀|등신(?!대)|여혐|남혐|(?:^|[\s\[(])혐\))/;
 
 const ICON = {
   bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
@@ -603,8 +605,8 @@ function parseDisplayTimeMs(raw) {
     if (ms > Date.now() + 60000) ms -= 86400000;
     return ms;
   }
-  /* '2026-12-24 22:13' · '2026.12.24 22:13' · '26.12.23'(YY.MM.DD) · '12-24 22:13' · '12-23' */
-  m = s.match(/^(?:(\d{4}|\d{2})[.\-])?(\d{1,2})[.\-](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
+  /* '2026-12-24 22:13' · '2026.12.24 22:13' · '2026/12/24'(82쿡) · '26.12.23'(YY.MM.DD) · '12-24 22:13' · '12/24' · '12-23' */
+  m = s.match(/^(?:(\d{4}|\d{2})[.\-/])?(\d{1,2})[.\-/](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/);
   if (m) {
     const rawYear = m[1] ? Number(m[1]) : null;
     const y = rawYear != null ? (rawYear < 100 ? 2000 + rawYear : rawYear) : kstNow.getUTCFullYear();
@@ -815,7 +817,7 @@ function toast(msg) {
    v4.4 — 아니라·자신의·논란중인·있는거·나홀로 + 조사·관형어(같은·이런·그런·어떤·그냥·진짜·너무·정말·완전·아직·지금) + 이렇게·올라온·거리로·이브에 추가 */
 const CROSS_HOT_STOPWORDS = new Set([
   '남을', '내가', '모든', '아니라', '자신의', '논란중인', '있는거', '나홀로',
-  '같은', '이런', '그런', '어떤', '그냥', '진짜', '너무', '정말', '완전', '아직', '지금', '이렇게', '올라온', '거리로', '이브에', '하나만',
+  '같은', '이런', '그런', '어떤', '그냥', '진짜', '너무', '정말', '완전', '아직', '지금', '이렇게', '올라온', '거리로', '이브에', '하나만', '낚시하', '크리스마스때',
 ]);
 
 /** 이미 받아 둔 feed.json·캐시에 옛 불용어 crossHot 이 남아 있어도 화면에는 내보내지 않는다 */
@@ -996,7 +998,9 @@ function renderChips() {
       visibleSites.add(it.site);
     }
   }
-  const chips = [`<button class="chip chip-all${state.site === 'all' ? ' is-active' : ''}" type="button" data-site="all" aria-pressed="${state.site === 'all'}">전체</button>`];
+  /* v4.5.1 — '전체' 칩은 가로 스크롤(.site-chips) 밖 왼쪽 고정 슬롯(#allChip)으로 분리 (∨ 버튼과 대칭)
+     → 스크롤 위치와 무관하게 다른 칩 글자가 '전체' 왼쪽 틈으로 비치지 않는다 */
+  const chips = [];
   for (const s of sites) {
     if (!enabled.has(s.id)) continue;
     if (visibleSites && !visibleSites.has(s.id) && state.site !== s.id) continue;
@@ -1015,11 +1019,16 @@ function renderChips() {
   }
   el.siteChips.innerHTML = chips.join('');
   el.siteChips.scrollLeft = prevLeft;
-  /* v4.4 — 핫딜 탭에서 필터가 2개 이하(전체·뽐뿌)면 ∨ 커뮤니티 선택 버튼 숨김 */
-  if (el.siteSheetBtn) el.siteSheetBtn.hidden = state.tab === 'hotdeal' && el.siteChips.children.length <= 2;
+  if (el.allChip) {
+    const allOn = state.site === 'all';
+    el.allChip.classList.toggle('is-active', allOn);
+    el.allChip.setAttribute('aria-pressed', String(allOn));
+  }
+  /* v4.4 — 핫딜 탭에서 커뮤니티가 1곳(뽐뿌)뿐이면 ∨ 커뮤니티 선택 버튼 숨김 (v4.5.1 전체 칩 분리 반영) */
+  if (el.siteSheetBtn) el.siteSheetBtn.hidden = state.tab === 'hotdeal' && el.siteChips.children.length <= 1;
   /* v4.1 — '전체' ↔ 다른 커뮤니티 칩 전환: 새 활성 칩이 페이드 + 슬라이드로 들어온다 */
   if (lastChipSite !== null && lastChipSite !== state.site && (lastChipSite === 'all' || state.site === 'all')) {
-    const activeEl = el.siteChips.querySelector('.chip.is-active');
+    const activeEl = state.site === 'all' ? el.allChip : el.siteChips.querySelector('.chip.is-active');
     if (activeEl) activeEl.classList.add(lastChipSite === 'all' ? 'is-chip-in-left' : 'is-chip-in-right');
   }
   lastChipSite = state.site;
@@ -1064,7 +1073,8 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   const timeLabel = normalizeDisplayTime(item.time);
   if (timeLabel) parts.push(`<span>${esc(timeLabel)}</span>`);
   if (item.comments != null) parts.push(`<span class="meta-num${hot ? ' is-hot' : ''}" title="댓글">댓글 ${fmt(item.comments)}</span>`);
-  if (item.views != null) parts.push(`<span class="meta-num${hot ? ' is-hot' : ''}" title="조회">조회 ${fmtCompact(item.views)}</span>`);
+  /* v4.5.1 — 조회 0 은 표기 생략 (댓글 0 숨김과 같은 원칙) */
+  if (item.views != null && Number(item.views) > 0) parts.push(`<span class="meta-num${hot ? ' is-hot' : ''}" title="조회">조회 ${fmtCompact(item.views)}</span>`);
   if (item.comments == null && item.views == null && item.votes != null) parts.push(`<span class="meta-num">추천 ${fmt(item.votes)}</span>`);
   /* v4.5 — 급상승 탭: 직전 수집 대비 증가폭 (▲ +N = Δ댓글+Δ추천, 없으면 Δ조회) */
   if (state.sortMode === 'rising' && item.delta) {
@@ -1079,7 +1089,8 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
     parts.push(`<span class="meta-cross" title="${esc(tip)}">⚡ ${esc(cross.count)}곳 화제</span>`);
   }
   if (oldSource) parts.push('<span class="meta-old" title="3시간 이상 지난 소스 데이터">이전</span>');
-  const metaHTML = parts.join(' <i class="dot" aria-hidden="true">·</i> ');
+  /* v4.5.1 — 메타 줄바꿈 시 가운뎃점이 다음 줄 맨 앞에 오지 않도록 점을 앞 항목 span 안쪽 끝에 넣는다 */
+  const metaHTML = parts.map((p, i) => (i < parts.length - 1 ? p.replace(/<\/span>$/, '<i class="dot" aria-hidden="true">·</i></span>') : p)).join(' ');
   const newTag = isNew ? '<span class="new-chip" title="이전에 본 뒤 새로 올라온 글">NEW</span>' : '';
 
   /* v4.0 — 액션은 ⋮ 1개만 (공유 · 저장 · 이 글 숨기기 · 신고하기는 액션 시트 안에 보존) */
@@ -1320,7 +1331,7 @@ function renderFeed(items, tab, trendBase) {
   const trend = tab !== 'saved' ? trendRowHTML(base, state.topic) : '';
   const isRising = tab !== 'saved' && state.sortMode === 'rising';
   const risingGuide = isRising && items.length
-    ? `<div class="sort-guide" role="note"><i class="sort-guide-ico" aria-hidden="true">▲</i>직전 수집 대비 반응이 빨라진 글</div>`
+    ? `<div class="sort-guide" role="note"><i class="sort-guide-ico" aria-hidden="true">▲</i>직전 대비 증가율·댓글 비중 점수 순</div>`
     : '';
   state.visibleIds = items.map((it) => it.id);
   const staggerCount = state.animateNext ? STAGGER_MAX : 0;
@@ -2949,11 +2960,17 @@ function bindEvents() {
   el.tabbar.addEventListener('pointerleave', pillPressOff, { passive: true });
   window.addEventListener('resize', () => updateDockPill(null, { snap: true }), { passive: true });
 
+  /* v4.5.1 — 오른쪽 고정 슬롯 '전체' 칩 (스크롤 컨테이너 밖) */
+  el.allChip?.addEventListener('click', () => {
+    if (state.site !== 'all') setSite('all');
+    el.siteChips.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    haptic(6);
+  });
+
   el.siteChips.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
     if (!chip) return;
     const site = chip.dataset.site;
-    /* v4.0 — '전체' 칩: 필터를 전체로 바꾸면서 칩 바도 맨 앞으로 자동 복귀 */
     if (site === 'all') {
       if (state.site !== 'all') setSite('all');
       el.siteChips.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
@@ -3332,6 +3349,8 @@ async function init() {
     'dock', 'backTopBtn',
     /* v4.3 */
     'sortSeg',
+    /* v4.5.1 */
+    'allChip',
   ]) {
     el[id] = $(id);
   }

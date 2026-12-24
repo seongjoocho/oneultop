@@ -14,7 +14,7 @@
   <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./css/styles.css?v=450">
+  <link rel="stylesheet" href="./css/styles.css?v=451">
 </head>
 <body>
   <!-- ───────── v3.6 「15점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · v4.3 탭하면 바로 스킵 · v4.5 15점) ───────── -->
@@ -84,7 +84,9 @@
 
       <!-- v4.0 — 칩 바 + 오른쪽 끝 ∨ (15곳 3열 선택 시트) -->
       <!-- v4.1 — 가로 스크롤 칩(.site-chips)과 ∨ 버튼을 완전한 flex 형제로 분리 (PC 넓은 화면 침범 0) -->
+      <!-- v4.5.1 — '전체' 칩을 가로 스크롤 밖 왼쪽 고정 슬롯(#allChip)으로 분리 (스크롤 시 왼쪽 비침 0 · ∨ 버튼과 대칭) -->
       <div class="chips-wrap chip-bar-wrap">
+        <button class="chip chip-all" id="allChip" type="button" data-site="all" aria-pressed="true">전체</button>
         <nav class="chips site-chips" id="siteChips" aria-label="커뮤니티 필터"></nav>
         <button class="chips-more" id="siteSheetBtn" type="button" aria-label="커뮤니티 전체 선택" title="커뮤니티 전체 선택">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
@@ -298,6 +300,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=450"></script>
+  <script type="module" src="./js/app.js?v=451"></script>
 </body>
 </html>
