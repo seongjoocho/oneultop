@@ -69,7 +69,7 @@
 	<key>NSUserTrackingUsageDescription</key>
 	<string>관심사에 맞는 광고를 보여 드리기 위해 기기의 광고 식별자를 사용합니다. 허용하지 않아도 앱의 모든 기능을 이용할 수 있습니다.</string>
 	<key>GADApplicationIdentifier</key>
-	<string>ca-app-pub-3940256099942544~1458002511</string>
+	<string>ca-app-pub-6790577552144462~7021743184</string>
 	<key>SKAdNetworkItems</key>
 	<array>
 		<dict>

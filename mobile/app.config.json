@@ -9,6 +9,10 @@
       "bannerId": "ca-app-pub-6790577552144462/2702390077",
       "nativeId": "ca-app-pub-6790577552144462/6258491707"
     },
-    "ios": { "appId": "", "bannerId": "", "nativeId": "" }
+    "ios": {
+      "appId": "ca-app-pub-6790577552144462~7021743184",
+      "bannerId": "ca-app-pub-6790577552144462/1769416509",
+      "nativeId": "ca-app-pub-6790577552144462/1146599979"
+    }
   }
 }
