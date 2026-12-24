@@ -798,16 +798,18 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
 
   /* 1위 — 딥 차콜→로열블루 다크 히어로 카드 (v3: 20%+ 압축) */
   if (isHero) {
-    return `<article class="card hero${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}${staggerCls}" data-id="${esc(item.id)}"${staggerStyle}>
+    return `<article class="card hero${hot ? ' has-hot' : ''}${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}${staggerCls}" data-id="${esc(item.id)}"${staggerStyle}>
     ${hit}
     <div class="hero-top">
-      <span class="hero-rank" aria-label="1위">1</span>
-      <span class="hero-live"><i class="live-pip" aria-hidden="true"></i>지금 1위</span>
-      ${siteBadge}
-      ${newChip}
-      ${hotChip}
-      ${popularTag}${cat}
-      ${crossChip}
+      <div class="hero-top-left">
+        <span class="hero-rank" aria-label="1위">1</span>
+        <span class="hero-live"><i class="live-pip" aria-hidden="true"></i>지금 1위</span>
+        ${siteBadge}
+        ${newChip}
+        ${hotChip}
+        ${popularTag}${cat}
+        ${crossChip}
+      </div>
       ${actions}
     </div>
     <h2 class="card-title">${titleHTML}</h2>
@@ -833,11 +835,13 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
     ${rankCol}
     <div class="card-body">
       <div class="card-top">
-        ${siteBadge}
-        ${newChip}
-        ${crossChip}
-        ${hotChip}
-        ${popularTag}${cat}
+        <div class="card-top-left">
+          ${siteBadge}
+          ${newChip}
+          ${crossChip}
+          ${hotChip}
+          ${popularTag}${cat}
+        </div>
         ${actions}
       </div>
       <h2 class="card-title">${titleHTML}</h2>

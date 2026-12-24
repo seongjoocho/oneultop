@@ -22,7 +22,20 @@ DEFAULT_OUT = os.path.abspath(os.path.join(HERE, "..", "..", "..", "downloads", 
 
 
 def font(name, size):
-    return ImageFont.truetype(os.path.join(FONT_DIR, name), size)
+    """v3.6 — app/fonts 가 PretendardVariable.woff2 1파일로 통합되면서 OTF 4개가 사라졌다.
+    같은 이름의 OTF 가 있으면 그대로 쓰고, 없으면 가변 TTF/시스템 한글 폰트로 대체한다."""
+    path = os.path.join(FONT_DIR, name)
+    if os.path.exists(path):
+        return ImageFont.truetype(path, size)
+    for alt in (
+        os.path.join(FONT_DIR, "..", "..", "_tmp", "pretendard", "PretendardVariable.ttf"),
+        "/usr/share/fonts/truetype/noto/NotoSansCJK-Bold.ttc",
+        "C:/Windows/Fonts/malgunbd.ttf",
+        "/System/Library/Fonts/AppleSDGothicNeo.ttc",
+    ):
+        if os.path.exists(alt):
+            return ImageFont.truetype(alt, size)
+    raise FileNotFoundError(path)
 
 
 def lerp(a, b, t):
