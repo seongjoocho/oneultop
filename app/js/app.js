@@ -1,9 +1,14 @@
 /* ============================================================
-   오늘의탑 v3.2 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v3.2.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
    - feed.json 로드 → 탭(전체/유머·썰/핫딜/저장함) · 8곳 커뮤니티 칩 · 정치·민감 숨기기
    - v3.1: ⚡ N곳 동시 HOT 배지 · 지금 동시 화제 칩 줄 · 좌우 스와이프로 커뮤니티 칩 이동
    - v3.2: 관심 키워드 하이라이트(<mark> XSS 안전) · 차단 키워드 숨김 · 읽은 글 흐리게 ·
            탭/칩별 스크롤 위치 복원(이어보기) · 글씨 크기 3단계(작게/보통/크게)
+   - v3.2.1: ⚡ 지금 동시 화제 칩 탭 필터(제목 매칭 기준 안내 · 해제 ×) ·
+             원문 본 뒤 돌아오면 하단에 '다음 글 →' 플로팅 바(이전/다음/닫기, 읽음 자동 기록)
+   - v3.3: transform/opacity만 쓰는 60fps 모션 5종 — 손가락 추적 스와이프(러버밴드·스프링) ·
+           첫 화면 카드 스태거 페이드 업 · 탭 선택 바 슬라이드/칩 눌림/콘텐츠 페이드 ·
+           북마크 톡! 팝 · '다음 글' 바 슬라이드 인/아웃 (prefers-reduced-motion 시 자동 해제)
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
    - 첫 실행 온보딩 · 카드 공유 · 당겨서 새로고침 · 새 글 배지 · 상대시간 자동 갱신
    - 광고 자리(네이티브 6번째 뒤 / 하단 배너)는 네이티브 앱에서 AdMob이 채움
@@ -26,6 +31,9 @@ const KW_MUTE_MAX = 30;
 const READ_MAX = 500;
 const FONT_SCALES = ['sm', 'md', 'lg'];
 const FONT_DEFAULT = 'md';
+
+/* v3.3 — 애니메이션 (첫 화면 스태거는 10장까지만) */
+const STAGGER_MAX = 10;
 
 /* 사이트별 포인트 색 (배지 점) */
 const SITE_COLORS = {
@@ -117,10 +125,20 @@ const state = {
   fontScale: FONT_DEFAULT,
   scrollMem: new Map(), // '탭|칩' → window.scrollY (이어보기)
   leaving: false,      // 창을 떠나는 중(백그라운드/외부 링크) — 복귀까지 스크롤 기억을 덮어쓰지 않는다
+  /* v3.2.1 */
+  topic: null,         // 선택한 '지금 동시 화제' 필터 키워드 (null = 전체)
+  visibleIds: [],      // 지금 화면에 보이는 카드 id 순서 (필터 반영 · 다음 글 바 기준)
+  lastOpenedId: null,  // 마지막으로 연 카드 id (플로팅 '다음 글' 바의 현재 위치)
+  /* v3.3 */
+  animateNext: false,  // 다음 렌더의 첫 화면 카드에 스태거 페이드 업 적용
+  popBookmarkId: null, // 방금 북마크한 카드 id — '톡!' 팝 애니메이션 1회
+  popTimer: null,
+  nextBarHideTimer: null,
+  fadeTimer: null,
 };
 
-/* 좌우 스와이프로 커뮤니티 칩을 넘기는 제스처 상태 (당겨서 새로고침과 공유) */
-const swipeNav = { locked: false };
+/* 좌우 스와이프·당겨서 새로고침이 공유하는 터치 축 잠금 상태 (v3.3.1 Axis Lock) */
+const swipeNav = { locked: false, axis: null, ptrAllowed: false, springTimer: null };
 
 const el = {};
 
@@ -133,6 +151,11 @@ const fmt = (n) => (n == null ? '' : Number(n).toLocaleString('ko-KR'));
 
 function haptic(ms = 10) {
   try { navigator.vibrate?.(ms); } catch { /* 미지원 기기 무시 */ }
+}
+
+/** v3.3 — 모션 최소화 설정이면 JS 드래그·전환 모션도 즉시 해제 */
+function reducedMotion() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { return false; }
 }
 
 function storageGet(key, fallback) {
@@ -205,6 +228,24 @@ function titleHasKeyword(title, keywords) {
     if (k && t.includes(k.toLowerCase())) return true;
   }
   return false;
+}
+
+/** v3.2.1 — 동시 화제 칩 필터 매칭: crossHot.keyword === kw 또는 제목에 kw 포함 */
+function topicMatch(it, kw) {
+  if (!kw) return true;
+  const k = String(kw).toLowerCase();
+  const c = it && it.crossHot;
+  if (c && c.keyword && String(c.keyword).toLowerCase() === k) return true;
+  return String(it?.title || '').toLowerCase().includes(k);
+}
+
+/** 받침 유무에 맞춰 조사를 고른다 (예: 집게손이 / 학생총회가) */
+function josa(word, withBatchim, withoutBatchim) {
+  const s = String(word ?? '').trim();
+  if (!s) return withBatchim;
+  const code = s.codePointAt(s.length - 1);
+  if (code >= 0xAC00 && code <= 0xD7A3) return (code - 0xAC00) % 28 ? withBatchim : withoutBatchim;
+  return withoutBatchim;
 }
 
 function formatKst(iso) {
@@ -419,7 +460,7 @@ function scrollActiveChip(smooth = true) {
   }
 }
 
-function cardHTML(item, rank, saved) {
+function cardHTML(item, rank, saved, staggerIdx = -1) {
   const color = SITE_COLORS[item.site] || '#8B95A1';
   const tone = SITE_TONES[item.site] || { bg: '#EEF1F5', fg: '#374151' };
   const sites = siteList();
@@ -448,8 +489,12 @@ function cardHTML(item, rank, saved) {
   const siteBadge = `<span class="site-badge" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"><i class="site-dot"></i>${esc(short)}</span>`;
   const actions = `<div class="card-actions">
       <button class="act-btn share-btn" type="button" data-action="share" aria-label="링크 공유" title="공유">${ICON.share}</button>
-      <button class="act-btn bm-btn${saved ? ' is-saved' : ''}" type="button" data-action="bookmark" aria-label="${saved ? '저장 취소' : '저장함에 저장'}" aria-pressed="${saved}">${saved ? ICON.bookmarkFill : ICON.bookmark}</button>
+      <button class="act-btn bm-btn${saved ? ' is-saved' : ''}${state.popBookmarkId === item.id ? ' pop' : ''}" type="button" data-action="bookmark" aria-label="${saved ? '저장 취소' : '저장함에 저장'}" aria-pressed="${saved}">${saved ? ICON.bookmarkFill : ICON.bookmark}</button>
     </div>`;
+
+  /* v3.3 — 첫 화면 카드 스태거 페이드 업 (index 0~9만) */
+  const staggerCls = staggerIdx >= 0 ? ' stagger-in' : '';
+  const staggerStyle = staggerIdx >= 0 ? ` style="--stagger-i:${staggerIdx}"` : '';
 
   const metas = [];
   if (isRead) metas.push('<span class="read-tag" title="읽은 글">읽음</span>');
@@ -463,7 +508,7 @@ function cardHTML(item, rank, saved) {
 
   /* 1위 — 딥 차콜→로열블루 다크 히어로 카드 (v3: 20%+ 압축) */
   if (isHero) {
-    return `<article class="card hero${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}" data-id="${esc(item.id)}">
+    return `<article class="card hero${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}${staggerCls}" data-id="${esc(item.id)}"${staggerStyle}>
     ${hit}
     <div class="hero-top">
       <span class="hero-rank" aria-label="1위">1</span>
@@ -491,7 +536,7 @@ function cardHTML(item, rank, saved) {
     cls = ' no-rank';
   }
 
-  return `<article class="card${cls}${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}" data-id="${esc(item.id)}">
+  return `<article class="card${cls}${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}${staggerCls}" data-id="${esc(item.id)}"${staggerStyle}>
     ${hit}
     ${rankCol}
     <div class="card-body">
@@ -517,8 +562,8 @@ function adNativeHTML() {
 
 const NOTICE_HTML = '<footer class="notice">본 서비스는 제목과 원문 링크만 모아 제공하며, 저작권은 각 원작자와 커뮤니티에 있습니다.</footer>';
 
-/** v3.1 — 현재 목록에 보이는 '지금 동시 화제' 칩 줄 (교차 키워드가 없으면 빈 문자열) */
-function trendRowHTML(items) {
+/** v3.2.1 — '지금 동시 화제' 칩 줄: 칩을 탭하면 해당 키워드 글만 모아 보는 필터 (교차 키워드가 없으면 빈 문자열) */
+function trendRowHTML(items, activeTopic) {
   const map = new Map();
   for (const it of items) {
     const c = it && it.crossHot;
@@ -531,11 +576,35 @@ function trendRowHTML(items) {
   const topics = [...map.values()]
     .sort((a, b) => b.count - a.count || b.posts - a.posts || a.keyword.localeCompare(b.keyword))
     .slice(0, 8);
-  if (!topics.length) return '';
-  const chips = topics.map((t) => `<span class="trend-chip" title="${esc(t.keyword)} · ${t.count}곳 동시 · 글 ${t.posts}건"><b>${esc(t.keyword)}</b><em>${t.count}곳</em></span>`).join('');
-  return `<section class="trend-row" aria-label="지금 동시 화제">
-    <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 동시 화제</span>
-    <div class="trend-chips">${chips}</div>
+  // 선택한 키워드가 상위 8개 밖이어도 활성 칩은 항상 보여 준다
+  if (activeTopic && !topics.some((t) => t.keyword === activeTopic)) {
+    const all = state.feed?.items || [];
+    const hits = all.filter((it) => topicMatch(it, activeTopic));
+    const crossCount = Math.max(0, ...all
+      .filter((it) => it.crossHot && it.crossHot.keyword === activeTopic)
+      .map((it) => it.crossHot.count || 0));
+    topics.unshift({ keyword: activeTopic, count: crossCount, posts: hits.length });
+  }
+  if (!topics.length && !activeTopic) return '';
+  const chips = topics.map((t) => {
+    const on = activeTopic === t.keyword;
+    const em = t.count >= 2 ? `<em>${t.count}곳</em>` : '';
+    const tip = `${t.keyword} · ${t.count >= 2 ? `${t.count}곳 동시 · ` : ''}글 ${t.posts}건${on ? ' · 다시 누르면 해제' : ''}`;
+    return `<button class="trend-chip${on ? ' is-active' : ''}" type="button" data-topic="${esc(t.keyword)}" aria-pressed="${on}" title="${esc(tip)}"><b>${esc(t.keyword)}</b>${em}</button>`;
+  }).join('');
+  const clear = activeTopic
+    ? `<button class="trend-clear" type="button" data-topic-clear aria-label="동시 화제 필터 해제" title="전체 목록으로 복귀">해제 ×</button>`
+    : '';
+  const guide = activeTopic
+    ? `<p class="trend-guide"><b>제목 매칭 기준</b> · ‘${esc(activeTopic)}’${josa(activeTopic, '이', '가')} 제목에 있거나 ⚡ 동시 화제로 엮인 글만 모았어요</p>`
+    : '';
+  return `<section class="trend-block" aria-label="지금 동시 화제">
+    <div class="trend-row">
+      <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 동시 화제</span>
+      ${clear}
+      <div class="trend-chips">${chips}</div>
+    </div>
+    ${guide}
   </section>`;
 }
 
@@ -543,41 +612,61 @@ function emptyHTML(tab) {
   if (tab === 'saved') {
     return `<div class="empty">${ICON.emptyBookmark}<strong>아직 저장한 글이 없어요</strong><span>카드 오른쪽 북마크 아이콘을 누르면<br>이곳에 차곡차곡 모여요.</span></div>${NOTICE_HTML}`;
   }
+  if (state.topic) {
+    return `<div class="empty">${ICON.emptyFeed}<strong>‘${esc(state.topic)}’에 맞는 글이 없어요</strong><span>다른 커뮤니티 칩을 골라 보거나<br>칩 줄의 해제 × 를 눌러 전체로 돌아가세요.</span></div>${NOTICE_HTML}`;
+  }
   const hint = state.hideSensitive
     ? '정치·민감 글 숨기기를 끄거나 다른 커뮤니티 칩을 골라 보세요.'
     : '아래로 당기거나 새로고침 버튼을 눌러 보세요.';
   return `<div class="empty">${ICON.emptyFeed}<strong>표시할 글이 없어요</strong><span>${hint}</span></div>${NOTICE_HTML}`;
 }
 
-function renderFeed(items, tab) {
+function renderFeed(items, tab, trendBase) {
+  const trend = tab !== 'saved' ? trendRowHTML(trendBase || items, state.topic) : '';
+  state.visibleIds = items.map((it) => it.id);
+  const staggerCount = state.animateNext ? STAGGER_MAX : 0;
+  state.animateNext = false;
   if (!items.length) {
-    el.feed.innerHTML = emptyHTML(tab);
+    el.feed.innerHTML = trend + emptyHTML(tab);
+    updateNextBar();
     return;
   }
   const html = [];
-  if (tab !== 'saved') {
-    const trend = trendRowHTML(items);
-    if (trend) html.push(trend);
-  }
+  if (trend) html.push(trend);
+  // 동시 화제 필터 중에는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
+  const ranked = tab !== 'saved' && !state.topic;
   let shown = 0;
-  for (const item of items) {
-    const ranked = tab !== 'saved';
+  for (let i = 0; i < items.length; i++) {
+    const item = items[i];
     if (ranked) shown += 1;
     const rank = ranked ? shown : null;
-    html.push(cardHTML(item, rank, state.saved.has(item.id)));
+    html.push(cardHTML(item, rank, state.saved.has(item.id), i < staggerCount ? i : -1));
     if (ranked && shown === 6) html.push(adNativeHTML()); // 피드 중간 네이티브 광고 자리 (6번째 뒤)
   }
   html.push(NOTICE_HTML);
   el.feed.innerHTML = html.join('');
+  updateNextBar();
 }
 
 function renderTabs() {
+  let activeBtn = null;
   for (const btn of el.tabbar.querySelectorAll('.tab')) {
     const active = btn.dataset.tab === state.tab;
     btn.classList.toggle('is-active', active);
-    if (active) btn.setAttribute('aria-current', 'page');
+    if (active) { btn.setAttribute('aria-current', 'page'); activeBtn = btn; }
     else btn.removeAttribute('aria-current');
   }
+  updateTabIndicator(activeBtn);
+}
+
+/** v3.3 — 탭 선택 바를 선택된 탭 중앙으로 translateX 이동 */
+function updateTabIndicator(activeBtn) {
+  if (!el.tabIndicator) return;
+  const btn = activeBtn || el.tabbar.querySelector('.tab.is-active');
+  if (!btn) return;
+  const x = btn.offsetLeft + (btn.offsetWidth - 24) / 2;
+  el.tabIndicator.style.transform = `translate3d(${Math.round(x)}px, 0, 0)`;
+  el.tabIndicator.dataset.tab = btn.dataset.tab || '';
 }
 
 function renderSavedBadge() {
@@ -627,6 +716,7 @@ function render() {
   renderSavedBadge();
 
   let list;
+  let trendBase = null;
   let hiddenCount = 0;
   if (state.tab === 'saved') {
     list = [...state.saved.values()].sort((a, b) => b.savedAt - a.savedAt).map((s) => s.item);
@@ -638,13 +728,17 @@ function render() {
     // v3.2 — 차단 키워드에 걸린 글은 순위 매기기 전에 빼고 피드에서 숨긴다
     const audible = state.muteKeywords.length ? scope.filter((it) => !titleHasKeyword(it.title, state.muteKeywords)) : scope;
     const pre = orderItems(audible);
-    list = state.hideSensitive ? pre.filter((it) => !isSensitive(it)) : pre;
-    hiddenCount = before - list.length;
-    el.filterCount.textContent = `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
+    trendBase = state.hideSensitive ? pre.filter((it) => !isSensitive(it)) : pre;
+    hiddenCount = before - trendBase.length;
+    // v3.2.1 — 동시 화제 필터 안에서도 정치·민감 숨기기와 차단 키워드는 그대로 적용된다
+    list = state.topic ? trendBase.filter((it) => topicMatch(it, state.topic)) : trendBase;
+    el.filterCount.textContent = state.topic
+      ? `‘${state.topic}’ ${list.length}건${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`
+      : `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
   }
   el.clearSavedBtn.hidden = !(state.tab === 'saved' && state.saved.size > 0);
 
-  renderFeed(list, state.tab);
+  renderFeed(list, state.tab, trendBase);
   scrollActiveChip();
   updateNewPill();
 }
@@ -677,7 +771,14 @@ function toggleBookmark(id) {
     state.saved.set(id, { item, savedAt: Date.now() });
     toast('저장함에 담았어요');
   }
-  haptic(10);
+  // v3.3 — 북마크 톡! 팝(1 → 1.22 → 1) + 색 채움 + 진동 8
+  state.popBookmarkId = id;
+  clearTimeout(state.popTimer);
+  state.popTimer = setTimeout(() => {
+    state.popBookmarkId = null;
+    for (const b of el.feed?.querySelectorAll('.bm-btn.pop') || []) b.classList.remove('pop');
+  }, 240);
+  haptic(8);
   storageSet(SAVED_KEY, [...state.saved.values()]);
   render();
 }
@@ -739,9 +840,9 @@ function acknowledgeNew(silent = false) {
 
 /* ─────────────────────────── v3.2 사용성 4종 ─────────────────────────── */
 
-/* 3) 이어보기 — 탭/커뮤니티 칩별 스크롤 위치 */
+/* 3) 이어보기 — 탭/커뮤니티 칩/동시 화제 필터별 스크롤 위치 */
 function viewKey() {
-  return `${state.tab}|${state.site}`;
+  return `${state.tab}|${state.site}|${state.topic || ''}`;
 }
 
 function saveScroll() {
@@ -930,27 +1031,156 @@ function renderReadCount() {
   if (el.readResetBtn) el.readResetBtn.disabled = state.readOrder.length === 0;
 }
 
+/** v3.3 — 탭/칩 전환 시 콘텐츠 120ms opacity 페이드 */
+function animateFeedFade() {
+  if (!el.feed || reducedMotion()) return;
+  el.feed.classList.remove('slide-next', 'slide-prev', 'fade-swap');
+  void el.feed.offsetWidth;
+  el.feed.classList.add('fade-swap');
+  clearTimeout(state.fadeTimer);
+  state.fadeTimer = setTimeout(() => el.feed.classList.remove('fade-swap'), 150);
+}
+
 function setTab(tab) {
   if (state.tab === tab) return;
   saveScroll();
+  closeNextBar();
   state.tab = tab;
-  if (tab === 'saved') state.site = 'all';
+  if (tab === 'saved') {
+    state.site = 'all';
+    state.topic = null;
+  }
+  state.animateNext = true;
   haptic(10);
   render();
+  animateFeedFade();
   restoreScroll();
 }
 
 function setSite(site) {
   if (state.site === site) return;
   saveScroll();
+  closeNextBar();
   state.site = site;
+  state.animateNext = true;
   render();
+  animateFeedFade();
   restoreScroll();
+}
+
+/* v3.2.1 — '지금 동시 화제' 칩 필터 켜기/끄기 (같은 칩을 한 번 더 누르면 해제) */
+function setTopic(kw) {
+  const next = kw && state.topic !== kw ? kw : null;
+  if (next === state.topic) return;
+  saveScroll();
+  closeNextBar();
+  state.topic = next;
+  state.animateNext = true;
+  haptic(10);
+  render();
+  animateFeedFade();
+  restoreScroll();
+  if (state.topic) toast(`‘${state.topic}’ 관련 글 ${state.visibleIds.length}개만 모았어요`);
+  else toast('전체 목록으로 돌아왔어요');
+}
+
+/* ─────────────────────────── v3.2.1 다음 글 연속 보기 플로팅 바 (방법 A) ─────────────────────────── */
+
+/** 현재 보이는 필터 결과 순서에서 anchor의 이전/다음 항목을 돌려준다 */
+function neighborItems(anchorId) {
+  const ids = state.visibleIds || [];
+  const at = ids.indexOf(anchorId);
+  if (at < 0) return { prev: null, next: null };
+  return {
+    prev: at > 0 ? findItem(ids[at - 1]) : null,
+    next: at < ids.length - 1 ? findItem(ids[at + 1]) : null,
+  };
+}
+
+function hideNextBar() {
+  document.body.classList.remove('has-nextbar');
+  if (!el.nextBar) return;
+  el.nextBar.classList.remove('show');
+  el.nextBar.setAttribute('aria-hidden', 'true');
+  clearTimeout(state.nextBarHideTimer);
+  // v3.3 — 닫힐 때도 부드럽게 사라진 뒤 숨긴다
+  if (reducedMotion()) {
+    el.nextBar.hidden = true;
+  } else {
+    state.nextBarHideTimer = setTimeout(() => {
+      if (!el.nextBar.classList.contains('show')) el.nextBar.hidden = true;
+    }, 200);
+  }
+}
+
+/** 바의 이전/다음 타깃을 현재 필터 결과 기준으로 갱신하고, 대상이 없으면 조용히 닫는다 */
+function updateNextBar() {
+  if (!el.nextBar) return;
+  const id = state.lastOpenedId;
+  if (id == null || !(state.visibleIds || []).includes(id)) {
+    if (id != null && !(state.visibleIds || []).includes(id)) state.lastOpenedId = null;
+    hideNextBar();
+    return;
+  }
+  const { prev, next } = neighborItems(id);
+  if (!prev && !next) {
+    hideNextBar();
+    return;
+  }
+  el.nextBarPrev.hidden = !prev;
+  el.nextBarNext.hidden = !next;
+  if (prev) el.nextBarPrev.setAttribute('aria-label', `이전 글: ${prev.title}`);
+  if (next) {
+    el.nextBarTitle.textContent = next.title;
+    el.nextBarNext.setAttribute('aria-label', `다음 글: ${next.title}`);
+    el.nextBarNext.title = next.title;
+  }
+  const wasHidden = el.nextBar.hidden;
+  clearTimeout(state.nextBarHideTimer);
+  el.nextBar.hidden = false;
+  el.nextBar.setAttribute('aria-hidden', 'false');
+  document.body.classList.add('has-nextbar');
+  if (wasHidden) {
+    void el.nextBar.offsetWidth; // 시작 상태(opacity 0 · translateY 16px)를 먼저 확정해야 슬라이드 인 transition이 재생된다
+    requestAnimationFrame(() => { if (!el.nextBar.hidden) el.nextBar.classList.add('show'); });
+  } else {
+    el.nextBar.classList.add('show');
+  }
+}
+
+/** 카드를 눌러 원문을 연 직후: 읽음 기록 + '다음 글' 바 기준 위치로 기록 */
+function recordCardOpened(id) {
+  if (!id) return;
+  state.lastOpenedId = id;
+  if (!state.readSet.has(id)) markRead(id);
+  updateNextBar();
+}
+
+function openItemFromBar(id) {
+  const item = findItem(id);
+  if (!item) return;
+  state.lastOpenedId = id;
+  if (!state.readSet.has(id)) markRead(id);
+  updateNextBar();
+  haptic(10);
+  if (item.url && !openExternal(item.url)) window.open(item.url, '_blank', 'noopener,noreferrer');
+}
+
+function closeNextBar() {
+  state.lastOpenedId = null;
+  hideNextBar();
 }
 
 /* ─────────────────────────── 좌우 스와이프로 커뮤니티 칩 이동 (v3.1) ─────────────────────────── */
 
 /** dir = +1 이면 다음(오른쪽) 칩, -1 이면 이전(왼쪽) 칩 */
+function canSwipeDir(dir) {
+  if (state.tab === 'saved') return false;
+  const order = ['all', ...enabledSiteIds()];
+  const idx = order.indexOf(state.site);
+  return idx >= 0 && idx + dir >= 0 && idx + dir < order.length;
+}
+
 function swipeSite(dir) {
   if (state.tab === 'saved') return;
   const order = ['all', ...enabledSiteIds()];
@@ -958,7 +1188,9 @@ function swipeSite(dir) {
   const next = order[idx + dir];
   if (next == null || next === state.site) return; // 끝 칩에서는 변화 없음
   saveScroll();
+  closeNextBar();
   state.site = next;
+  state.animateNext = true;
   haptic(8);
   render();
   animateFeedSlide(dir);
@@ -967,69 +1199,165 @@ function swipeSite(dir) {
 }
 
 function animateFeedSlide(dir) {
-  if (!el.feed) return;
-  el.feed.classList.remove('slide-next', 'slide-prev');
-  void el.feed.offsetWidth; // 애니메이션 재재생용 리플로우
+  if (!el.feed || reducedMotion()) return;
+  el.feed.classList.remove('slide-next', 'slide-prev', 'fade-swap');
+  el.feed.style.transition = '';
+  el.feed.style.transform = '';
+  el.feed.style.opacity = '';
+  void el.feed.offsetWidth; // 애니메이션 재생용 리플로우
   el.feed.classList.add(dir > 0 ? 'slide-next' : 'slide-prev');
   clearTimeout(state.slideTimer);
-  state.slideTimer = setTimeout(() => el.feed.classList.remove('slide-next', 'slide-prev'), 280);
+  state.slideTimer = setTimeout(() => el.feed.classList.remove('slide-next', 'slide-prev'), 300);
 }
 
 function bindSwipeNavigation() {
-  const EXCLUDE = 'button, a:not(.card-hit), input, label, select, textarea, .header, .dock, .chips-wrap, .trend-row, .sheet-backdrop, .sheet, #onboarding, .toast, .new-pill, .ptr';
+  const EXCLUDE = 'button, a:not(.card-hit), input, label, select, textarea, .header, .dock, .chips-wrap, .trend-block, .trend-row, .nextbar, .sheet-backdrop, .sheet, #onboarding, .toast, .new-pill, .ptr';
+  const DRAG_START = 10;       // 가로 판정 최소 |dx| px
+  const VERT_START = 18;       // 세로(PTR) 판정 최소 dy px
+  const H_RATIO = 1.05;        // |dx| >= |dy| * 1.05 → 살짝 대각선이어도 가로로 인정
+  const V_RATIO = 1.8;         // dy > |dx| * 1.8 → 뚜렷하게 아래로 당길 때만 세로
+  const DIST_THRESHOLD = 60;   // 이만큼 끌면 넘김
+  const FLICK_VEL = 0.5;       // px/ms — 빠르게 튕기면 짧게 끌어도 넘김
+  const FLICK_MIN_DX = 24;
+  const RUBBER = 0.25;         // 첫/마지막 칩 끝 러버밴드 저항
+  const VEL_STALE_MS = 120;    // 마지막 이동 후 이만큼 멈췄으면 플릭 아님
   let startX = null;
   let startY = null;
   let tracking = false;
-  let decided = null; // 'h' 가로 스와이프 | 'v' 세로 스크롤
+  let decided = null; // 'h' 가로 스와이프 | 'v' 세로
   let startedAt = 0;
+  let lastX = 0;
+  let lastT = 0;
+  let vel = 0;        // px/ms
+  let dragX = 0;      // 화면에 적용된 translateX (러버밴드 포함)
 
-  const reset = () => { startX = startY = null; tracking = false; decided = null; swipeNav.locked = false; };
+  const clearDragStyles = () => {
+    if (!el.feed) return;
+    el.feed.style.transition = '';
+    el.feed.style.transform = '';
+    el.feed.style.opacity = '';
+  };
+
+  const springBack = () => {
+    if (!el.feed || reducedMotion()) { clearDragStyles(); return; }
+    el.feed.style.transition = 'transform 300ms cubic-bezier(0.22, 1, 0.36, 1), opacity 220ms ease';
+    el.feed.style.transform = 'translate3d(0, 0, 0)';
+    el.feed.style.opacity = '1';
+    clearTimeout(swipeNav.springTimer);
+    swipeNav.springTimer = setTimeout(clearDragStyles, 330);
+  };
+
+  const reset = () => {
+    startX = startY = null;
+    tracking = false;
+    decided = null;
+    dragX = 0;
+    vel = 0;
+    swipeNav.locked = false;
+    swipeNav.axis = null;
+    swipeNav.ptrAllowed = false;
+  };
 
   document.addEventListener('touchstart', (e) => {
     swipeNav.locked = false;
+    swipeNav.axis = null;
+    swipeNav.ptrAllowed = false;
     tracking = false;
     decided = null;
     startX = startY = null;
+    dragX = 0;
+    vel = 0;
     if (state.onboardingOpen || state.loading || state.tab === 'saved') return;
     if (e.touches.length !== 1) return;
     const target = e.target instanceof Element ? e.target : null;
     if (!target || target.closest(EXCLUDE)) return;
     startX = e.touches[0].clientX;
     startY = e.touches[0].clientY;
-    startedAt = Date.now();
+    lastX = startX;
+    lastT = Date.now();
+    startedAt = lastT;
     tracking = true;
   }, { passive: true });
 
   document.addEventListener('touchmove', (e) => {
     if (!tracking || e.touches.length !== 1) return;
-    const dx = e.touches[0].clientX - startX;
-    const dy = e.touches[0].clientY - startY;
+    const x = e.touches[0].clientX;
+    const y = e.touches[0].clientY;
+    const dx = x - startX;
+    const dy = y - startY;
     const ax = Math.abs(dx);
     const ay = Math.abs(dy);
-    if (!decided) {
-      if (ax < 10 && ay < 10) return; // 미세한 손떨림 무시
-      if (ax >= ay * 1.25) { decided = 'h'; swipeNav.locked = true; }
-      else { decided = 'v'; tracking = false; return; } // 세로 스크롤·당겨서 새로고침에 양보
+    /* v3.3.1 — 터치 축 잠금(Axis Lock): 초반 10px 이동에서 방향을 단 1회 확정.
+       가로로 확정되는 순간 PTR 완전 차단(+ 표시 중이면 즉시 숨김) → touchend 까지 PTR 재진입 금지 */
+    if (!swipeNav.axis) {
+      if (ax >= DRAG_START && ax >= ay * H_RATIO) {
+        swipeNav.axis = 'h';
+        swipeNav.locked = true;
+        decided = 'h';
+        if (el.ptr) el.ptr.classList.remove('show', 'ready', 'loading');
+      } else if (ay >= VERT_START && ay > ax * V_RATIO) {
+        swipeNav.axis = 'v';
+        swipeNav.ptrAllowed = window.scrollY <= 0 && dy >= VERT_START;
+        decided = 'v';
+        tracking = false;
+        return; // 세로: 가로 스와이프는 포기, PTR(조건 충족 시)만 허용
+      } else {
+        return; // 데드존 또는 방향 미확정 — 다음 이동에서 한 번만 다시 판정
+      }
     }
-    if (decided === 'h' && e.cancelable) e.preventDefault(); // 가로 스와이프 중 세로 스크롤 방지
+    if (decided !== 'h') return;
+    if (e.cancelable) e.preventDefault(); // 가로 드래그 중 세로 스크롤 방지
+    // 실시간 손가락 추적: 피드를 1:1 translateX, 첫/끝 칩 끝에서는 0.25x 러버밴드 저항
+    const dir = dx < 0 ? 1 : -1;
+    const atEdge = !canSwipeDir(dir);
+    dragX = atEdge ? dx * RUBBER : dx;
+    const now = Date.now();
+    const dtm = Math.max(1, now - lastT);
+    vel = (x - lastX) / dtm;
+    lastX = x;
+    lastT = now;
+    if (!reducedMotion() && el.feed) {
+      el.feed.classList.remove('slide-next', 'slide-prev', 'fade-swap');
+      el.feed.style.transition = 'none';
+      el.feed.style.transform = `translate3d(${dragX.toFixed(1)}px, 0, 0)`;
+      el.feed.style.opacity = String(Math.max(0.55, 1 - Math.abs(dragX) / 900).toFixed(3));
+    }
   }, { passive: false });
 
   const finish = (e) => {
     if (!tracking || decided !== 'h') { reset(); return; }
     const t = e.changedTouches && e.changedTouches[0];
+    let switchIt = false;
+    let dir = 0;
     if (t) {
-      const dx = t.clientX - startX;
-      const dy = t.clientY - startY;
+      const rawDx = t.clientX - startX;
+      const rawDy = t.clientY - startY;
       const dt = Date.now() - startedAt;
-      if (Math.abs(dx) >= 60 && Math.abs(dx) >= Math.abs(dy) * 1.5 && dt < 1200) {
-        swipeSite(dx < 0 ? 1 : -1);
+      const curDir = rawDx < 0 ? 1 : -1;
+      const releaseVel = (Date.now() - lastT > VEL_STALE_MS) ? 0 : vel;
+      const isFlick = Math.abs(releaseVel) >= FLICK_VEL && Math.abs(rawDx) >= FLICK_MIN_DX && Math.sign(releaseVel) === Math.sign(rawDx);
+      const horiz = Math.abs(rawDx) >= Math.abs(rawDy) * 1.05;
+      if (horiz && dt < 1200 && canSwipeDir(curDir) && (Math.abs(rawDx) >= DIST_THRESHOLD || isFlick)) {
+        switchIt = true;
+        dir = curDir;
       }
+    }
+    if (switchIt) {
+      // 놓는 순간 스프링 이징(cubic-bezier(0.22,1,0.36,1))으로 다음 커뮤니티 슬라이드 인 (vibrate(8) 포함)
+      clearDragStyles();
+      swipeSite(dir);
+    } else {
+      // 거리·속도가 모자라거나 끝 칩 러버밴드 → 제자리로 스프링 복귀
+      springBack();
     }
     reset();
   };
 
   document.addEventListener('touchend', finish, { passive: true });
-  document.addEventListener('touchcancel', reset, { passive: true });
+  document.addEventListener('touchcancel', () => {
+    if (decided === 'h') springBack();
+    reset();
+  }, { passive: true });
 }
 
 async function refresh() {
@@ -1154,6 +1482,7 @@ function applyOnboarding({ skip = false } = {}) {
 
   const wasSettings = state.onboardingMode === 'settings';
   closeOnboarding();
+  state.animateNext = true;
   render();
   haptic(10);
   toast(wasSettings ? '설정을 저장했어요' : '오늘의탑을 시작해요');
@@ -1164,6 +1493,10 @@ function applyOnboarding({ skip = false } = {}) {
 function bindPullToRefresh() {
   const THRESHOLD = 60; // 표시 이동 거리(px) — 손가락 이동 약 120px
   const MAX = 92;
+  const VERT_START = 18; // 뚜렷하게 아래로 당긴 최소 dy
+  const V_RATIO = 1.8;   // dy > |dx| * 1.8 일 때만 PTR
+  const DEADZONE = 24;   // 이만큼 내려갔을 때부터 PTR UI 표시 (데드존)
+  let startX = null;
   let startY = null;
   let dist = 0;
   let pulling = false;
@@ -1182,36 +1515,58 @@ function bindPullToRefresh() {
     el.feed.style.transform = shift ? `translateY(${shift}px)` : '';
   };
 
-  const reset = () => {
+  const hidePtrUI = () => el.ptr.classList.remove('show', 'ready', 'loading');
+
+  const reset = (keepFeed = false) => {
+    startX = null;
     startY = null;
     dist = 0;
     pulling = false;
-    el.ptr.classList.remove('show', 'ready', 'loading');
-    el.feed.style.transition = 'transform .2s ease';
-    el.feed.style.transform = '';
-    setTimeout(() => { el.feed.style.transition = ''; }, 220);
+    hidePtrUI();
+    if (!keepFeed) {
+      el.feed.style.transition = 'transform .2s ease';
+      el.feed.style.transform = '';
+      setTimeout(() => { el.feed.style.transition = ''; }, 220);
+    }
   };
 
   document.addEventListener('touchstart', (e) => {
-    if (state.onboardingOpen || state.loading || e.touches.length !== 1) { startY = null; return; }
-    if (swipeNav.locked || window.scrollY > 0) { startY = null; return; }
-    startY = e.touches[0].clientY;
+    startX = null;
+    startY = null;
     dist = 0;
     pulling = false;
+    if (state.onboardingOpen || state.loading || e.touches.length !== 1) return;
+    if (swipeNav.locked || swipeNav.axis === 'h') return; // 가로 확정 제스처엔 PTR 금지
+    startX = e.touches[0].clientX;
+    startY = e.touches[0].clientY;
   }, { passive: true });
 
   document.addEventListener('touchmove', (e) => {
-    if (swipeNav.locked) { if (pulling) reset(); return; } // 가로 스와이프에 양보
-    if (startY == null) return;
-    const dy = e.touches[0].clientY - startY;
-    if (dy <= 0) {
-      if (!pulling) startY = null;
+    /* v3.3.1 — 가로 스와이프로 확정된 제스처: PTR 완전 차단 + 표시 중이면 즉시 숨김 (touchend 까지 재진입 금지) */
+    if (swipeNav.axis === 'h' || swipeNav.locked) {
+      if (pulling || el.ptr.classList.contains('show')) {
+        hidePtrUI();
+        startX = null;
+        startY = null;
+        dist = 0;
+        pulling = false;
+      }
       return;
     }
+    if (startY == null || e.touches.length !== 1) return;
+    const x = e.touches[0].clientX;
+    const y = e.touches[0].clientY;
+    const dx = x - startX;
+    const dy = y - startY;
+    if (!pulling) {
+      // 뚜렷하게 아래로 당길 때만 PTR 시작: scrollY <= 0 && dy >= 18 && dy > |dx| * 1.8
+      if (!(window.scrollY <= 0 && dy >= VERT_START && dy > Math.abs(dx) * V_RATIO)) return;
+      pulling = true;
+    }
     if (window.scrollY > 0) { reset(); return; }
-    pulling = true;
-    dist = Math.min(MAX, dy * 0.5);
     if (e.cancelable) e.preventDefault();
+    if (dy < DEADZONE) return; // 데드존: 24px 이상 내려갔을 때부터 PTR UI 표시
+    dist = Math.min(MAX, dy * 0.5);
     el.feed.style.transition = 'none';
     positionPtr();
     paint(dist);
@@ -1219,8 +1574,11 @@ function bindPullToRefresh() {
 
   const finish = async () => {
     if (startY == null) return;
-    const ready = pulling && dist >= THRESHOLD;
+    // 세로로 당기지 않았으면(가로 스와이프·탭 등) 피드 스타일은 스와이프가 관리하므로 건드리지 않는다
+    if (!pulling) { startX = null; startY = null; dist = 0; return; }
+    const ready = dist >= THRESHOLD;
     if (!ready) { reset(); return; }
+    startX = null;
     startY = null;
     pulling = false;
     dist = 0;
@@ -1231,11 +1589,11 @@ function bindPullToRefresh() {
     el.feed.style.transition = 'transform .2s ease';
     el.feed.style.transform = 'translateY(20px)';
     await refresh();
-    setTimeout(reset, 220);
+    setTimeout(() => reset(), 220);
   };
 
   document.addEventListener('touchend', finish, { passive: true });
-  document.addEventListener('touchcancel', reset, { passive: true });
+  document.addEventListener('touchcancel', () => reset(), { passive: true });
 }
 
 /* ─────────────────────────── 초기화 ─────────────────────────── */
@@ -1251,6 +1609,38 @@ function bindEvents() {
     if (chip) setSite(chip.dataset.site);
   });
 
+  /* ── v3.2.1 '지금 동시 화제' 칩 필터 (칩은 피드 안에 렌더됨) ── */
+  el.feed.addEventListener('click', (e) => {
+    if (Date.now() < (state.suppressClickUntil || 0)) return;
+    const clear = e.target.closest('[data-topic-clear]');
+    if (clear) { e.preventDefault(); haptic(8); setTopic(null); return; }
+    const tchip = e.target.closest('.trend-chip[data-topic]');
+    if (tchip) { e.preventDefault(); setTopic(tchip.dataset.topic); }
+  });
+
+  /* ── v3.2.1 다음 글 플로팅 바 ── */
+  el.nextBarPrev?.addEventListener('click', () => {
+    const { prev } = neighborItems(state.lastOpenedId);
+    if (prev) openItemFromBar(prev.id);
+  });
+  el.nextBarNext?.addEventListener('click', () => {
+    const { next } = neighborItems(state.lastOpenedId);
+    if (next) openItemFromBar(next.id);
+  });
+  el.nextBarClose?.addEventListener('click', () => {
+    closeNextBar();
+    haptic(8);
+  });
+
+  // 카드 원문 클릭은 캡처 단계에서 먼저 기록한다 (네이티브 브리지가 전파를 멈춰도 동작 · 웹은 버블 핸들러와 병행)
+  document.addEventListener('click', (e) => {
+    if (Date.now() < (state.suppressClickUntil || 0)) return;
+    const hit = e.target instanceof Element ? e.target.closest('a[data-action="open"]') : null;
+    if (!hit) return;
+    const card = hit.closest('.card');
+    if (card?.dataset.id) recordCardOpened(card.dataset.id);
+  }, true);
+
   el.openSavedBtn.addEventListener('click', () => setTab('saved'));
   el.refreshBtn.addEventListener('click', () => { haptic(10); refresh(); });
   el.settingsBtn.addEventListener('click', () => openOnboarding('settings'));
@@ -1258,7 +1648,9 @@ function bindEvents() {
   el.hideSensitive.addEventListener('change', () => {
     state.hideSensitive = el.hideSensitive.checked;
     persistPrefs();
+    state.animateNext = true;
     render();
+    animateFeedFade();
   });
 
   el.clearSavedBtn.addEventListener('click', () => {
@@ -1301,7 +1693,7 @@ function bindEvents() {
     const openHit = e.target.closest('[data-action="open"]');
     if (openHit) {
       const card = openHit.closest('.card');
-      if (card && card.dataset.id) markRead(card.dataset.id);
+      if (card && card.dataset.id) recordCardOpened(card.dataset.id);
       const href = openHit.getAttribute('href');
       if (href && href !== '#' && openExternal(href)) e.preventDefault();
     }
@@ -1357,7 +1749,10 @@ function bindEvents() {
     }
   });
 
-  window.addEventListener('resize', () => { if (state.newIds.size) updateNewPill(); });
+  window.addEventListener('resize', () => {
+    if (state.newIds.size) updateNewPill();
+    updateTabIndicator();
+  });
 
   // 앱 복귀 / 화면 전환 시 자동 재조회, 백그라운드 진입 시 확인 처리
   document.addEventListener('visibilitychange', () => {
@@ -1365,6 +1760,7 @@ function bindEvents() {
       autoRefresh();
       restoreScroll();
       state.leaving = false;
+      updateNextBar(); // 원문 보고 돌아오면 '다음 글' 바를 다시 보여 준다
     } else {
       state.leaving = true;
       saveScroll();
@@ -1380,6 +1776,7 @@ function bindEvents() {
       autoRefresh();
       restoreScroll();
       state.leaving = false;
+      updateNextBar();
     }
   });
   try {
@@ -1388,6 +1785,7 @@ function bindEvents() {
         autoRefresh();
         restoreScroll();
         state.leaving = false;
+        updateNextBar();
       } else {
         state.leaving = true;
         saveScroll();
@@ -1405,6 +1803,8 @@ async function init() {
     'onboarding', 'onbSheet', 'onbTitle', 'onbDesc', 'onbSites', 'onbHideSensitive', 'onbHint', 'onbStart', 'onbSkip',
     'setExtras', 'fontSeg', 'kwHighlightInput', 'kwHighlightAdd', 'kwHighlightChips',
     'kwMuteInput', 'kwMuteAdd', 'kwMuteChips', 'readResetBtn', 'readCount',
+    'nextBar', 'nextBarPrev', 'nextBarNext', 'nextBarTitle', 'nextBarClose',
+    'tabIndicator',
   ]) {
     el[id] = $(id);
   }
@@ -1459,8 +1859,11 @@ async function init() {
   state.tickTimer = setInterval(renderUpdatedAt, 60000);
 
   const res = await loadFeed();
+  state.animateNext = true; // v3.3 — 첫 화면 카드 스태거 페이드 업(첫 10장)
   if (res.ok || res.kept) render();
   else renderLoadError();
+  // 탭 선택 바는 첫 위치를 잡은 뒤에야 transition을 켠다 (초기 슬라이드 방지)
+  requestAnimationFrame(() => setTimeout(() => el.tabbar?.classList.add('ready'), 80));
 
   const query = new URLSearchParams(location.search).get('onboarding');
   if (query === '1') openOnboarding('test');
