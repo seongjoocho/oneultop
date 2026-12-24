@@ -21,6 +21,8 @@ git add app\data\feed.json && git commit -m "feed: 국내 3곳" && git push orig
 ```
 
 - `collector\run_domestic.bat` **더블클릭 한 번**이면 위 4줄(pull → 국내 3곳 수집 → commit → push)을 전부 해 줍니다.
+  - v3.4부터 **기본은 `pause` 없이 자동 종료** — 작업 스케줄러(`schtasks`) 무인 실행에서 창이 멈춰 있지 않습니다.
+  - 결과를 보면서 실행하려면 인자를 붙이세요: `run_domestic.bat --pause`
 - 최초 clone: `git clone https://github.com/seongjoocho/oneultop.git` (private 이라 GitHub 로그인 필요).
 
 - **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`).
@@ -111,6 +113,7 @@ oneultop/
 - **v3.1 클리앙**: `https://www.clien.net/service/board/park?od=T33`(공감순) → `div.list_item.symph_row[data-role=list-row]` 행, 제목 `span.subject_fixed`, 공감 `list_symph span`, 댓글 `data-comment-count`, 조회 `span.hit`("34.1 k" 표기 처리), 시각 `span.time`. 공지·홍보(`notice`·`hongbo`) 행 제외. 정치·민감 글은 `sensitive: true, sensitiveKind` 플래그.
 - **v3.1 보배드림**: `https://www.bobaedream.co.kr/list?code=best` → `table#boardlist tbody tr`, 제목 `a.bsubject`, 분류 `td.category[title]`(카드에는 '이슈·유머·블박' 등 짧은 라벨), 댓글 `strong.totreply`, 추천 `td.recomm`, 조회 `td.count`, 시각 `td.date`. 정치게시판·사고·성인 표현은 `sensitive` 플래그.
 - **v3.1 N곳 동시 HOT (`crosshot.mjs`)**: `feed.json` 전체 8곳 제목을 한국어 핵심 토큰으로 클러스터링(불용어·ㅋㅋ·jpg·ㅇㅎ·1글자·숫자·활용형·복수형 제외, 2글자는 3곳 이상일 때만) → 서로 다른 2곳 이상에서 같은 키워드가 뜨면 글에 `crossHot: { count, sites, keyword }` + `meta.crossHot.topics` 저장.
+- **v3.4 불용어 확장**: 일반·접미사·활용형 토큰(`보고`·`크리스마스에`·`manhwa`/`.manhwa`·`만화`·`성범죄`·`박차고`·`실시간`·`특보`·`관련`·`이유`·`근황`·`논란`·`정리`·`오늘`·`요즘` 등)을 제외해 오탐(`보고 3곳`·`manhwa 2곳`)을 없앴습니다.
 - **에펨·루리웹·뽐뿌 파서는 2026-12-24 갤럭시북 수집분에서 드러난 마크업 오류를 고쳐 다시 짰습니다.** 다음 국내 실행에서 결과 건수·지표를 확인하고, 마크업이 또 바뀌면 `collect.mjs`의 `parseFmkorea / parseRuliweb / parsePpomppu*`만 손보면 됩니다. 0건이면 `meta.status.<사이트>.error`에 `게시글 0건 (마크업 변경 가능성)`으로 표시됩니다.
 - **정치 글**: 더쿠는 쿠키+카테고리로 수집 단계에서 제외하고, 앱에서도 "정치·민감 글 숨기기" 토글(키워드 필터)을 제공합니다.
 - **요청 예절**: 사이트당 페이지 1회(+뽐뿌 폴백 1회), 순차 실행, 1.5~2초 딜레이. 하루 수 회(예: 2시간 간격) 이상 자주 돌리지 않는 것을 권합니다.

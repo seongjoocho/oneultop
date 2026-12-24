@@ -169,3 +169,27 @@ test('N곳 동시 HOT 토큰화: 조사·복수형·숫자·활용형·확장자
   assert.ok(extractTokens('대학생들은 한국인들을 보고 있다').size > 0);
   assert.ok(!extractTokens('대학생들은 한국인들을 보고 있다').has('대학생들은'));
 });
+
+test('v3.4 불용어: 보고·크리스마스에·manhwa·성범죄·박차고 같은 일반·접미사·활용형 토큰은 동시 화제에서 빠진다', () => {
+  // 2026-12-24 feed.json 에서 오탐으로 떴던 실제 제목들
+  const items = [
+    { id: 'a', site: 'ruliweb', title: '메이플) 메평 밑바닥을 보고 포장 해주는 신창섭' },
+    { id: 'b', site: 'natepann', title: '친구 와이프가 싸준 도시락 보고 집에 와서 괜히 서운...' },
+    { id: 'c', site: 'clien', title: '젊은이들을 보고 배울점 하나는 있습니다.' },
+    { id: 'd', site: 'dogdrip', title: '몸매가 엄청난 대리님께 대접하는 만화.Manhwa' },
+    { id: 'e', site: 'ruliweb', title: '크리스마스에 짬뽕 먹는 만화.manhwa' },
+    { id: 'f', site: 'ruliweb', title: '또 발생 할 뻔한 제2의 동탄경찰서 성범죄 누명 ㄷㄷㄷ;;;' },
+    { id: 'g', site: 'bobaedream', title: '펌) 또 발생 할 뻔한 제2의 동탄경찰서 성범죄 누명 ㄷㄷ' },
+    { id: 'h', site: 'fmkorea', title: '[기사] 법정 박차고 나간 김세의 변호인.. 기피신청 기각되자 “퇴정도 자유”' },
+    { id: 'i', site: 'bobaedream', title: '재판중 "자유" 박차고 퇴장' },
+  ];
+  const { topics } = applyCrossHot(items, ['fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream']);
+  const kws = topics.map((t) => t.keyword);
+  for (const bad of ['보고', '크리스마스에', '크리스마스', 'manhwa', '만화', '성범죄', '박차고']) {
+    assert.ok(!kws.includes(bad), `오탐 토큰이 남음: ${bad} (${kws.join(',')})`);
+  }
+  assert.deepEqual(kws, ['동탄경찰서'], `진짜 이슈(동탄경찰서)만 남아야 함: ${kws.join(',')}`);
+  // .manhwa 접미사는 확장자처럼 떼어 낸다
+  assert.ok(!extractTokens('크리스마스에 짬뽕 먹는 만화.manhwa').has('manhwa'));
+  assert.ok(!extractTokens('일반 보고 제목').has('보고'));
+});

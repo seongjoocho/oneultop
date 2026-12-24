@@ -1,5 +1,5 @@
 /* ============================================================
-   오늘의탑 v3.2.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v3.4 — 앱 로직 (순수 ES 모듈, 의존성 없음)
    - feed.json 로드 → 탭(전체/유머·썰/핫딜/저장함) · 8곳 커뮤니티 칩 · 정치·민감 숨기기
    - v3.1: ⚡ N곳 동시 HOT 배지 · 지금 동시 화제 칩 줄 · 좌우 스와이프로 커뮤니티 칩 이동
    - v3.2: 관심 키워드 하이라이트(<mark> XSS 안전) · 차단 키워드 숨김 · 읽은 글 흐리게 ·
@@ -9,6 +9,12 @@
    - v3.3: transform/opacity만 쓰는 60fps 모션 5종 — 손가락 추적 스와이프(러버밴드·스프링) ·
            첫 화면 카드 스태거 페이드 업 · 탭 선택 바 슬라이드/칩 눌림/콘텐츠 페이드 ·
            북마크 톡! 팝 · '다음 글' 바 슬라이드 인/아웃 (prefers-reduced-motion 시 자동 해제)
+   - v3.4: 새 글 리텐션 — lastSeenAt(이전 열람 시각) 이후 수집/게시된 글에 NEW 칩 ·
+           관심 키워드와 맞는 새 글은 상단 '내 키워드 새 글 N개' 칩으로 모아 보기 ·
+           3시간 이상 지난 소스는 칩·카드 메타에 '이전 데이터' 표시/톤 다운 ·
+           ⚡ 지금 동시 화제 펼치기/접기(기본 1줄 → 탭하면 전체 칩 wrap) ·
+           핫딜·저장함 탭은 커뮤니티 칩과 무관하게 전체 기준으로 진입(빈 화면 0건) ·
+           푸터에 출처/제외 요청 안내 1줄
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
    - 첫 실행 온보딩 · 카드 공유 · 당겨서 새로고침 · 새 글 배지 · 상대시간 자동 갱신
    - 광고 자리(네이티브 6번째 뒤 / 하단 배너)는 네이티브 앱에서 AdMob이 채움
@@ -20,6 +26,10 @@ const PREFS_KEY = 'oneultop.prefs.v1';
 const ONBOARD_KEY = 'oneultop.onboarded.v1';
 const SEEN_KEY = 'oneultop.seen.v1';
 const FEED_CACHE_KEY = 'oneultop.feed.cache.v1';
+
+/* v3.4 — 이전 열람 시각(ms) · 3시간 이상 지난 소스 판정 */
+const LAST_SEEN_KEY = 'oneultop.lastSeenAt.v1';
+const OLD_SOURCE_MS = 3 * 60 * 60 * 1000;
 
 /* v3.2 — 사용성 4종 (전부 localStorage, 서버 0원 · 로그인 0) */
 const KW_HIGHLIGHT_KEY = 'oneultop.keywords.highlight.v1';
@@ -135,6 +145,11 @@ const state = {
   popTimer: null,
   nextBarHideTimer: null,
   fadeTimer: null,
+  /* v3.4 */
+  lastSeenAt: null,    // 이전 열람 시각(ms) — 이 값보다 뒤에 수집/게시된 글이 NEW
+  prevSeen: new Set(), // 이전 방문까지 봤던 글 id — 재수집된 옛 글에는 NEW 를 붙이지 않는다
+  kwNewOnly: false,    // '내 키워드 새 글' 필터 켜짐
+  trendExpanded: false, // ⚡ 지금 동시 화제 펄침 상태
 };
 
 /* 좌우 스와이프·당겨서 새로고침이 공유하는 터치 축 잠금 상태 (v3.3.1 Axis Lock) */
@@ -256,6 +271,48 @@ function formatKst(iso) {
   const k = new Date(d.getTime() + 9 * 3600 * 1000);
   const p = (n) => String(n).padStart(2, '0');
   return `${k.getUTCMonth() + 1}.${p(k.getUTCDate())} ${p(k.getUTCHours())}:${p(k.getUTCMinutes())} 갱신`;
+}
+
+/* ─────────────────────────── v3.4 새 글·오래된 소스 판정 ─────────────────────────── */
+
+/** 글의 수집·게시 시각(ms) — publishedAt 이 있으면 함께 보고 더 늦은 쪽 */
+function itemTime(it) {
+  const a = Date.parse(it?.collectedAt || '');
+  const b = Date.parse(it?.publishedAt || '');
+  return Math.max(Number.isFinite(a) ? a : 0, Number.isFinite(b) ? b : 0);
+}
+
+/** 이전 열람 시각(lastSeenAt) 이후에 수집/게시된 새 글인지 — 이전 방문에서 이미 본 id 는 제외 */
+function isNewItem(it) {
+  if (!it || state.lastSeenAt == null) return false;
+  if (state.prevSeen.has(it.id)) return false;
+  const t = itemTime(it);
+  return t > 0 && t > state.lastSeenAt;
+}
+
+function siteStatus(siteId) {
+  return state.feed?.meta?.status?.[siteId] || null;
+}
+
+/** 소스별 마지막 수집 시각(ISO) — status.updatedAt 우선, 없으면 checkedAt */
+function siteUpdatedIso(siteId) {
+  const st = siteStatus(siteId);
+  return st?.updatedAt || st?.checkedAt || null;
+}
+
+/** 3시간 이상 지난 소스(또는 stale 로 유지 중인 소스)인지 */
+function isOldSite(siteId) {
+  const st = siteStatus(siteId);
+  if (!st) return false;
+  if (st.stale === true) return true;
+  const t = Date.parse(siteUpdatedIso(siteId) || '');
+  if (!Number.isFinite(t)) return false;
+  return Date.now() - t >= OLD_SOURCE_MS;
+}
+
+/** 회원 가입 없이 지금 방문 시각을 다음 방문의 lastSeenAt 으로 저장 */
+function markVisitNow() {
+  storageSet(LAST_SEEN_KEY, Date.now());
 }
 
 /** 상대시간: 방금 갱신 / N분 전 갱신 / N시간 전 갱신 / N일 전 갱신 */
@@ -439,12 +496,28 @@ function renderChips() {
   const prevLeft = el.siteChips.scrollLeft;
   const sites = siteList();
   const enabled = new Set(enabledSiteIds());
+  /* v3.4 — 핫딜 탭에서는 핫딜 글이 실제로 있는 커뮤니티 칩만 보여 준다(0건 칩 → 빈 화면 방지) */
+  let hotdealSites = null;
+  if (state.tab === 'hotdeal' && state.feed) {
+    hotdealSites = new Set();
+    for (const it of state.feed.items || []) {
+      if (!enabled.has(it.site) || !tabMatch(it, 'hotdeal')) continue;
+      if (state.muteKeywords.length && titleHasKeyword(it.title, state.muteKeywords)) continue;
+      if (state.hideSensitive && isSensitive(it)) continue;
+      hotdealSites.add(it.site);
+    }
+  }
   const chips = [`<button class="chip${state.site === 'all' ? ' is-active' : ''}" type="button" data-site="all" aria-pressed="${state.site === 'all'}">전체</button>`];
   for (const s of sites) {
     if (!enabled.has(s.id)) continue;
+    if (hotdealSites && !hotdealSites.has(s.id)) continue;
     const active = state.site === s.id;
     const color = SITE_COLORS[s.id] || '#8B95A1';
-    chips.push(`<button class="chip${active ? ' is-active' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}"><i class="chip-dot" style="--c:${color}"></i>${esc(s.short || s.name)}</button>`);
+    /* v3.4 — 3시간 이상 지난 소스는 톤 다운 + '이전' 미니 라벨 */
+    const old = isOldSite(s.id);
+    const oldTag = old ? '<span class="chip-old">이전</span>' : '';
+    const tip = old ? `${s.name} · 이전 데이터 (${relTime(siteUpdatedIso(s.id))})` : s.name;
+    chips.push(`<button class="chip${active ? ' is-active' : ''}${old ? ' is-old' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}" title="${esc(tip)}"><i class="chip-dot" style="--c:${color}"></i>${esc(s.short || s.name)}${oldTag}</button>`);
   }
   el.siteChips.innerHTML = chips.join('');
   el.siteChips.scrollLeft = prevLeft;
@@ -472,6 +545,9 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   const kwHit = titleHasKeyword(item.title, state.hlKeywords);
   const isRead = state.readSet.has(item.id);
   const titleHTML = kwHit ? highlightTitleHTML(item.title, state.hlKeywords) : esc(item.title);
+  /* v3.4 — 이전 열람 시각 이후 새 글 · 3시간 넘은 소스 */
+  const isNew = isNewItem(item);
+  const oldSource = item.stale === true || isOldSite(item.site);
 
   const cat = item.category && item.category !== '핫딜' && item.category !== '인기' ? `<span class="cat">${esc(item.category)}</span>` : '';
   const popularTag = item.category === '인기' ? '<span class="cat">인기</span>' : '';
@@ -486,7 +562,9 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
     crossChip = `<span class="cross-chip" title="${esc(tip)}"><i class="cross-bolt" aria-hidden="true">⚡</i>${esc(cross.count)}곳 동시</span>`;
   }
 
-  const siteBadge = `<span class="site-badge" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"><i class="site-dot"></i>${esc(short)}</span>`;
+  const siteBadge = `<span class="site-badge${oldSource ? ' is-old' : ''}" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"${oldSource ? ' title="3시간 이상 지난 소스 데이터"' : ''}><i class="site-dot"></i>${esc(short)}</span>`;
+  /* v3.4 — NEW 칩 (이전에 보지 못한 새 글) */
+  const newChip = isNew ? '<span class="new-chip" title="이전에 본 뒤 새로 올라온 글">NEW</span>' : '';
   const actions = `<div class="card-actions">
       <button class="act-btn share-btn" type="button" data-action="share" aria-label="링크 공유" title="공유">${ICON.share}</button>
       <button class="act-btn bm-btn${saved ? ' is-saved' : ''}${state.popBookmarkId === item.id ? ' pop' : ''}" type="button" data-action="bookmark" aria-label="${saved ? '저장 취소' : '저장함에 저장'}" aria-pressed="${saved}">${saved ? ICON.bookmarkFill : ICON.bookmark}</button>
@@ -498,6 +576,7 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
 
   const metas = [];
   if (isRead) metas.push('<span class="read-tag" title="읽은 글">읽음</span>');
+  if (oldSource) metas.push('<span class="old-tag" title="3시간 이상 지난 소스 데이터">이전 데이터</span>');
   const hotCls = hot ? ' hot' : '';
   if (item.comments != null) metas.push(`<span class="meta${hotCls}" title="댓글">${ICON.comment}${fmt(item.comments)}</span>`);
   if (item.views != null) metas.push(`<span class="meta${hotCls}" title="조회">${ICON.eye}${fmt(item.views)}</span>`);
@@ -514,6 +593,7 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
       <span class="hero-rank" aria-label="1위">1</span>
       <span class="hero-live"><i class="live-pip" aria-hidden="true"></i>지금 1위</span>
       ${siteBadge}
+      ${newChip}
       ${hotChip}
       ${popularTag}${cat}
       ${crossChip}
@@ -542,6 +622,7 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
     <div class="card-body">
       <div class="card-top">
         ${siteBadge}
+        ${newChip}
         ${crossChip}
         ${hotChip}
         ${popularTag}${cat}
@@ -560,9 +641,14 @@ function adNativeHTML() {
   </div>`;
 }
 
-const NOTICE_HTML = '<footer class="notice">본 서비스는 제목과 원문 링크만 모아 제공하며, 저작권은 각 원작자와 커뮤니티에 있습니다.</footer>';
+const NOTICE_HTML = `<footer class="notice">
+    <p class="notice-line">제목·원문 링크만 제공 · 출처/제외 요청: <a class="notice-mail" href="mailto:seongjooc@gmail.com">seongjooc@gmail.com</a></p>
+    <p class="notice-sub">저작권은 각 원작자와 커뮤니티에 있습니다.</p>
+  </footer>`;
 
-/** v3.2.1 — '지금 동시 화제' 칩 줄: 칩을 탭하면 해당 키워드 글만 모아 보는 필터 (교차 키워드가 없으면 빈 문자열) */
+/** v3.2.1 — '지금 동시 화제' 칩 줄: 칩을 탭하면 해당 키워드 글만 모아 보는 필터 (교차 키워드가 없으면 빈 문자열)
+ *  v3.4 — 기본은 1줄(가로 스크롤 없이 overflow hidden + 우측 '전체 N개 ⌄' 버튼),
+ *         버튼을 누르면 flex-wrap 으로 모든 칩을 2~3줄에 펼쳐 보여 주고 '접기 ⌃' 로 바뀐다. */
 function trendRowHTML(items, activeTopic) {
   const map = new Map();
   for (const it of items) {
@@ -575,8 +661,8 @@ function trendRowHTML(items, activeTopic) {
   }
   const topics = [...map.values()]
     .sort((a, b) => b.count - a.count || b.posts - a.posts || a.keyword.localeCompare(b.keyword))
-    .slice(0, 8);
-  // 선택한 키워드가 상위 8개 밖이어도 활성 칩은 항상 보여 준다
+    .slice(0, 12);
+  // 선택한 키워드가 상위 목록 밖이어도 활성 칩은 항상 보여 준다
   if (activeTopic && !topics.some((t) => t.keyword === activeTopic)) {
     const all = state.feed?.items || [];
     const hits = all.filter((it) => topicMatch(it, activeTopic));
@@ -586,6 +672,12 @@ function trendRowHTML(items, activeTopic) {
     topics.unshift({ keyword: activeTopic, count: crossCount, posts: hits.length });
   }
   if (!topics.length && !activeTopic) return '';
+  /* v3.4 — 필터가 켜진 키워드 칩은 접힌 1줄에서도 항상 맨 앞에 보이게 */
+  if (activeTopic) {
+    const ai = topics.findIndex((t) => t.keyword === activeTopic);
+    if (ai > 0) topics.unshift(...topics.splice(ai, 1));
+  }
+  const expanded = !!state.trendExpanded;
   const chips = topics.map((t) => {
     const on = activeTopic === t.keyword;
     const em = t.count >= 2 ? `<em>${t.count}곳</em>` : '';
@@ -598,14 +690,48 @@ function trendRowHTML(items, activeTopic) {
   const guide = activeTopic
     ? `<p class="trend-guide"><b>제목 매칭 기준</b> · ‘${esc(activeTopic)}’${josa(activeTopic, '이', '가')} 제목에 있거나 ⚡ 동시 화제로 엮인 글만 모았어요</p>`
     : '';
-  return `<section class="trend-block" aria-label="지금 동시 화제">
+  const toggle = `<button class="trend-toggle" type="button" data-trend-toggle data-count="${topics.length}" aria-expanded="${expanded}" aria-label="${expanded ? '지금 동시 화제 접기' : `지금 동시 화제 전체 ${topics.length}개 펼치기`}" title="${expanded ? '접기' : '모든 동시 화제 펼쳐 보기'}"><span class="trend-toggle-label">${expanded ? '접기' : `전체 ${topics.length}개`}</span><svg class="trend-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+  return `<section class="trend-block${expanded ? ' is-expanded' : ''}" aria-label="지금 동시 화제">
     <div class="trend-row">
       <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 동시 화제</span>
       ${clear}
       <div class="trend-chips">${chips}</div>
+      ${toggle}
     </div>
     ${guide}
   </section>`;
+}
+
+/** v3.4 — '내 키워드 새 글 N개' 클릭 칩: 관심 키워드와 맞는 새 글이 1건 이상이면 피드 맨 위에 표시 */
+function myNewRowHTML(baseItems) {
+  const kws = state.hlKeywords;
+  if (!kws.length) return '';
+  const hits = (baseItems || []).filter((it) => isNewItem(it) && titleHasKeyword(it.title, kws));
+  const n = hits.length;
+  if (!n && !state.kwNewOnly) return '';
+  const on = !!state.kwNewOnly;
+  const clear = on ? '<button class="mynew-clear" type="button" data-mynew-clear aria-label="내 키워드 새 글 필터 해제" title="전체 목록으로 복귀">해제 ×</button>' : '';
+  const guide = on
+    ? `<p class="mynew-guide"><b>관심 키워드 새 글만</b> · ${esc(kws.slice(0, 3).join(', '))}${kws.length > 3 ? ` 외 ${kws.length - 3}개` : ''} 키워드에 걸린 새 글만 모았어요</p>`
+    : '';
+  return `<section class="mynew-block" aria-label="관심 키워드 새 글">
+    <div class="mynew-row">
+      <button class="mynew-chip${on ? ' is-active' : ''}" type="button" data-mynew-toggle aria-pressed="${on}" title="관심 키워드와 맞는 새 글만 보기"><span class="mynew-spark" aria-hidden="true">✦</span>내 키워드 새 글 <em>${n}개</em></button>
+      ${clear}
+    </div>
+    ${guide}
+  </section>`;
+}
+
+/** v3.4 — 접힌 1줄 상태에서 칩이 다 들어가면 '전체 N개' 버튼을 숨긴다 */
+function syncTrendToggle() {
+  const block = el.feed?.querySelector('.trend-block');
+  if (!block) return;
+  if (state.trendExpanded) { block.classList.remove('is-fits'); return; }
+  const chipsEl = block.querySelector('.trend-chips');
+  if (!chipsEl) return;
+  const fits = chipsEl.scrollWidth <= chipsEl.clientWidth + 2;
+  block.classList.toggle('is-fits', fits);
 }
 
 function emptyHTML(tab) {
@@ -622,19 +748,23 @@ function emptyHTML(tab) {
 }
 
 function renderFeed(items, tab, trendBase) {
-  const trend = tab !== 'saved' ? trendRowHTML(trendBase || items, state.topic) : '';
+  const base = trendBase || items;
+  const mynew = tab !== 'saved' ? myNewRowHTML(base) : '';
+  const trend = tab !== 'saved' ? trendRowHTML(base, state.topic) : '';
   state.visibleIds = items.map((it) => it.id);
   const staggerCount = state.animateNext ? STAGGER_MAX : 0;
   state.animateNext = false;
   if (!items.length) {
-    el.feed.innerHTML = trend + emptyHTML(tab);
+    el.feed.innerHTML = mynew + trend + emptyHTML(tab);
+    syncTrendToggle();
     updateNextBar();
     return;
   }
   const html = [];
+  if (mynew) html.push(mynew);
   if (trend) html.push(trend);
-  // 동시 화제 필터 중에는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
-  const ranked = tab !== 'saved' && !state.topic;
+  // 동시 화제·내 키워드 새 글 필터 중에는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
+  const ranked = tab !== 'saved' && !state.topic && !state.kwNewOnly;
   let shown = 0;
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
@@ -645,6 +775,7 @@ function renderFeed(items, tab, trendBase) {
   }
   html.push(NOTICE_HTML);
   el.feed.innerHTML = html.join('');
+  syncTrendToggle();
   updateNextBar();
 }
 
@@ -711,10 +842,6 @@ function render() {
   renderUpdatedAt();
   el.staleBadge.hidden = !(state.usingStale || items.some((it) => it.stale));
 
-  renderChips();
-  renderTabs();
-  renderSavedBadge();
-
   let list;
   let trendBase = null;
   let hiddenCount = 0;
@@ -722,25 +849,55 @@ function render() {
     list = [...state.saved.values()].sort((a, b) => b.savedAt - a.savedAt).map((s) => s.item);
     el.filterCount.textContent = `저장 ${list.length}건`;
   } else {
-    let scope = items.filter((it) => enabled.has(it.site) && tabMatch(it, state.tab));
-    if (state.site !== 'all') scope = scope.filter((it) => it.site === state.site);
-    const before = scope.length;
-    // v3.2 — 차단 키워드에 걸린 글은 순위 매기기 전에 빼고 피드에서 숨긴다
-    const audible = state.muteKeywords.length ? scope.filter((it) => !titleHasKeyword(it.title, state.muteKeywords)) : scope;
-    const pre = orderItems(audible);
-    trendBase = state.hideSensitive ? pre.filter((it) => !isSensitive(it)) : pre;
-    hiddenCount = before - trendBase.length;
-    // v3.2.1 — 동시 화제 필터 안에서도 정치·민감 숨기기와 차단 키워드는 그대로 적용된다
-    list = state.topic ? trendBase.filter((it) => topicMatch(it, state.topic)) : trendBase;
-    el.filterCount.textContent = state.topic
-      ? `‘${state.topic}’ ${list.length}건${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`
-      : `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
+    let res = buildFeedScope(enabled);
+    // v3.4 — 핫딜 탭: 고른 커뮤니티·필터에 핫딜 글이 0건이면 전체('all')로 되돌려 빈 화면을 막는다
+    if (state.tab === 'hotdeal' && !res.list.length && (state.site !== 'all' || state.topic || state.kwNewOnly)) {
+      state.site = 'all';
+      state.topic = null;
+      state.kwNewOnly = false;
+      res = buildFeedScope(enabled);
+    }
+    // v3.4 — 관심 키워드 새 글 필터 결과가 사라졌으면 조용히 해제
+    if (state.kwNewOnly && !res.list.length) {
+      state.kwNewOnly = false;
+      res = buildFeedScope(enabled);
+    }
+    list = res.list;
+    trendBase = res.trendBase;
+    hiddenCount = res.hiddenCount;
+    el.filterCount.textContent = state.kwNewOnly
+      ? `내 키워드 새 글 ${list.length}건${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`
+      : state.topic
+        ? `‘${state.topic}’ ${list.length}건${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`
+        : `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
   }
   el.clearSavedBtn.hidden = !(state.tab === 'saved' && state.saved.size > 0);
 
+  renderChips();
+  renderTabs();
+  renderSavedBadge();
   renderFeed(list, state.tab, trendBase);
   scrollActiveChip();
   updateNewPill();
+}
+
+/** 현재 탭·커뮤니티 칩·차단 키워드·정치·민감 숨기기·필터를 모두 적용한 목록 */
+function buildFeedScope(enabledSet = new Set(enabledSiteIds())) {
+  const items = state.feed?.items || [];
+  let scope = items.filter((it) => enabledSet.has(it.site) && tabMatch(it, state.tab));
+  if (state.site !== 'all') scope = scope.filter((it) => it.site === state.site);
+  const before = scope.length;
+  // v3.2 — 차단 키워드에 걸린 글은 순위 매기기 전에 빼고 피드에서 숨긴다
+  const audible = state.muteKeywords.length ? scope.filter((it) => !titleHasKeyword(it.title, state.muteKeywords)) : scope;
+  const pre = orderItems(audible);
+  const trendBase = state.hideSensitive ? pre.filter((it) => !isSensitive(it)) : pre;
+  const hiddenCount = before - trendBase.length;
+  // v3.2.1 — 동시 화제 필터 안에서도 정치·민감 숨기기와 차단 키워드는 그대로 적용된다
+  // v3.4 — '내 키워드 새 글' 필터(관심 키워드 + lastSeenAt 이후 새 글)는 동시 화제 필터와 겹치지 않는다
+  let list = trendBase;
+  if (state.kwNewOnly) list = trendBase.filter((it) => isNewItem(it) && titleHasKeyword(it.title, state.hlKeywords));
+  else if (state.topic) list = trendBase.filter((it) => topicMatch(it, state.topic));
+  return { list, trendBase, hiddenCount };
 }
 
 function renderLoadError() {
@@ -842,7 +999,7 @@ function acknowledgeNew(silent = false) {
 
 /* 3) 이어보기 — 탭/커뮤니티 칩/동시 화제 필터별 스크롤 위치 */
 function viewKey() {
-  return `${state.tab}|${state.site}|${state.topic || ''}`;
+  return `${state.tab}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}`;
 }
 
 function saveScroll() {
@@ -1046,9 +1203,12 @@ function setTab(tab) {
   saveScroll();
   closeNextBar();
   state.tab = tab;
-  if (tab === 'saved') {
+  /* v3.4 — 핫딜·저장함 탭은 커뮤니티 칩·필터와 상관없이 전체 기준으로 보여 준다(빈 화면 0건)
+     (예: 상단 '개드립' 칩 상태에서 핫딜 탭을 눌러도 뽐뿌 핫딜이 바로 나온다) */
+  if (tab === 'saved' || tab === 'hotdeal') {
     state.site = 'all';
     state.topic = null;
+    state.kwNewOnly = false;
   }
   state.animateNext = true;
   haptic(10);
@@ -1062,6 +1222,7 @@ function setSite(site) {
   saveScroll();
   closeNextBar();
   state.site = site;
+  state.kwNewOnly = false; // v3.4 — 커뮤니티 칩을 바꾸면 관심 키워드 새 글 필터는 해제
   state.animateNext = true;
   render();
   animateFeedFade();
@@ -1075,6 +1236,7 @@ function setTopic(kw) {
   saveScroll();
   closeNextBar();
   state.topic = next;
+  if (next) state.kwNewOnly = false; // v3.4 — 두 필터를 겹치지 않게
   state.animateNext = true;
   haptic(10);
   render();
@@ -1082,6 +1244,52 @@ function setTopic(kw) {
   restoreScroll();
   if (state.topic) toast(`‘${state.topic}’ 관련 글 ${state.visibleIds.length}개만 모았어요`);
   else toast('전체 목록으로 돌아왔어요');
+}
+
+/* v3.4 — '내 키워드 새 글 N개' 필터 켜기/끄기 */
+function toggleKwNew(force) {
+  const next = typeof force === 'boolean' ? force : !state.kwNewOnly;
+  if (next === state.kwNewOnly) return;
+  saveScroll();
+  closeNextBar();
+  state.kwNewOnly = next;
+  if (next) state.topic = null;
+  state.animateNext = true;
+  haptic(10);
+  render();
+  animateFeedFade();
+  restoreScroll();
+  if (state.kwNewOnly) toast(`관심 키워드 새 글 ${state.visibleIds.length}개만 모았어요`);
+  else toast('전체 목록으로 돌아왔어요');
+}
+
+/* v3.4 — ⚡ 지금 동시 화제 펼치기/접기 (재렌더 없이 제자리 토글 + 높이 FLIP 애니메이션) */
+function toggleTrendExpanded() {
+  const block = el.feed?.querySelector('.trend-block');
+  if (!block) return;
+  const before = block.getBoundingClientRect().height;
+  state.trendExpanded = !state.trendExpanded;
+  block.classList.toggle('is-expanded', state.trendExpanded);
+  const btn = block.querySelector('[data-trend-toggle]');
+  if (btn) {
+    btn.setAttribute('aria-expanded', state.trendExpanded ? 'true' : 'false');
+    btn.setAttribute('aria-label', state.trendExpanded ? '지금 동시 화제 접기' : `지금 동시 화제 전체 ${btn.dataset.count || ''}개 펼치기`);
+    btn.title = state.trendExpanded ? '접기' : '모든 동시 화제 펼쳐 보기';
+    const lbl = btn.querySelector('.trend-toggle-label');
+    if (lbl) lbl.textContent = state.trendExpanded ? '접기' : `전체 ${btn.dataset.count || ''}개`;
+  }
+  if (!state.trendExpanded) syncTrendToggle();
+  if (!reducedMotion() && typeof block.animate === 'function') {
+    const after = block.getBoundingClientRect().height;
+    if (Math.abs(after - before) > 1) {
+      block.classList.add('is-animating');
+      const anim = block.animate([{ height: `${before}px` }, { height: `${after}px` }], { duration: 220, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' });
+      const done = () => block.classList.remove('is-animating');
+      anim.onfinish = done;
+      anim.oncancel = done;
+    }
+  }
+  haptic(6);
 }
 
 /* ─────────────────────────── v3.2.1 다음 글 연속 보기 플로팅 바 (방법 A) ─────────────────────────── */
@@ -1623,7 +1831,14 @@ function bindEvents() {
     const clear = e.target.closest('[data-topic-clear]');
     if (clear) { e.preventDefault(); haptic(8); setTopic(null); return; }
     const tchip = e.target.closest('.trend-chip[data-topic]');
-    if (tchip) { e.preventDefault(); setTopic(tchip.dataset.topic); }
+    if (tchip) { e.preventDefault(); setTopic(tchip.dataset.topic); return; }
+    /* v3.4 — ⚡ 지금 동시 화제 펼치기/접기 · 내 키워드 새 글 필터 */
+    const trendToggle = e.target.closest('[data-trend-toggle]');
+    if (trendToggle) { e.preventDefault(); toggleTrendExpanded(); return; }
+    const mynewToggle = e.target.closest('[data-mynew-toggle]');
+    if (mynewToggle) { e.preventDefault(); toggleKwNew(); return; }
+    const mynewClear = e.target.closest('[data-mynew-clear]');
+    if (mynewClear) { e.preventDefault(); haptic(8); toggleKwNew(false); }
   });
 
   /* ── v3.2.1 다음 글 플로팅 바 ── */
@@ -1760,6 +1975,7 @@ function bindEvents() {
   window.addEventListener('resize', () => {
     if (state.newIds.size) updateNewPill();
     updateTabIndicator();
+    syncTrendToggle();
   });
 
   // 앱 복귀 / 화면 전환 시 자동 재조회, 백그라운드 진입 시 확인 처리
@@ -1773,11 +1989,13 @@ function bindEvents() {
       state.leaving = true;
       saveScroll();
       acknowledgeNew(true);
+      markVisitNow(); // v3.4 — 이번 방문(마지막 열람) 시각 저장
     }
   });
   window.addEventListener('pagehide', () => {
     state.leaving = true;
     saveScroll();
+    markVisitNow();
   });
   window.addEventListener('pageshow', (e) => {
     if (e.persisted || state.leaving) {
@@ -1798,6 +2016,7 @@ function bindEvents() {
         state.leaving = true;
         saveScroll();
         acknowledgeNew(true);
+        markVisitNow();
       }
     });
   } catch { /* 웹에서는 Capacitor App 플러그인 없음 */ }
@@ -1840,7 +2059,14 @@ async function init() {
   if (Array.isArray(seenRaw) && seenRaw.length) {
     state.seenIds = new Set(seenRaw);
     state.seenInitialized = true;
+    state.prevSeen = new Set(seenRaw); // v3.4 — 이전 방문까지 본 id (NEW 판정용 스냅샷)
   }
+
+  /* v3.4 — 이전 열람 시각(lastSeenAt) 복원: 이 시각 이후 수집/게시된 글이 NEW.
+     첫 실행에는 기준이 없으니 NEW 를 붙이지 않고, 지금 시각을 다음 방문 기준으로 저장한다. */
+  const lastSeenRaw = Number(storageGet(LAST_SEEN_KEY, 0));
+  state.lastSeenAt = Number.isFinite(lastSeenRaw) && lastSeenRaw > 0 ? lastSeenRaw : null;
+  markVisitNow();
 
   // v3.2 설정 복원: 글씨 크기 · 관심/차단 키워드 · 읽은 글
   applyFontScale(storageGet(FONT_KEY, FONT_DEFAULT), { persist: false });
@@ -1870,6 +2096,8 @@ async function init() {
   state.animateNext = true; // v3.3 — 첫 화면 카드 스태거 페이드 업(첫 10장)
   if (res.ok || res.kept) render();
   else renderLoadError();
+  // 웹폰트가 준비되면 칩 너비가 바뀔 수 있어 동시 화제 버튼 노출을 다시 맞춘다
+  document.fonts?.ready?.then(() => syncTrendToggle()).catch(() => {});
   // 탭 선택 바는 첫 위치를 잡은 뒤에야 transition을 켠다 (초기 슬라이드 방지)
   requestAnimationFrame(() => setTimeout(() => el.tabbar?.classList.add('ready'), 80));
 

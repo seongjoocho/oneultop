@@ -187,25 +187,6 @@
       "minSites": 2,
       "topics": [
         {
-          "keyword": "먹고",
-          "count": 3,
-          "sites": [
-            "fmkorea",
-            "ruliweb",
-            "clien"
-          ],
-          "posts": 3
-        },
-        {
-          "keyword": "manhwa",
-          "count": 2,
-          "sites": [
-            "dogdrip",
-            "ruliweb"
-          ],
-          "posts": 4
-        },
-        {
           "keyword": "총학생회장",
           "count": 2,
           "sites": [
@@ -251,47 +232,11 @@
           "posts": 2
         },
         {
-          "keyword": "보여준",
-          "count": 2,
-          "sites": [
-            "ruliweb",
-            "clien"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "손가락",
-          "count": 2,
-          "sites": [
-            "fmkorea",
-            "ruliweb"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "스토리",
-          "count": 2,
-          "sites": [
-            "ruliweb",
-            "natepann"
-          ],
-          "posts": 2
-        },
-        {
           "keyword": "아이유",
           "count": 2,
           "sites": [
             "natepann",
             "bobaedream"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "아직도",
-          "count": 2,
-          "sites": [
-            "ruliweb",
-            "natepann"
           ],
           "posts": 2
         },
@@ -475,6 +420,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 10,
+      "collectedAt": "2026-12-24T10:45:09.674Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -482,8 +428,7 @@
           "theqoo"
         ],
         "keyword": "최태원"
-      },
-      "collectedAt": "2026-12-24T10:45:09.674Z"
+      }
     },
     {
       "id": "fmkorea-10687630681",
@@ -515,6 +460,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 12,
+      "collectedAt": "2026-12-24T10:45:09.674Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -522,8 +468,7 @@
           "clien"
         ],
         "keyword": "학생총회"
-      },
-      "collectedAt": "2026-12-24T10:45:09.674Z"
+      }
     },
     {
       "id": "fmkorea-10686726706",
@@ -587,14 +532,6 @@
       "short": "에펨",
       "group": "humor",
       "rank": 16,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "fmkorea",
-          "ruliweb"
-        ],
-        "keyword": "손가락"
-      },
       "collectedAt": "2026-12-24T10:45:09.674Z"
     },
     {
@@ -611,16 +548,15 @@
       "short": "에펨",
       "group": "humor",
       "rank": 17,
+      "collectedAt": "2026-12-24T10:45:09.674Z",
       "crossHot": {
-        "count": 3,
+        "count": 2,
         "sites": [
           "fmkorea",
-          "ruliweb",
-          "clien"
+          "ruliweb"
         ],
-        "keyword": "먹고"
-      },
-      "collectedAt": "2026-12-24T10:45:09.674Z"
+        "keyword": "인체의"
+      }
     },
     {
       "id": "fmkorea-10686015556",
@@ -684,6 +620,7 @@
       "short": "에펨",
       "group": "humor",
       "rank": 21,
+      "collectedAt": "2026-12-24T10:45:09.674Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -691,8 +628,7 @@
           "clien"
         ],
         "keyword": "총학생회장"
-      },
-      "collectedAt": "2026-12-24T10:45:09.674Z"
+      }
     },
     {
       "id": "fmkorea-10686260527",
@@ -1020,15 +956,7 @@
       "short": "개드립",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T10:18:24.160Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "dogdrip",
-          "ruliweb"
-        ],
-        "keyword": "manhwa"
-      }
+      "collectedAt": "2026-12-24T10:18:24.160Z"
     },
     {
       "id": "dogdrip-741248322",
@@ -1156,16 +1084,15 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 3,
+      "collectedAt": "2026-12-24T10:45:09.674Z",
       "crossHot": {
-        "count": 3,
+        "count": 2,
         "sites": [
           "fmkorea",
-          "ruliweb",
-          "clien"
+          "ruliweb"
         ],
-        "keyword": "먹고"
-      },
-      "collectedAt": "2026-12-24T10:45:09.674Z"
+        "keyword": "인체의"
+      }
     },
     {
       "id": "ruliweb-77845602",
@@ -1277,14 +1204,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 10,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "dogdrip",
-          "ruliweb"
-        ],
-        "keyword": "manhwa"
-      },
       "collectedAt": "2026-12-24T10:45:09.674Z"
     },
     {
@@ -1333,14 +1252,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 13,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "ruliweb",
-          "natepann"
-        ],
-        "keyword": "아직도"
-      },
       "collectedAt": "2026-12-24T10:45:09.674Z"
     },
     {
@@ -1373,14 +1284,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 15,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "ruliweb",
-          "natepann"
-        ],
-        "keyword": "스토리"
-      },
       "collectedAt": "2026-12-24T10:45:09.674Z"
     },
     {
@@ -1477,6 +1380,7 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 21,
+      "collectedAt": "2026-12-24T10:45:09.674Z",
       "crossHot": {
         "count": 2,
         "sites": [
@@ -1484,8 +1388,7 @@
           "ruliweb"
         ],
         "keyword": "고아원"
-      },
-      "collectedAt": "2026-12-24T10:45:09.674Z"
+      }
     },
     {
       "id": "ruliweb-77848359",
@@ -1517,14 +1420,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 23,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "fmkorea",
-          "ruliweb"
-        ],
-        "keyword": "손가락"
-      },
       "collectedAt": "2026-12-24T10:45:09.674Z"
     },
     {
@@ -1605,14 +1500,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 28,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "dogdrip",
-          "ruliweb"
-        ],
-        "keyword": "manhwa"
-      },
       "collectedAt": "2026-12-24T10:45:09.674Z"
     },
     {
@@ -1645,14 +1532,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 30,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "dogdrip",
-          "ruliweb"
-        ],
-        "keyword": "manhwa"
-      },
       "collectedAt": "2026-12-24T10:45:09.674Z"
     },
     {
@@ -1669,14 +1548,6 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 31,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "ruliweb",
-          "clien"
-        ],
-        "keyword": "보여준"
-      },
       "collectedAt": "2026-12-24T10:45:09.674Z"
     },
     {
@@ -2501,15 +2372,7 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 30,
-      "collectedAt": "2026-12-24T10:18:24.160Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "ruliweb",
-          "natepann"
-        ],
-        "keyword": "스토리"
-      }
+      "collectedAt": "2026-12-24T10:18:24.160Z"
     },
     {
       "id": "natepann-375789321",
@@ -2589,15 +2452,7 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 35,
-      "collectedAt": "2026-12-24T10:18:24.160Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "ruliweb",
-          "natepann"
-        ],
-        "keyword": "아직도"
-      }
+      "collectedAt": "2026-12-24T10:18:24.160Z"
     },
     {
       "id": "natepann-375788691",
@@ -3143,16 +2998,7 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T10:18:24.160Z",
-      "crossHot": {
-        "count": 3,
-        "sites": [
-          "fmkorea",
-          "ruliweb",
-          "clien"
-        ],
-        "keyword": "먹고"
-      }
+      "collectedAt": "2026-12-24T10:18:24.160Z"
     },
     {
       "id": "clien-19313870",
