@@ -1210,6 +1210,8 @@ img { display: block; }
   transition: background 0.14s ease;
 }
 .nextbar-next:active { background: #E8EEF8; }
+.nextbar-next.is-end { background: transparent; }
+.nextbar-next.is-end .nextbar-dir { color: var(--mute); font-weight: 650; }
 .nextbar-dir {
   flex: 0 0 auto;
   font-size: 12px;

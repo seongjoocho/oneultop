@@ -492,6 +492,23 @@ def main():
             check("필터+바 · 타깃이 필터 3번째 글로 갱신 · ← 이전 표시", bf2["nextTitle"] == filtered[2]["title"] and bf2["prevHidden"] is False, f'next="{bf2["nextTitle"][:26]}"')
             check("필터+바 · 필터 2번째 글 읽음 자동 기록", read_store(page)[-1] == filtered[1]["id"], str(read_store(page)[-2:]))
 
+            # 마지막 글에 도달하면 '마지막 글이에요'(비활성) 표시 · ← 이전은 유지
+            page.click("#nextBarNext")  # 필터 3번째 글
+            page.wait_for_timeout(320)
+            page.click("#nextBarNext")  # 필터 4번째(마지막) 글
+            page.wait_for_timeout(320)
+            endbar = page.evaluate("""() => ({
+              dir: document.getElementById('nextBarDir').textContent.trim(),
+              isEnd: document.getElementById('nextBarNext').classList.contains('is-end'),
+              aria: document.getElementById('nextBarNext').getAttribute('aria-disabled'),
+              prevHidden: document.getElementById('nextBarPrev').hidden,
+              title: document.getElementById('nextBarTitle').textContent.trim(),
+              hidden: document.getElementById('nextBar').hidden,
+            })""")
+            check("필터+바 · 마지막 글에서는 '마지막 글이에요' 비활성 표시 · ← 이전 유지",
+                  endbar["dir"] == "마지막 글이에요" and endbar["isEnd"] is True and endbar["aria"] == "true" and endbar["prevHidden"] is False and endbar["title"] == "" and endbar["hidden"] is False,
+                  str(endbar))
+
             # 필터 해제 시 바 닫힘
             page.evaluate("document.querySelector('.trend-clear').click()")
             page.wait_for_timeout(300)

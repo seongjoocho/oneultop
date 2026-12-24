@@ -1128,12 +1128,20 @@ function updateNextBar() {
     return;
   }
   el.nextBarPrev.hidden = !prev;
-  el.nextBarNext.hidden = !next;
+  el.nextBarNext.hidden = false;
+  el.nextBarNext.classList.toggle('is-end', !next);
+  el.nextBarNext.setAttribute('aria-disabled', next ? 'false' : 'true');
   if (prev) el.nextBarPrev.setAttribute('aria-label', `이전 글: ${prev.title}`);
   if (next) {
+    el.nextBarDir.textContent = '다음 글 →';
     el.nextBarTitle.textContent = next.title;
     el.nextBarNext.setAttribute('aria-label', `다음 글: ${next.title}`);
     el.nextBarNext.title = next.title;
+  } else {
+    el.nextBarDir.textContent = '마지막 글이에요';
+    el.nextBarTitle.textContent = '';
+    el.nextBarNext.setAttribute('aria-label', '마지막 글');
+    el.nextBarNext.removeAttribute('title');
   }
   const wasHidden = el.nextBar.hidden;
   clearTimeout(state.nextBarHideTimer);
@@ -1803,7 +1811,7 @@ async function init() {
     'onboarding', 'onbSheet', 'onbTitle', 'onbDesc', 'onbSites', 'onbHideSensitive', 'onbHint', 'onbStart', 'onbSkip',
     'setExtras', 'fontSeg', 'kwHighlightInput', 'kwHighlightAdd', 'kwHighlightChips',
     'kwMuteInput', 'kwMuteAdd', 'kwMuteChips', 'readResetBtn', 'readCount',
-    'nextBar', 'nextBarPrev', 'nextBarNext', 'nextBarTitle', 'nextBarClose',
+    'nextBar', 'nextBarPrev', 'nextBarNext', 'nextBarTitle', 'nextBarClose', 'nextBarDir',
     'tabIndicator',
   ]) {
     el[id] = $(id);
