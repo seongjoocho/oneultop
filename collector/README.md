@@ -31,7 +31,8 @@ git add app\data\feed.json && git commit -m "feed: 국내 4곳" && git push orig
 - **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`).
 - 사이트 간 **1.5~2초 랜덤 딜레이**, 요청 **타임아웃 15초**, **순차 실행**(동시 요청 없음).
 - 한 사이트가 실패해도 **나머지 사이트 결과는 그대로 저장**되고, 실패 사유는 `meta.status`에 남습니다.
-- 실패한 사이트는 ① 이전 `feed.json`에 실제 수집분이 있으면 `stale: true`로 유지, ② 없으면 `sample: true` 예시 카드로 채웁니다(거짓 실데이터처럼 보이지 않게).
+- 실패한 사이트는 ① 직전 `feed.json`에 실제 수집분이 있으면 `stale: true`로 유지(연속 실패에도 계속 유지), ② 없으면 0건으로 숨깁니다. **라이브 feed.json 에는 예시(`sample: true`) 카드를 넣지 않습니다** (v4.5.5 — 기본 `--no-samples`, `--samples` 로만 생성).
+- **fmkorea 쿨다운(v4.5.5)**: 에펨코리아는 `HTTP 435`(에펨코리아 보안 시스템 · Cloudflare 챌린지)가 잦아, 직전 성공 후 **60분 간격**으로만 요청하고 차단(403/429/430/435)되면 **60분 → 최대 120분 백오프**를 둡니다. 쿨다운 중에는 사이트를 두드리지 않고 직전 실제 수집분을 `stale: true`로 유지합니다(`meta.status.fmkorea` 에 `cooldownUntil`·`lastOkAt`·`blockedStreak` 기록, `--force` 로 무시).
 
 ---
 
@@ -53,7 +54,8 @@ git add app\data\feed.json && git commit -m "feed: 국내 4곳" && git push orig
   node collect.mjs --only=dogdrip,theqoo,natepann    :: 특정 사이트만
   node collect.mjs --quiet                            :: 요약 로그만
   node collect.mjs --delay=2000                       :: 사이트 간 딜레이(ms) 고정
-  node collect.mjs --no-samples                       :: 실패 사이트에 예시 카드 채우지 않기
+  node collect.mjs --samples                          :: 실패 사이트에 예시 카드 채우기 (로컬 미리보기 전용 · 기본은 꺼짐)
+  node collect.mjs --force                            :: fmkorea 쿨다운 무시하고 바로 요청
   node collect.mjs --out=..\app\data\feed.json        :: 출력 경로 지정 (기본값과 동일)
   ```
 
@@ -88,7 +90,7 @@ oneultop/
 ├─ app/data/feed.json              앱이 읽는 수집 결과 (워크플로·갤럭시북이 함께 갱신)
 └─ collector/
    ├─ collect.mjs       14곳 수집기 본체 (Node 18+, 외부 패키지 없음)
-   ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (sample: true 로만 사용)
+   ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (로컬 `--samples` 미리보기 전용, 라이브 피드엔 안 들어감)
    ├─ run_collect.bat   14곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
    ├─ run_domestic.bat  국내 4곳(에펨·루리웹·뽐뿌·웃긴대학)만 수집 + git pull/commit/push 까지 한 번에 (갤럭시북용)
    ├─ crosshot.mjs      「N곳 동시 HOT」 교차 급상승 키워드 클러스터러 (feed.json 의 crossHot·지금 화제 계산)
@@ -123,7 +125,7 @@ oneultop/
 ### 동작 메모
 - **더쿠 curl 폴백**: 더쿠는 Node(undici) TLS 지문에만 `403 보안 검사중`을 줄 때가 있어, `403/430 + 챌린지 페이지`일 때 **같은 공개 페이지를 curl로 딱 1회** 더 요청합니다(우회·위조 아님). curl이 없거나 실패하면 원래 오류를 그대로 기록합니다.
 - **인코딩 자동 판별(`decodeBody`)**: BOM > XML 선언 > `<meta charset>` > Content-Type charset 순으로 선언을 보고, UTF-8·EUC-KR(EUC-KR/CP949) 후보를 모두 읽어 품질 점수(한글 +, U+FFFD·호환용 한자·제어문자 −)가 가장 높은 결과를 씁니다. 선언이 틀려도(헤더 euc-kr + 본문 UTF-8) 깨지지 않습니다. 깨진 문자가 남은 제목(`looksGarbled`)은 버립니다.
-- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 14곳 파서(＋보류 파서 2곳)와 중복 병합·`crosshot.mjs` 토큰화를 검증합니다(24개 테스트).
+- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 14곳 파서(＋보류 파서 2곳)와 중복 병합·`crosshot.mjs` 토큰화·샘플 기본값·fmkorea 쿨다운을 검증합니다(30개 테스트).
 - **v3.5 중복 병합**: 서로 다른 사이트의 글이며 ① 정규화 URL(추적 파라미터 제거) 동일 또는 ② 정규화 제목 2-gram Dice 유사도 80%↑ → 댓글→조회→추천 순으로 높은 1개만 남기고 `alsoSites`에 다른 출처 사이트를 기록합니다. `applyCrossHot`은 `alsoSites`도 사이트 수에 세므로 병합돼도 'N곳 화제'가 유지됩니다.
 - **v3.5 불용어**: `고아원`·`메리크리스마스`·`남편이`·`선택적`·`싶어요`·`인체의`·`지급`·`드디어`·`아니다`·`업로드` 등 명사 우연 일치 제거 + **3자 이하 순수 영문 토큰(pop 등) 제외**(4자 이상만 인정).
 - **v3.1 클리앙**: `https://www.clien.net/service/board/park?od=T33`(공감순) → `div.list_item.symph_row[data-role=list-row]` 행, 제목 `span.subject_fixed`, 공감 `list_symph span`, 댓글 `data-comment-count`, 조회 `span.hit`("34.1 k" 표기 처리), 시각 `span.time`. 공지·홍보(`notice`·`hongbo`) 행 제외. 정치·민감 글은 `sensitive: true, sensitiveKind` 플래그.
@@ -166,7 +168,7 @@ oneultop/
 ```
 
 - `rank` = 사이트 안에서의 순서(1위부터). 앱의 "전체 TOP"은 14개 사이트 1위 → 2위 → 3위 … **라운드로빈**으로 섞어서 보여 줍니다.
-- `sample: true` 는 **예시 카드**(수집 대기)이며 앱에서 점선 카드 + `수집 대기 예시` 배지로 표시되고 북마크·원문 열기가 막혀 있습니다. 실제 수집이 성공하면 같은 사이트 예시는 자동으로 사라집니다.
+- `sample: true` 는 **예시 카드**(수집 대기)입니다. v4.5.5부터 수집기는 기본적으로 예시 카드를 만들지 않아 **라이브 feed.json 에는 들어가지 않습니다**(로컬 미리보기에서 `--samples` 를 준 경우에만 생성).
 - `stale: true` 는 이번 회차 실패로 **이전 실제 수집분을 유지**한 경우입니다.
 
 ---

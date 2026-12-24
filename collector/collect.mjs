@@ -9,14 +9,17 @@
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
  * 실행 : node collect.mjs            (15곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
- *        node collect.mjs --out=../app/data/feed.json --delay=1500 --no-samples
+ *        node collect.mjs --out=../app/data/feed.json --delay=1500
  *
  * 원칙
  *  - 사이트에 부담을 주지 않도록 "순차 실행 + 1.5~2초 딜레이 + 15초 타임아웃".
- *  - 차단(403/430/타임아웃)을 억지로 우회하지 않고 그대로 meta.status 에 기록.
+ *  - 차단(403/430/435/타임아웃)을 억지로 우회하지 않고 그대로 meta.status 에 기록.
  *  - 한 사이트가 실패해도 다른 사이트 결과는 보존. 실패한 사이트는
- *    (1) 이전 feed.json 에 실제 수집분이 있으면 stale: true 로 유지하고
- *    (2) 없으면 sample: true 예시 카드로 채움 (거짓 실데이터처럼 보이지 않게).
+ *    (1) 직전 feed.json 에 실제 수집분이 있으면 stale: true 로 유지하고 (연속 실패에도 계속 유지),
+ *    (2) 실제 수집분도 없으면 0건으로 숨긴다. 라이브 feed.json 에는 예시(sample) 카드를
+ *        절대 넣지 않는다 — 예시 카드는 `--samples` 를 준 로컬 미리보기에서만 생성.
+ *  - fmkorea 는 435(에펨코리아 보안 시스템 · Cloudflare 챌린지)가 잦아 쿨다운을 둔다:
+ *    성공 후 최소 60분 간격, 차단 시 60분→최대 120분 백오프 (--force 로 무시).
  */
 
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
@@ -34,9 +37,12 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 /* ─────────────────────────── CLI 옵션 ─────────────────────────── */
 
 function parseArgs(argv) {
-  const opts = { out: path.resolve(__dirname, '../app/data/feed.json'), only: null, delay: null, samples: true, quiet: false };
+  /* v4.5.5 — 라이브 예시 카드 차단: 기본 samples=false. 예시 카드는 --samples 로만 켠다. */
+  const opts = { out: path.resolve(__dirname, '../app/data/feed.json'), only: null, delay: null, samples: false, force: false, quiet: false };
   for (const a of argv) {
-    if (a === '--no-samples') opts.samples = false;
+    if (a === '--samples') opts.samples = true;
+    else if (a === '--no-samples') opts.samples = false; // 기본값과 동일 — 옛 스크립트 호환용
+    else if (a === '--force') opts.force = true;
     else if (a === '--quiet') opts.quiet = true;
     else if (a === '--help' || a === '-h') opts.help = true;
     else if (a.startsWith('--out=')) opts.out = path.resolve(process.cwd(), a.slice(6));
@@ -53,7 +59,8 @@ if (OPTS.help) {
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
-  node collect.mjs --no-samples          실패 사이트에 예시 카드 채우지 않기
+  node collect.mjs --samples             실패 사이트에 예시 카드 채우기 (로컬 미리보기 전용 · 기본은 꺼짐)
+  node collect.mjs --force               fmkorea 쿨다운(성공 후 60분 · 차단 백오프) 무시하고 바로 요청
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
            instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu
@@ -1509,6 +1516,8 @@ function buildSites() {
       short: '에펨',
       group: 'humor',
       url: 'https://www.fmkorea.com/best',
+      // v4.5.5 — 435(보안 시스템 챌린지) 반복을 피하는 쿨다운: 성공 후 60분 간격, 차단 시 60분→최대 120분 백오프
+      cooldown: { okIntervalMs: 60 * 60 * 1000, blockBackoffMs: 60 * 60 * 1000, maxBackoffMs: 2 * 60 * 60 * 1000 },
       async collect() {
         const { text, ms, status, bytes } = await fetchText(this.url);
         if (/에펨코리아\s*보안\s*시스템|challenges\.cloudflare\.com\/turnstile/i.test(text)) {
@@ -1726,6 +1735,32 @@ function buildSites() {
 
 /* ─────────────────────────── 메인 ─────────────────────────── */
 
+/* v4.5.5 — fmkorea 435 백오프 쿨다운: 차단으로 보는 HTTP 상태 */
+const BLOCK_HTTP = new Set([403, 429, 430, 435]);
+
+/** 연속 차단 횟수에 따른 백오프(ms): 60분 → 120분 → 상한 유지 */
+function blockBackoffMs(cd, streak) {
+  const n = Math.max(1, Number(streak) || 1);
+  return Math.min(cd.blockBackoffMs * 2 ** (n - 1), cd.maxBackoffMs);
+}
+
+/** 직전 회차 status 로 이번 회차에 쉬어야 할 시각(ms)을 계산한다 (쿨다운 없음 → 0)
+ *  - 직전 성공: checkedAt + okIntervalMs (최소 간격 유지)
+ *  - 직전 차단(403/429/430/435): checkedAt + blockBackoffMs * 2^(연속차단-1), 상한 maxBackoffMs
+ *  - 직전 status 에 cooldownUntil 이 있으면 그 값을 그대로 따른다 */
+function cooldownUntilMs(cd, st) {
+  if (!cd || !st) return 0;
+  if (st.cooldownUntil) {
+    const t = Date.parse(st.cooldownUntil);
+    return Number.isFinite(t) ? t : 0;
+  }
+  const at = Date.parse(st.checkedAt || '');
+  if (!Number.isFinite(at)) return 0;
+  if (st.ok) return at + cd.okIntervalMs;
+  if (BLOCK_HTTP.has(Number(st.httpStatus))) return at + blockBackoffMs(cd, st.blockedStreak || 1);
+  return 0;
+}
+
 function toKst(iso) {
   const d = new Date(new Date(iso).getTime() + 9 * 3600 * 1000);
   const p = (n) => String(n).padStart(2, '0');
@@ -1776,7 +1811,7 @@ async function main() {
   try { prev = JSON.parse(await readFile(OPTS.out, 'utf8')); } catch { /* 첫 실행 */ }
   const prevBySite = new Map();
   for (const it of prev?.items || []) {
-    if (it.sample || it.stale) continue;
+    if (it.sample) continue; // 예시 카드는 절대 이어받지 않는다 (직전 수집분이 stale 이어도 계속 유지)
     if (!prevBySite.has(it.site)) prevBySite.set(it.site, []);
     prevBySite.get(it.site).push(it);
   }
@@ -1793,37 +1828,70 @@ async function main() {
     const label = `[${i + 1}/${sites.length}] ${site.name}`;
     const checkedAt = nowIso();
     const t0 = Date.now();
-    try {
-      const res = await site.collect();
-      if (!res.items.length) throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: res.httpStatus, bytes: res.bytes }), { ms: res.ms });
-      const ranked = withRank(res.items, site);
-      items.push(...ranked);
-      status[site.id] = {
-        name: site.name, ok: true, count: ranked.length, error: null, hint: null,
-        httpStatus: res.httpStatus ?? null, bytes: res.bytes ?? null, ms: res.ms ?? (Date.now() - t0),
-        source: res.source || site.url, checkedAt, sample: false, stale: false, carriedOver: 0,
-      };
-      log(`${label}  ✅ 성공 ${ranked.length}건  (${((res.ms ?? Date.now() - t0) / 1000).toFixed(2)}s, ${Math.round((res.bytes || 0) / 1024)}KB)`);
-    } catch (err) {
-      const ms = err.ms ?? (Date.now() - t0);
+    const prevSt = prevStatus[site.id] || null;
+    const cd = site.cooldown || null;
+    const cdUntil = cd && !OPTS.force ? cooldownUntilMs(cd, prevSt) : 0;
+
+    if (cd && cdUntil > Date.now()) {
+      /* v4.5.5 — 쿨다운: 사이트를 다시 두드리지 않고 직전 실제 수집분을 그대로 유지한다 */
       const prevItems = prevBySite.get(site.id) || [];
-      let carried = 0;
-      let usedSample = false;
-      if (prevItems.length) {
-        // 이전 실제 수집분 유지 (실제 데이터, stale 표시)
-        carried = prevItems.length;
-        items.push(...prevItems.map((it) => ({ ...it, stale: true, collectedAt: it.collectedAt || prev?.meta?.updatedAt || null })));
-      } else if (OPTS.samples) {
-        const smp = buildSamples(site);
-        if (smp.length) { items.push(...smp); usedSample = true; }
-      }
+      if (prevItems.length) items.push(...prevItems.map((it) => ({ ...it, stale: true, collectedAt: it.collectedAt || prev?.meta?.updatedAt || null })));
+      const untilIso = new Date(cdUntil).toISOString();
+      const blockedPrev = BLOCK_HTTP.has(Number(prevSt?.httpStatus));
+      const prevAt = Date.parse(prevSt?.checkedAt || '');
+      const waitMin = Number.isFinite(prevAt) ? Math.max(1, Math.round((cdUntil - prevAt) / 60000)) : 0;
       status[site.id] = {
-        name: site.name, ok: false, count: 0, error: err.message || String(err), hint: err.hint || null,
-        httpStatus: err.httpStatus ?? null, bytes: err.bytes ?? null, ms,
-        source: site.url, checkedAt, sample: usedSample, stale: carried > 0, carriedOver: carried,
+        name: site.name, ok: false, count: 0,
+        error: `쿨다운 — ${toKst(untilIso)} 이후 재시도`,
+        hint: blockedPrev ? `직전 HTTP ${prevSt.httpStatus} 차단${waitMin ? ` — ${waitMin}분 백오프` : ' 백오프'}` : `직전 성공 후 최소 수집 간격(${Math.round(cd.okIntervalMs / 60000)}분) 유지`,
+        httpStatus: blockedPrev ? prevSt.httpStatus : null, bytes: null, ms: 0,
+        source: site.url, checkedAt, sample: false, stale: prevItems.length > 0, carriedOver: prevItems.length,
+        cooldown: true, cooldownUntil: untilIso,
+        lastOkAt: prevSt?.lastOkAt || (prevSt?.ok ? prevSt.checkedAt : null) || null,
+        blockedStreak: Number(prevSt?.blockedStreak) || (blockedPrev ? 1 : 0),
       };
-      const extra = carried ? `이전 수집분 ${carried}건 유지` : usedSample ? `예시 ${SAMPLES[site.id]?.length || 0}건 표시` : '표시할 항목 없음';
-      log(`${label}  ⚠️ 실패: ${err.message}${err.hint ? ` (${err.hint})` : ''}  → ${extra}`);
+      log(`${label}  ⏸ 쿨다운 (${toKst(untilIso)} 이후 재시도) → ${prevItems.length ? `이전 수집분 ${prevItems.length}건 유지` : '표시할 항목 없음'}`);
+    } else {
+      try {
+        const res = await site.collect();
+        if (!res.items.length) throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: res.httpStatus, bytes: res.bytes }), { ms: res.ms });
+        const ranked = withRank(res.items, site);
+        items.push(...ranked);
+        status[site.id] = {
+          name: site.name, ok: true, count: ranked.length, error: null, hint: null,
+          httpStatus: res.httpStatus ?? null, bytes: res.bytes ?? null, ms: res.ms ?? (Date.now() - t0),
+          source: res.source || site.url, checkedAt, sample: false, stale: false, carriedOver: 0,
+          ...(cd ? { cooldownUntil: new Date(Date.parse(checkedAt) + cd.okIntervalMs).toISOString(), lastOkAt: checkedAt, blockedStreak: 0 } : {}),
+        };
+        log(`${label}  ✅ 성공 ${ranked.length}건  (${((res.ms ?? Date.now() - t0) / 1000).toFixed(2)}s, ${Math.round((res.bytes || 0) / 1024)}KB)`);
+      } catch (err) {
+        const ms = err.ms ?? (Date.now() - t0);
+        const prevItems = prevBySite.get(site.id) || [];
+        let carried = 0;
+        let usedSample = false;
+        if (prevItems.length) {
+          // 직전 실제 수집분 유지 (실제 데이터, stale 표시) — 연속 실패에도 계속 유지한다
+          carried = prevItems.length;
+          items.push(...prevItems.map((it) => ({ ...it, stale: true, collectedAt: it.collectedAt || prev?.meta?.updatedAt || null })));
+        } else if (OPTS.samples) {
+          const smp = buildSamples(site);
+          if (smp.length) { items.push(...smp); usedSample = true; }
+        }
+        const blocked = BLOCK_HTTP.has(Number(err.httpStatus));
+        const streak = blocked ? (Number(prevSt?.blockedStreak) || 0) + 1 : 0;
+        status[site.id] = {
+          name: site.name, ok: false, count: 0, error: err.message || String(err), hint: err.hint || null,
+          httpStatus: err.httpStatus ?? null, bytes: err.bytes ?? null, ms,
+          source: site.url, checkedAt, sample: usedSample, stale: carried > 0, carriedOver: carried,
+          ...(cd ? {
+            cooldownUntil: blocked ? new Date(Date.parse(checkedAt) + blockBackoffMs(cd, streak)).toISOString() : null,
+            lastOkAt: prevSt?.lastOkAt || (prevSt?.ok ? prevSt.checkedAt : null) || null,
+            blockedStreak: streak,
+          } : {}),
+        };
+        const extra = carried ? `이전 수집분 ${carried}건 유지` : usedSample ? `예시 ${SAMPLES[site.id]?.length || 0}건 표시` : '표시할 항목 없음';
+        log(`${label}  ⚠️ 실패: ${err.message}${err.hint ? ` (${err.hint})` : ''}  → ${extra}`);
+      }
     }
 
     if (i < sites.length - 1) {
@@ -1833,14 +1901,14 @@ async function main() {
     }
   }
 
-  // --only 실행 시: 이번에 수집하지 않은 사이트의 기존 상태/항목은 그대로 보존
+  // --only 실행 시: 이번에 수집하지 않은 사이트의 기존 상태/항목은 그대로 보존 (예시 카드는 보존하지 않는다)
   if (OPTS.only && prev) {
     const done = new Set(sites.map((s) => s.id));
     for (const [sid, st] of Object.entries(prevStatus)) {
-      if (!done.has(sid)) status[sid] = st;
+      if (!done.has(sid)) status[sid] = { ...st, sample: false };
     }
     for (const it of prev.items || []) {
-      if (!done.has(it.site)) items.push(it);
+      if (!done.has(it.site) && !it.sample) items.push(it);
     }
   }
 
@@ -1946,11 +2014,11 @@ async function main() {
 
   log('');
   log(`📦 저장 완료 → ${OPTS.out}`);
-  log(`   실제 ${realCount}건${staleCount ? ` · 이전분 ${staleCount}건` : ''} · 수집 대기 예시 ${sampleCount}건 · 총 ${finalItems.length}건 (${((Date.now() - started) / 1000).toFixed(1)}s)`);
+  log(`   실제 ${realCount}건${staleCount ? ` · 이전분 ${staleCount}건` : ''} · 예시(로컬) ${sampleCount}건 · 총 ${finalItems.length}건 (${((Date.now() - started) / 1000).toFixed(1)}s)`);
   log(`   🔀 교차 사이트 중복 병합: ${mergeResult.merged.length}묶음 · ${mergedCount}건 제거`);
   for (const id of siteOrder) {
     const s = statusOrdered[id];
-    if (s) log(`   - ${s.name.padEnd(5, ' ')} ${s.ok ? `성공 ${s.count}건` : `실패 (${s.error})`}`);
+    if (s) log(`   - ${s.name.padEnd(5, ' ')} ${s.ok ? `성공 ${s.count}건` : s.cooldown ? `⏸ ${s.error}` : `실패 (${s.error})`}`);
   }
   const crossItems = finalItems.filter((it) => it.crossHot).length;
   log(`   ⚡ 여러 곳 화제: 키워드 ${cross.topics.length}개 · 배지 글 ${crossItems}건`);
@@ -1969,6 +2037,10 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 export {
+  parseArgs,
+  cooldownUntilMs,
+  blockBackoffMs,
+  BLOCK_HTTP,
   parseDogdrip,
   parseTheqoo,
   parseNatepann,

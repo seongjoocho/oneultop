@@ -7,10 +7,12 @@ rem  Oneultop - ALL 15 sites collection + GitHub push
 rem  Sites: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien,
 rem         bobaedream, instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu
 rem  1) git pull --rebase --autostash origin main
-rem  2) node collector/collect.mjs --delay=0   (all sites, default/all mode)
+rem  2) node collector/collect.mjs --delay=0 --no-samples   (all sites, default/all mode)
 rem  3) commit app/data/feed.json only when changed
 rem  4) push origin HEAD:main - Vercel auto redeploys when connected
 rem  NOTE: damoang/algumon are on hold (Cloudflare/bot block) and not collected.
+rem  NOTE: --no-samples is the collector default now - live feed never shows sample cards.
+rem        fmkorea has a built-in cooldown (60 min after success, 60->120 min backoff on 435).
 rem  NOTE: keep this file pure ASCII with CRLF line endings.
 rem        Do NOT add non-ASCII text or LF-only newlines.
 rem ============================================================
@@ -35,8 +37,8 @@ if errorlevel 1 (
 )
 
 echo.
-echo [2/4] Collect ALL 15 sites: collect.mjs --delay=0
-node collector/collect.mjs --delay=0
+echo [2/4] Collect ALL 15 sites: collect.mjs --delay=0 --no-samples
+node collector/collect.mjs --delay=0 --no-samples
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="2" echo [oneultop] WARN: no site succeeded this run. Check meta.status in feed.json.

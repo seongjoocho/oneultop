@@ -98,11 +98,11 @@
       }
     ],
     "totals": {
-      "all": 343,
-      "real": 340,
-      "stale": 0,
-      "sample": 3,
-      "merged": 4
+      "all": 362,
+      "real": 339,
+      "stale": 23,
+      "sample": 0,
+      "merged": 1
     },
     "status": {
       "fmkorea": {
@@ -116,9 +116,12 @@
         "ms": 531,
         "source": "https://www.fmkorea.com/best",
         "checkedAt": "2026-12-24T22:15:05.494Z",
-        "sample": true,
-        "stale": false,
-        "carriedOver": 0
+        "sample": false,
+        "stale": true,
+        "carriedOver": 23,
+        "lastOkAt": "2026-12-24T20:15:05.907Z",
+        "blockedStreak": 4,
+        "cooldownUntil": "2026-12-25T00:15:05.494Z"
       },
       "dogdrip": {
         "name": "개드립",
@@ -348,6 +351,17 @@
           "posts": 9
         },
         {
+          "keyword": "탄핵",
+          "count": 4,
+          "sites": [
+            "fmkorea",
+            "theqoo",
+            "inven",
+            "82cook"
+          ],
+          "posts": 5
+        },
+        {
           "keyword": "많이",
           "count": 4,
           "sites": [
@@ -355,16 +369,6 @@
             "clien",
             "82cook",
             "ygosu"
-          ],
-          "posts": 4
-        },
-        {
-          "keyword": "탄핵",
-          "count": 3,
-          "sites": [
-            "theqoo",
-            "inven",
-            "82cook"
           ],
           "posts": 4
         },
@@ -377,6 +381,15 @@
             "inven"
           ],
           "posts": 3
+        },
+        {
+          "keyword": "총학생회장이",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "clien"
+          ],
+          "posts": 2
         },
         {
           "keyword": "나홀로집에",
@@ -397,11 +410,29 @@
           "posts": 2
         },
         {
+          "keyword": "stars",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "ppomppu"
+          ],
+          "posts": 1
+        },
+        {
           "keyword": "시국선언",
           "count": 2,
           "sites": [
             "clien",
             "bobaedream"
+          ],
+          "posts": 3
+        },
+        {
+          "keyword": "학생총회",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "clien"
           ],
           "posts": 3
         },
@@ -460,6 +491,15 @@
           "posts": 2
         },
         {
+          "keyword": "자유발언",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "bobaedream"
+          ],
+          "posts": 2
+        },
+        {
           "keyword": "탄핵소추",
           "count": 2,
           "sites": [
@@ -478,6 +518,15 @@
           "posts": 1
         },
         {
+          "keyword": "제주대",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "bobaedream"
+          ],
+          "posts": 16
+        },
+        {
           "keyword": "이재명",
           "count": 2,
           "sites": [
@@ -485,6 +534,15 @@
             "82cook"
           ],
           "posts": 3
+        },
+        {
+          "keyword": "김어준",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "clien"
+          ],
+          "posts": 2
         },
         {
           "keyword": "똑같이",
@@ -550,6 +608,15 @@
           "posts": 2
         },
         {
+          "keyword": "올해의",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "mlbpark"
+          ],
+          "posts": 2
+        },
+        {
           "keyword": "완전히",
           "count": 2,
           "sites": [
@@ -604,11 +671,38 @@
           "posts": 2
         },
         {
+          "keyword": "재밌는",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "clien"
+          ],
+          "posts": 2
+        },
+        {
           "keyword": "하시면",
           "count": 2,
           "sites": [
             "ruliweb",
             "clien"
+          ],
+          "posts": 2
+        },
+        {
+          "keyword": "학생의",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "theqoo"
+          ],
+          "posts": 2
+        },
+        {
+          "keyword": "한국사",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "theqoo"
           ],
           "posts": 2
         },
@@ -643,62 +737,17 @@
     },
     "merged": [
       {
-        "kept": "ruliweb-77853373",
-        "keptSite": "ruliweb",
+        "kept": "fmkorea-10688600864",
+        "keptSite": "fmkorea",
         "dropped": [
-          "dogdrip-741282877"
+          "ppomppu-758840"
         ],
         "droppedSites": [
-          "dogdrip"
+          "ppomppu"
         ],
         "sites": [
-          "dogdrip",
-          "ruliweb"
-        ],
-        "reason": "title"
-      },
-      {
-        "kept": "theqoo-4443771379",
-        "keptSite": "theqoo",
-        "dropped": [
-          "instiz-7939739"
-        ],
-        "droppedSites": [
-          "instiz"
-        ],
-        "sites": [
-          "theqoo",
-          "instiz"
-        ],
-        "reason": "title"
-      },
-      {
-        "kept": "clien-19314258",
-        "keptSite": "clien",
-        "dropped": [
-          "inven-2767540"
-        ],
-        "droppedSites": [
-          "inven"
-        ],
-        "sites": [
-          "clien",
-          "inven"
-        ],
-        "reason": "title"
-      },
-      {
-        "kept": "humoruniv-1437467",
-        "keptSite": "humoruniv",
-        "dropped": [
-          "bobaedream-1058013"
-        ],
-        "droppedSites": [
-          "bobaedream"
-        ],
-        "sites": [
-          "bobaedream",
-          "humoruniv"
+          "fmkorea",
+          "ppomppu"
         ],
         "reason": "title"
       }
@@ -706,81 +755,861 @@
   },
   "items": [
     {
-      "id": "fmkorea-sample-1",
+      "id": "fmkorea-10687845555",
       "site": "fmkorea",
+      "title": "제주대 재학생 \" 너네 도대체 오늘 오후 5시까지 뭐했냐 ? \"",
+      "url": "https://www.fmkorea.com/10687845555",
+      "comments": 163,
+      "views": null,
+      "votes": 1534,
+      "time": "8 시간 전",
+      "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
       "rank": 1,
-      "title": "에펨코리아 포텐 인기글 제목이 여기에 표시돼요 (예시)",
-      "url": null,
-      "comments": null,
-      "views": null,
-      "votes": null,
-      "time": null,
-      "category": null,
-      "sample": true,
-      "stale": false,
-      "collectedAt": "2026-12-24T22:15:13.480Z",
-      "firstSeen": "2026-12-24T22:15:13.480Z",
-      "prev": null,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:15:15.763Z",
+      "prev": {
+        "comments": 163,
+        "votes": 1534,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
         "views": 0,
-        "minutes": 0
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
       }
     },
     {
-      "id": "fmkorea-sample-2",
+      "id": "fmkorea-10687506851",
       "site": "fmkorea",
+      "title": "김어준: 저는 물욕이 없습니다",
+      "url": "https://www.fmkorea.com/10687506851",
+      "comments": 614,
+      "views": null,
+      "votes": 2882,
+      "time": "11 시간 전",
+      "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
       "rank": 2,
-      "title": "집 갤럭시북(국내 IP)에서 수집되면 실제 제목으로 바뀌어요 (예시)",
-      "url": null,
-      "comments": null,
-      "views": null,
-      "votes": null,
-      "time": null,
-      "category": null,
-      "sample": true,
-      "stale": false,
-      "collectedAt": "2026-12-24T22:15:13.480Z",
-      "firstSeen": "2026-12-24T22:15:13.480Z",
-      "prev": null,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T20:15:16.075Z",
+      "prev": {
+        "comments": 614,
+        "votes": 2882,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
         "views": 0,
-        "minutes": 0
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "김어준"
       }
     },
     {
-      "id": "fmkorea-sample-3",
+      "id": "fmkorea-10686707261",
       "site": "fmkorea",
+      "title": "한국사 최태성강사 인스타 업로드.jpg",
+      "url": "https://www.fmkorea.com/10686707261",
+      "comments": 775,
+      "views": null,
+      "votes": 3957,
+      "time": "16 시간 전",
+      "category": "유머 - 이슈",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
       "rank": 3,
-      "title": "에펨코리아 · 포텐터짐 / 유머 게시판 (예시)",
-      "url": null,
-      "comments": null,
-      "views": null,
-      "votes": null,
-      "time": null,
-      "category": null,
-      "sample": true,
-      "stale": false,
-      "collectedAt": "2026-12-24T22:15:13.480Z",
-      "firstSeen": "2026-12-24T22:15:13.480Z",
-      "prev": null,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T20:15:16.075Z",
+      "prev": {
+        "comments": 775,
+        "votes": 3957,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
       "delta": {
         "comments": 0,
         "votes": 0,
         "views": 0,
-        "minutes": 0
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "theqoo"
+        ],
+        "keyword": "한국사"
+      }
+    },
+    {
+      "id": "fmkorea-10688867156",
+      "site": "fmkorea",
+      "title": "제주대 중운위 입장문",
+      "url": "https://www.fmkorea.com/10688867156",
+      "comments": 24,
+      "views": null,
+      "votes": 57,
+      "time": "2 분 전",
+      "category": "유머 - 이슈",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 4,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T20:15:16.075Z",
+      "prev": {
+        "comments": 24,
+        "votes": 57,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10686065743",
+      "site": "fmkorea",
+      "title": "잔다르크 신념과 왕관 1화 만화 프로그램 제작",
+      "url": "https://www.fmkorea.com/10686065743",
+      "comments": 33,
+      "views": null,
+      "votes": 26,
+      "time": "3 분 전",
+      "category": "미스터리 - 역사/일화",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 5,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T20:15:16.075Z",
+      "prev": {
+        "comments": 33,
+        "votes": 26,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true
+    },
+    {
+      "id": "fmkorea-10688842447",
+      "site": "fmkorea",
+      "title": "제주대 임시 의장단 \" 줌 링크 드디어 발송 되었다. 박수한번 달라 \"",
+      "url": "https://www.fmkorea.com/10688842447",
+      "comments": 17,
+      "views": null,
+      "votes": 88,
+      "time": "6 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 6,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T20:15:16.075Z",
+      "prev": {
+        "comments": 17,
+        "votes": 88,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688862856",
+      "site": "fmkorea",
+      "title": "제주대 수학과 학생의 심금을 울리는 명연설ㅠㅠ",
+      "url": "https://www.fmkorea.com/10688862856",
+      "comments": 8,
+      "views": null,
+      "votes": 166,
+      "time": "17 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 7,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T20:15:16.075Z",
+      "prev": {
+        "comments": 8,
+        "votes": 166,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688854772",
+      "site": "fmkorea",
+      "title": "백승욱 중앙대 교수님 학생총회 지지를 위해 민교협 탈퇴",
+      "url": "https://www.fmkorea.com/10688854772",
+      "comments": 20,
+      "views": null,
+      "votes": 258,
+      "time": "25 분 전",
+      "category": "유머 - 이슈",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 8,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T20:15:16.075Z",
+      "prev": {
+        "comments": 20,
+        "votes": 258,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "학생총회"
+      }
+    },
+    {
+      "id": "fmkorea-10688789315",
+      "site": "fmkorea",
+      "title": "제주대 동아리 연합회도 인스타 비공",
+      "url": "https://www.fmkorea.com/10688789315",
+      "comments": 21,
+      "views": null,
+      "votes": 143,
+      "time": "30 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 9,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:45:16.390Z",
+      "prev": {
+        "comments": 21,
+        "votes": 143,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688861397",
+      "site": "fmkorea",
+      "title": "제주대 학생 자유발언 \" 흰 옷에 검은 것이 묻는다고 해서 검은 옷이라고 생각하지 않는다 \"",
+      "url": "https://www.fmkorea.com/10688861397",
+      "comments": 19,
+      "views": null,
+      "votes": 203,
+      "time": "30 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 10,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:45:16.390Z",
+      "prev": {
+        "comments": 19,
+        "votes": 203,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "자유발언"
+      }
+    },
+    {
+      "id": "fmkorea-10688845885",
+      "site": "fmkorea",
+      "title": "제주대 중앙운영위원회 비리 의혹",
+      "url": "https://www.fmkorea.com/10688845885",
+      "comments": 71,
+      "views": null,
+      "votes": 273,
+      "time": "46 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 11,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:45:16.390Z",
+      "prev": {
+        "comments": 71,
+        "votes": 273,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688846116",
+      "site": "fmkorea",
+      "title": "제주대 임시 의장 \" 20조 2항에 따라 총학생회장이 진행했던 모든 회의들은 무효, 초기화 된다. \"",
+      "url": "https://www.fmkorea.com/10688846116",
+      "comments": 27,
+      "views": null,
+      "votes": 365,
+      "time": "53 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 12,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:45:16.390Z",
+      "prev": {
+        "comments": 27,
+        "votes": 365,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "총학생회장이"
+      }
+    },
+    {
+      "id": "fmkorea-10688761683",
+      "site": "fmkorea",
+      "title": "아니 제주대 핑크머리좌 육지생이신가?ㅋㅋㅋㅋㅋ",
+      "url": "https://www.fmkorea.com/10688761683",
+      "comments": 24,
+      "views": null,
+      "votes": 151,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 13,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:15:15.763Z",
+      "prev": {
+        "comments": 24,
+        "votes": 151,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688594418",
+      "site": "fmkorea",
+      "title": "[제주대 속보] 의사봉 없이 폐회 선언 ㄷㄷㄷㄷㄷ",
+      "url": "https://www.fmkorea.com/10688594418",
+      "comments": 32,
+      "views": null,
+      "votes": 144,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 14,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:15:15.763Z",
+      "prev": {
+        "comments": 32,
+        "votes": 144,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true
+    },
+    {
+      "id": "fmkorea-10688842693",
+      "site": "fmkorea",
+      "title": "현장입니다 . 줌링크 성공적으로 보냈습니다.",
+      "url": "https://www.fmkorea.com/10688842693",
+      "comments": 28,
+      "views": null,
+      "votes": 188,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 15,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:15:15.763Z",
+      "prev": {
+        "comments": 28,
+        "votes": 188,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true
+    },
+    {
+      "id": "fmkorea-10688351460",
+      "site": "fmkorea",
+      "title": "제주대 중앙위원회 \" 우리는 탄핵을 반대하고 있는 사람들이 아니다. \"",
+      "url": "https://www.fmkorea.com/10688351460",
+      "comments": 26,
+      "views": null,
+      "votes": 190,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 16,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:15:15.763Z",
+      "prev": {
+        "comments": 26,
+        "votes": 190,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688824116",
+      "site": "fmkorea",
+      "title": "제주대 예산 운영 및 결산 내역을 GPT로 돌려보면 재밌는 결과가 나옴",
+      "url": "https://www.fmkorea.com/10688824116",
+      "comments": 90,
+      "views": null,
+      "votes": 339,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 17,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T19:15:15.763Z",
+      "prev": {
+        "comments": 90,
+        "votes": 339,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688762586",
+      "site": "fmkorea",
+      "title": "제주대 임시 의장단 \" 구글폼 현실 적으로 시간이 매우 오래 걸린다. 현재 확인은 200명 정도 되었다. 사람을 더 모아달라. \"",
+      "url": "https://www.fmkorea.com/10688762586",
+      "comments": 14,
+      "views": null,
+      "votes": 209,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 18,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T18:45:18.009Z",
+      "prev": {
+        "comments": 14,
+        "votes": 209,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688814010",
+      "site": "fmkorea",
+      "title": "제주대 총학 재밌는거 찾음 (+개인정보)",
+      "url": "https://www.fmkorea.com/10688814010",
+      "comments": 54,
+      "views": null,
+      "votes": 264,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 19,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T18:45:18.009Z",
+      "prev": {
+        "comments": 54,
+        "votes": 264,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10687456699",
+      "site": "fmkorea",
+      "title": "대회&리그&수상 성적 반영 - 득점왕, 도움왕, 발롱도르, 올해의 감독 상 받으면 진짜로 성장하게",
+      "url": "https://www.fmkorea.com/10687456699",
+      "comments": 9,
+      "views": null,
+      "votes": 32,
+      "time": "1 시간 전",
+      "category": "FM27자료실 - 플러그인",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 20,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T18:45:18.009Z",
+      "prev": {
+        "comments": 9,
+        "votes": 32,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "mlbpark"
+        ],
+        "keyword": "올해의"
+      }
+    },
+    {
+      "id": "fmkorea-10688643972",
+      "site": "fmkorea",
+      "title": "방금 왔는데 제주대 goat 이 분 맞냐?",
+      "url": "https://www.fmkorea.com/10688643972",
+      "comments": 41,
+      "views": null,
+      "votes": 194,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 21,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T18:45:18.009Z",
+      "prev": {
+        "comments": 41,
+        "votes": 194,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "제주대"
+      }
+    },
+    {
+      "id": "fmkorea-10688348060",
+      "site": "fmkorea",
+      "title": "제주대 학생 \" 탄핵 연서 요건 충족 시 즉시 임시 의장 선임을 진행하고 즉시 전대위 소집 통보를 진행해라 \"",
+      "url": "https://www.fmkorea.com/10688348060",
+      "comments": 4,
+      "views": null,
+      "votes": 190,
+      "time": "1 시간 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 22,
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T18:45:18.009Z",
+      "prev": {
+        "comments": 4,
+        "votes": 190,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 4,
+        "sites": [
+          "fmkorea",
+          "theqoo",
+          "inven",
+          "82cook"
+        ],
+        "keyword": "탄핵"
+      }
+    },
+    {
+      "id": "fmkorea-10688600864",
+      "site": "fmkorea",
+      "title": "[에픽게임즈] Sea of Stars: Sunset Edition (무료) (무료)",
+      "url": "https://www.fmkorea.com/10688600864",
+      "comments": 71,
+      "views": null,
+      "votes": 101,
+      "time": "1 시간 전",
+      "category": "핫딜 - SW/게임",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 23,
+      "alsoSites": [
+        "ppomppu"
+      ],
+      "alsoUrls": [
+        "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758840"
+      ],
+      "collectedAt": "2026-12-24T20:15:16.075Z",
+      "firstSeen": "2026-12-24T18:45:18.009Z",
+      "prev": {
+        "comments": 71,
+        "votes": 101,
+        "views": null,
+        "collectedAt": "2026-12-24T20:15:16.075Z"
+      },
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 120
+      },
+      "stale": true,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "ppomppu"
+        ],
+        "keyword": "stars"
       }
     },
     {
@@ -2586,8 +3415,9 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
+          "fmkorea",
           "theqoo",
           "inven",
           "82cook"
@@ -3836,36 +4666,6 @@
       }
     },
     {
-      "id": "ppomppu-758840",
-      "site": "ppomppu",
-      "title": "[에픽게임즈] Sea of Stars: Sunset Edition (무료/무료)",
-      "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758840",
-      "comments": 31,
-      "views": 4148,
-      "votes": 5,
-      "time": "Thu, 24 Dec 2026 16:00:32 GMT",
-      "category": "핫딜",
-      "siteName": "뽐뿌",
-      "short": "뽐뿌",
-      "group": "hotdeal",
-      "rank": 3,
-      "hotdeal": true,
-      "collectedAt": "2026-12-24T22:15:13.480Z",
-      "firstSeen": "2026-12-24T21:15:12.745Z",
-      "prev": {
-        "comments": 31,
-        "votes": 5,
-        "views": 3797,
-        "collectedAt": "2026-12-24T21:45:13.941Z"
-      },
-      "delta": {
-        "comments": 0,
-        "votes": 0,
-        "views": 351,
-        "minutes": 30
-      }
-    },
-    {
       "id": "ppomppu-758839",
       "site": "ppomppu",
       "title": "[오늘의집] 헤드앤숄더 샴푸/트리트먼트 850ml/800ml 3개 + 미니샴푸 2개 증정 (22,174원/무배)",
@@ -4522,6 +5322,14 @@
         "votes": 0,
         "views": 8,
         "minutes": 30
+      },
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "총학생회장이"
       }
     },
     {
@@ -4736,6 +5544,14 @@
         "votes": 0,
         "views": 9,
         "minutes": 30
+      },
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "학생총회"
       }
     },
     {
@@ -4765,6 +5581,14 @@
         "votes": 0,
         "views": 15,
         "minutes": 30
+      },
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "재밌는"
       }
     },
     {
@@ -5328,6 +6152,14 @@
         "votes": 10,
         "views": 707,
         "minutes": 30
+      },
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "bobaedream"
+        ],
+        "keyword": "자유발언"
       }
     },
     {
@@ -6651,6 +7483,14 @@
         "votes": 0,
         "views": 0,
         "minutes": 30
+      },
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "mlbpark"
+        ],
+        "keyword": "올해의"
       }
     },
     {
@@ -7255,8 +8095,9 @@
         "minutes": 0
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
+          "fmkorea",
           "theqoo",
           "inven",
           "82cook"
@@ -8553,8 +9394,9 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
+          "fmkorea",
           "theqoo",
           "inven",
           "82cook"

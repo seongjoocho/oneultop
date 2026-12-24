@@ -6,6 +6,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
+  parseArgs,
+  cooldownUntilMs,
+  blockBackoffMs,
   parseFmkorea,
   parseRuliweb,
   parsePpomppuRss,
@@ -508,4 +511,35 @@ test('v4.2.1 불용어: 남을·내가·모든은 3곳 이상 제목에 있어�
     assert.ok(!extractTokens(bad).has(bad), `토큰 후보에서 빠져야 함: ${bad}`);
   }
   assert.ok(kws.includes('산타'), `실제 키워드는 유지: ${kws.join(',')}`);
+});
+
+test('v4.5.5 라이브 예시 카드 차단: 기본 samples=false, --samples 로만 켜지고 --no-samples 는 호환용', () => {
+  assert.equal(parseArgs([]).samples, false);
+  assert.equal(parseArgs(['--samples']).samples, true);
+  assert.equal(parseArgs(['--no-samples']).samples, false);
+  assert.equal(parseArgs(['--force']).force, true);
+  assert.equal(parseArgs([]).force, false);
+  assert.deepEqual(parseArgs(['--only=fmkorea,dogdrip']).only, ['fmkorea', 'dogdrip']);
+});
+
+test('v4.5.5 fmkorea 쿨다운: 성공 후 60분 간격, 차단 시 60분→120분 상한 백오프', () => {
+  const cd = { okIntervalMs: 3600000, blockBackoffMs: 3600000, maxBackoffMs: 7200000 };
+  const T = '2026-12-24T22:15:05.000Z';
+  const at = Date.parse(T);
+  // 직전 성공 → 60분 뒤까지 쉼
+  assert.equal(cooldownUntilMs(cd, { ok: true, checkedAt: T }), at + 3600000);
+  // 직전 435: 연속 1회(또는 예전 feed.json 처럼 streak 없음) → 60분
+  assert.equal(cooldownUntilMs(cd, { ok: false, checkedAt: T, httpStatus: 435, blockedStreak: 1 }), at + 3600000);
+  assert.equal(cooldownUntilMs(cd, { ok: false, checkedAt: T, httpStatus: 435 }), at + 3600000);
+  // 연속 2회 → 120분, 3회 이상은 상한 120분 유지
+  assert.equal(cooldownUntilMs(cd, { ok: false, checkedAt: T, httpStatus: 435, blockedStreak: 2 }), at + 7200000);
+  assert.equal(cooldownUntilMs(cd, { ok: false, checkedAt: T, httpStatus: 435, blockedStreak: 5 }), at + 7200000);
+  assert.equal(blockBackoffMs(cd, 1), 3600000);
+  assert.equal(blockBackoffMs(cd, 2), 7200000);
+  // cooldownUntil 이 저장돼 있으면 그 값 그대로
+  const until = '2026-12-24T23:30:00.000Z';
+  assert.equal(cooldownUntilMs(cd, { ok: false, checkedAt: T, httpStatus: 435, cooldownUntil: until }), Date.parse(until));
+  // 차단이 아닌 실패(타임아웃 등)는 쿨다운 없음 · 쿨다운 설정 없는 사이트도 없음
+  assert.equal(cooldownUntilMs(cd, { ok: false, checkedAt: T, httpStatus: null }), 0);
+  assert.equal(cooldownUntilMs(null, { ok: true, checkedAt: T }), 0);
 });

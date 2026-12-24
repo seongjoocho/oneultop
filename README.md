@@ -35,7 +35,7 @@ work/oneultop/
 ├─ tools/capture_preview_v3.py   v3 캡처(TOP·온보딩) + 동작 자동 검증
 └─ collector/                    ← 14곳 통합 수집기
    ├─ collect.mjs                Node 18+ 무의존성 수집기 (순차 · 1.5~2초 딜레이 · 15초 타임아웃)
-   ├─ samples.mjs                해외 IP에서 막히는 사이트용 "수집 대기 예시" 카드 문구
+   ├─ samples.mjs                "예시" 카드 문구 — 로컬 미리보기(`--samples`) 전용 (라이브 feed.json 에는 절대 안 들어감)
    ├─ run_collect.bat            Windows 더블클릭/작업 스케줄러용 — 14곳 전부 수집 (UTF-8)
    ├─ run_domestic.bat           갤럭시북용 — 국내 4곳(에펨·루리웹·뽐뿌·웃긴대학) 수집 + git pull/commit/push 한 번에
    └─ README.md                  실행법 · 사이트별 현황 · GitHub Actions · Capacitor/스토어 체크리스트
@@ -67,7 +67,7 @@ node work/oneultop/collector/collect.mjs        # 14곳 순차 수집 → app/da
 - 해외 IP(현재 환경)에서도 10곳, 국내 IP(갤럭시북)에서 4곳이 수집됩니다. 2026-12-24 기준 **14곳 전부 `ok: true`**.
 - **에펨코리아 · 루리웹 · 뽐뿌 · 웃긴대학** 실데이터는 국내 IP(집 갤럭시북)에서 채워지며, `--only` 실행 시 기존 실수집분이 보존됩니다.
 - **다모앙 · 알구몬**은 Cloudflare 챌린지·봇 차단으로 수집 목록에서 제외(보류)했습니다. 파서 함수는 재개 대비로 코드에만 남겨 둡니다.
-- 실패 사이트는 이전 실제 수집분이 있으면 `stale: true`로 유지합니다. 자세한 내용은 `collector/README.md`.
+- 실패 사이트는 이전 실제 수집분이 있으면 `stale: true`로 유지하고(연속 실패에도 계속 유지), 실제 수집분이 없으면 0건으로 숨깁니다. **예시(sample) 카드는 라이브 피드에 넣지 않습니다**(기본 `--no-samples`, `--samples` 로만 켜짐). fmkorea 는 435 차단을 피하도록 성공 후 60분 간격·차단 시 60→120분 백오프 쿨다운이 있습니다. 자세한 내용은 `collector/README.md`.
 
 ## 데이터·광고 자리 요약
 
