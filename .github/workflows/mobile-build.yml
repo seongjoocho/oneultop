@@ -1,0 +1,83 @@
+name: 오늘의탑 앱 빌드 검증 (Android·iOS)
+
+# 수동 실행 전용입니다. 서명 없이 "빌드가 되는지"만 확인하며 스토어에 올리지 않습니다.
+on:
+  workflow_dispatch:
+    inputs:
+      platform:
+        description: 빌드할 플랫폼
+        type: choice
+        default: both
+        options: [both, android, ios]
+      android_runner:
+        description: Android 러너 (비공개 저장소는 ubuntu-latest 쪽이 분당 요금이 저렴)
+        type: choice
+        default: macos-26
+        options: [macos-26, ubuntu-latest]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oneultop-mobile-build
+  cancel-in-progress: true
+
+jobs:
+  android:
+    if: inputs.platform != 'ios'
+    runs-on: ${{ inputs.android_runner }}
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm test
+      - run: npm run sync:android
+      - name: 디버그 APK + 릴리스 AAB 빌드
+        working-directory: mobile/android
+        run: sh ./gradlew --no-daemon assembleDebug bundleRelease
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oneultop-android
+          if-no-files-found: error
+          retention-days: 7
+          path: |
+            mobile/android/app/build/outputs/apk/debug/*.apk
+            mobile/android/app/build/outputs/bundle/release/*.aab
+
+  ios:
+    if: inputs.platform != 'android'
+    runs-on: macos-26
+    timeout-minutes: 45
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run sync:ios
+      - name: Xcode · SDK 버전 확인
+        run: xcodebuild -version -sdk iphoneos
+      - name: 릴리스 빌드 (서명 없음)
+        working-directory: mobile/ios/App
+        run: |
+          xcodebuild -project App.xcodeproj -scheme App -configuration Release \
+            -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build
