@@ -1802,8 +1802,9 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
 
 /* ─────────────────────────── v3.5 ─────────────────────────── */
 
-/* 1) 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (0.95초 · 무음 · 세션당 1회)
-      0.00–0.48s 점 14개 점등 후 중앙 수렴 · 0.45–0.72s 로고 스냅 · 0.66–0.90s 워드마크 · 0.90–1.00s 크로스페이드 */
+/* 1) 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (약 1.4초 · 무음 · 세션당 1회)
+      v4.2.2 — 0.00–0.68s 점 14개 점등 후 중앙 수렴 · 0.50–0.82s 로고 스냅 · 0.82–1.38s 광 링 ·
+      0.74–1.02s 워드마크 · 1.02–1.40s 또렷하게 머무름(≈0.4s) · 1.40–1.64s 페이드/스케일 아웃 */
 .splash {
   position: fixed;
   inset: 0;
@@ -1811,10 +1812,11 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
   display: grid;
   place-items: center;
   background: #F5F7FA;
-  transition: opacity 180ms var(--spring), visibility 180ms var(--spring);
+  transition: opacity 240ms var(--spring), visibility 240ms var(--spring);
 }
 .splash.is-hiding { opacity: 0; visibility: hidden; pointer-events: none; }
-.splash-stage { position: relative; width: 0; height: 0; }
+.splash-stage { position: relative; width: 0; height: 0; transition: transform 240ms var(--spring); }
+.splash.is-hiding .splash-stage { transform: scale(0.94); }
 .sp-dot {
   position: absolute;
   left: 50%;
@@ -1827,7 +1829,7 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
   box-shadow: 0 0 8px rgba(76, 125, 255, 0.45);
   opacity: 0;
   transform: translate(var(--sx, 0), var(--sy, 0)) scale(0.6);
-  animation: otop-sp-converge 480ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both;
+  animation: otop-sp-converge 520ms cubic-bezier(0.16, 1, 0.3, 1) var(--d, 0ms) both;
 }
 @keyframes otop-sp-converge {
   0% { opacity: 0; transform: translate(var(--sx, 0), var(--sy, 0)) scale(0.6); }
@@ -1850,12 +1852,26 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
   box-shadow: 0 18px 42px rgba(59, 91, 255, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   opacity: 0;
   transform: scale(0.86);
-  animation: otop-sp-logo 270ms cubic-bezier(0.22, 1, 0.36, 1) 450ms both;
+  animation: otop-sp-logo 320ms cubic-bezier(0.22, 1, 0.36, 1) 500ms both;
 }
 @keyframes otop-sp-logo {
-  0% { opacity: 0; transform: scale(0.86); }
-  55% { opacity: 1; transform: scale(1.03); }
+  0% { opacity: 0; transform: scale(0.84); }
+  60% { opacity: 1; transform: scale(1.04); }
   100% { opacity: 1; transform: scale(1); }
+}
+/* v4.2.2 — 로고가 자리 잡은 뒤 한 번 퍼지는 광 링 (머무는 0.4초를 살아 있게) */
+.splash-mark::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  pointer-events: none;
+  box-shadow: 0 0 0 0 rgba(76, 125, 255, 0.42);
+  animation: otop-sp-ring 560ms cubic-bezier(0.22, 1, 0.36, 1) 820ms both;
+}
+@keyframes otop-sp-ring {
+  0% { box-shadow: 0 0 0 0 rgba(76, 125, 255, 0.42); }
+  100% { box-shadow: 0 0 0 22px rgba(76, 125, 255, 0); }
 }
 .splash-word {
   display: block;
@@ -1865,11 +1881,12 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
   line-height: 1;
   color: #FFFFFF;
   opacity: 0;
-  transform: scale(0.9) translateY(2px);
-  animation: otop-sp-word 240ms cubic-bezier(0.22, 1, 0.36, 1) 660ms both;
+  transform: scale(0.88) translateY(4px);
+  animation: otop-sp-word 280ms cubic-bezier(0.22, 1, 0.36, 1) 740ms both;
 }
 @keyframes otop-sp-word {
-  0% { opacity: 0; transform: scale(0.9) translateY(2px); }
+  0% { opacity: 0; transform: scale(0.88) translateY(4px); }
+  65% { opacity: 1; transform: scale(1.02) translateY(0); }
   100% { opacity: 1; transform: scale(1) translateY(0); }
 }
 /* 다크: 매트 다크 배경 + 살짝 발광하는 점·테두리 광 */
@@ -1878,6 +1895,7 @@ html[data-theme="dark"] .sp-dot { box-shadow: 0 0 10px rgba(108, 155, 255, 0.85)
 html[data-theme="dark"] .splash-mark { box-shadow: 0 0 46px rgba(76, 125, 255, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 1px rgba(140, 170, 255, 0.18); }
 /* prefers-reduced-motion: 점 없이 로고 150ms 페이드 */
 .splash.is-reduced .sp-dot { display: none; }
+.splash.is-reduced .splash-mark::after { display: none; }
 .splash.is-reduced .splash-mark { animation: otop-sp-logo-reduced 150ms ease both; }
 .splash.is-reduced .splash-word { animation: none; opacity: 1; transform: none; }
 @keyframes otop-sp-logo-reduced {
@@ -2271,6 +2289,7 @@ html[data-theme="dark"] .stale-badge { background: #3A2A12; color: #FFC078; }
   /* v3.5 — 스플래시만 예외: 점 없이 로고 150ms 페이드 */
   .splash { transition: opacity 0.12s ease !important; }
   .splash.is-reduced .sp-dot { display: none; }
+  .splash.is-reduced .splash-mark::after { display: none; }
   .splash.is-reduced .splash-mark { animation: otop-sp-logo-reduced 150ms ease both !important; }
   .splash.is-reduced .splash-word { opacity: 1; transform: none; }
 }

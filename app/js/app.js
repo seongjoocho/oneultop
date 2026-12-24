@@ -1,5 +1,6 @@
 /* ============================================================
-   오늘의탑 v4.2.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.2.2 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.2.2: 오프닝 스플래시 「14점 수렴 → 오탑」 1.4초로 여유 있게(로고 또렷하게 ~0.4초 머문 뒤 페이드/스케일 아웃) · 캐시 버스터(?v=422)
    - v4.2.1: 캐시 버스터(?v=421) · '지금 화제' 불용어 제거(남을·내가·모든) · ↑/↓ 스크롤 버튼 1개 전환(맨 위로/맨 아래로)
    - v4.2: 인터럽트 가능한 rAF 물리 스프링(탭 연타에도 x0·v0 이어받기) · 스크롤 연동(--sy·독 미세 반응·유리 ↑ 버튼) ·
            시트 드래그 닫기(속도·러버밴드) · 스태거 24ms×8 · 힙한 워딩 전면 교체 · SVG 선 굵기 1.75 통일
@@ -2939,7 +2940,7 @@ async function init() {
     el[id] = $(id);
   }
 
-  /* v3.5 — 0.8초 오탑 브랜드 스플래시 (세션당 1회 · prefers-reduced-motion 존중) */
+  /* v3.5 — 1.4초 오탑 브랜드 스플래시 (세션당 1회 · prefers-reduced-motion 존중) */
   initSplash();
 
   /* v3.5 — 화면 모드 복원 (시스템 / 라이트 / 다크) */
@@ -3040,7 +3041,7 @@ async function init() {
   if (query === '1') openOnboarding('settings');
 }
 
-/* v3.5 — 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (약 0.95초 · 무음 · 세션당 1회 · prefers-reduced-motion 시 점 없이 150ms 페이드) */
+/* v3.5 — 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · prefers-reduced-motion 시 점 없이 150ms 페이드) */
 function initSplash() {
   const sp = el.splash;
   if (!sp) return;
@@ -3054,11 +3055,20 @@ function initSplash() {
     setTimeout(() => sp.remove(), 1060);
     return;
   }
-  // 0.90~1.00s: 첫 화면과 부드럽게 크로스페이드 종료
-  setTimeout(() => {
+  // v4.2.2 — 워드마크가 다 나타난 뒤 또렷하게 0.38초 머물렀다가 0.24초 페이드/스케일 아웃 (총 약 1.4s + 0.24s)
+  // CSS 애니메이션은 「첫 프레임」에 시작하고 부팅이 느린 기기에서는 그 시작이 늦어지므로,
+  // 고정 setTimeout 대신 워드마크 animationend 기준으로 숨김을 건다 (어느 기기에서도 0.4초는 머문다).
+  let hiding = false;
+  const hide = () => {
+    if (hiding) return;
+    hiding = true;
     sp.classList.add('is-hiding');
-    setTimeout(() => sp.remove(), 180);
-  }, 920);
+    setTimeout(() => sp.remove(), 240);
+  };
+  const word = sp.querySelector('.splash-word');
+  if (word) word.addEventListener('animationend', () => setTimeout(hide, 380), { once: true });
+  // 안전망: 애니메이션 이벤트가 오지 않아도(백그라운드 탭 등) 4초 뒤에는 반드시 숨김
+  setTimeout(hide, 4000);
 }
 
 /* v3.5 — 오프라인 배너 (navigator.onLine === false 또는 네이티브 피드 로더의 오프라인 신호) */
