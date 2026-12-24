@@ -1,5 +1,6 @@
 /* ============================================================
-   오늘의탑 v4.2 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.2.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.2.1: 캐시 버스터(?v=421) · '지금 화제' 불용어 제거(남을·내가·모든) · ↑/↓ 스크롤 버튼 1개 전환(맨 위로/맨 아래로)
    - v4.2: 인터럽트 가능한 rAF 물리 스프링(탭 연타에도 x0·v0 이어받기) · 스크롤 연동(--sy·독 미세 반응·유리 ↑ 버튼) ·
            시트 드래그 닫기(속도·러버밴드) · 스태거 24ms×8 · 힙한 워딩 전면 교체 · SVG 선 굵기 1.75 통일
    - v4.1: 물방울 알약 · Sheen · 칩 전환
@@ -568,10 +569,26 @@ function toast(msg) {
 
 /* ─────────────────────────── 데이터 ─────────────────────────── */
 
+/* v4.2.1 — '지금 화제' 교차 키워드로 쓰면 안 되는 일반어 (collector/crosshot.mjs CROSS_STOPWORDS 와 동일) */
+const CROSS_HOT_STOPWORDS = new Set(['남을', '내가', '모든']);
+
+/** 이미 받아 둔 feed.json·캐시에 옛 불용어 crossHot 이 남아 있어도 화면에는 내보내지 않는다 */
+function stripStopwordCrossHot(items) {
+  let changed = false;
+  const clean = items.map((it) => {
+    const kw = it?.crossHot?.keyword;
+    if (!kw || !CROSS_HOT_STOPWORDS.has(String(kw).trim())) return it;
+    changed = true;
+    const { crossHot: _drop, ...rest } = it;
+    return rest;
+  });
+  return changed ? clean : items;
+}
+
 function readCache() {
   const data = storageGet(FEED_CACHE_KEY, null);
   if (!data || !Array.isArray(data.items)) return null;
-  const items = data.items.filter((it) => it && it.id && !it.sample);
+  const items = stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample));
   if (!items.length) return null;
   return { ...data, items };
 }
@@ -609,7 +626,7 @@ async function loadFeed() {
     const data = await res.json();
     if (!data || !Array.isArray(data.items)) throw new Error('feed.json 형식 오류');
     // 샘플/목업 항목은 출시 화면에 절대 노출하지 않는다
-    const items = data.items.filter((it) => it && it.id && !it.sample);
+    const items = stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample));
     if (!items.length) throw new Error('표시할 수 있는 글이 없습니다');
     const clean = { ...data, items };
     applyFeed(clean, false);
@@ -2435,29 +2452,60 @@ function bindSheetDrag() {
   }
 }
 
-/* ─────────────────────────── v4.2 스크롤 연동 (--sy · 독 미세 반응 · ↑ 버튼) ─────────────────────────── */
+/* ─────────────────────────── v4.2 스크롤 연동 (--sy · 독 미세 반응 · 유리 ↑/↓ 버튼) ─────────────────────────── */
 
 function bindScrollFx() {
   const root = document.documentElement;
-  const SHOW_Y = 800;       // 이 아래로 내려갔을 때만 ↑ 버튼
-  const UP_SHOW = 8;        // 위로 이만큼(px) 오르면 ↑ 버튼 등장
-  const DOCK_BACK = 6;      // 위로 이만큼(px) 오르면 독 즉시 복귀
-  const HIDE_DELAY = 1500;  // 멈추고 1.5초 뒤 fade-out
+  const SHOW_Y = 800;        // ↑ — 이 아래로 내려갔을 때만
+  const DOWN_SHOW_Y = 300;   // ↓ — 이 아래로 내려갔을 때만
+  const NEAR_BOTTOM = 400;   // ↓ — 맨 아래까지 이만큼(px)은 남았을 때만 (바닥 근처 제외)
+  const UP_SHOW = 8;         // 위로 이만큼(px) 오르면 ↑ 등장
+  const DOWN_SHOW = 8;       // 아래로 이만큼(px) 내리면 ↓ 등장
+  const DOCK_BACK = 6;       // 위로 이만큼(px) 오르면 독 즉시 복귀
+  const HIDE_DELAY = 1500;   // 멈추고 1.5초 뒤 fade-out
   let lastY = Math.max(0, window.scrollY || 0);
   let upDist = 0;
   let downDist = 0;
   let raf = 0;
   let hideTimer = 0;
   let shown = false;
+  let dir = 'up';            // 버튼 아이콘 방향 — 'up' | 'down' (같은 버튼 1개, 한 번에 하나만)
 
-  const setShown = (on) => {
-    if (!el.backTopBtn || shown === on) return;
-    shown = on;
-    el.backTopBtn.classList.toggle('show', on);
-    el.backTopBtn.setAttribute('aria-hidden', on ? 'false' : 'true');
-    el.backTopBtn.tabIndex = on ? 0 : -1;
+  const hide = () => {
     clearTimeout(hideTimer);
-    if (on) hideTimer = setTimeout(() => setShown(false), HIDE_DELAY);
+    hideTimer = 0;
+    if (!shown) return;
+    shown = false;
+    el.backTopBtn?.classList.remove('show');
+    el.backTopBtn?.setAttribute('aria-hidden', 'true');
+    if (el.backTopBtn) el.backTopBtn.tabIndex = -1;
+  };
+
+  /* 1.5초 정지 후 fade-out — 스크롤이 멈췄으니 이동 거리 누적도 초기화 (다음 8px 부터 다시 인정) */
+  const hideAfterStop = () => {
+    upDist = 0;
+    downDist = 0;
+    hide();
+  };
+
+  /** next: 'up' | 'down' — 아이콘·aria-label 만 바꿔 같은 버튼 하나를 보여 준다 */
+  const show = (next) => {
+    if (!el.backTopBtn) return;
+    if (dir !== next) {
+      dir = next;
+      el.backTopBtn.dataset.dir = next;
+      const label = next === 'down' ? '맨 아래로' : '맨 위로';
+      el.backTopBtn.setAttribute('aria-label', label);
+      el.backTopBtn.title = label;
+    }
+    if (!shown) {
+      shown = true;
+      el.backTopBtn.classList.add('show');
+      el.backTopBtn.setAttribute('aria-hidden', 'false');
+      el.backTopBtn.tabIndex = 0;
+    }
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(hideAfterStop, HIDE_DELAY);
   };
 
   const paint = () => {
@@ -2471,21 +2519,21 @@ function bindScrollFx() {
       upDist = 0;
       downDist += dy;
       if (downDist >= 2 && el.dock) el.dock.classList.add('is-down');
-      setShown(false); // 아래로 스크롤 → 즉시 숨김
+      /* 아래로 스크롤: ↑ 는 즉시 내려가고, 맨 아래까지 400px 넘게 남았을 때만 ↓ 로 전환 */
+      const remain = (document.documentElement.scrollHeight || 0) - window.innerHeight - y;
+      if (y > DOWN_SHOW_Y && remain > NEAR_BOTTOM && downDist >= DOWN_SHOW) show('down');
+      else hide();
     } else if (dy < 0) {
       downDist = 0;
       upDist += -dy;
       if (upDist >= DOCK_BACK && el.dock) el.dock.classList.remove('is-down');
-      if (y > SHOW_Y && upDist >= UP_SHOW) setShown(true);
-      else if (y <= SHOW_Y) setShown(false);
-      if (shown) {
-        clearTimeout(hideTimer);
-        hideTimer = setTimeout(() => setShown(false), HIDE_DELAY);
-      }
+      /* 위로 스크롤: scrollY 800 초과 · 8px 이상 올라갔을 때만 ↑ 로 전환 */
+      if (y > SHOW_Y && upDist >= UP_SHOW) show('up');
+      else hide();
     }
     if (y <= 0) {
       el.dock?.classList.remove('is-down');
-      setShown(false);
+      hide();
     }
     lastY = y;
   };
@@ -2496,13 +2544,18 @@ function bindScrollFx() {
 
   el.backTopBtn?.addEventListener('click', () => {
     haptic(8);
-    setShown(false);
-    state.scrollMem.set(viewKey(), 0);
-    window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    const toBottom = dir === 'down';
+    hide();
+    if (toBottom) {
+      window.scrollTo({ top: document.documentElement.scrollHeight, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    } else {
+      state.scrollMem.set(viewKey(), 0);
+      window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+    }
   });
 
   /* 테스트·외부에서 읽을 수 있게 현재 스크롤 상태 노출 */
-  window.__otopScrollFx = { get shown() { return shown; } };
+  window.__otopScrollFx = { get shown() { return shown; }, get dir() { return dir; } };
 }
 
 /* ─────────────────────────── 초기화 ─────────────────────────── */

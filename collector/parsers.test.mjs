@@ -428,3 +428,27 @@ test('v3.5 짧은 순수 영문 토큰: 3자 이하(pop·top·app)는 2곳 이�
   assert.ok(extractTokens('POP ON BROOKS').has('brooks'));
   assert.ok(kws.includes('brooks'), `4자 이상 영문은 유지: ${kws.join(',')}`);
 });
+
+test('v4.2.1 불용어: 남을·내가·모든은 3곳 이상 제목에 있어도 지금 화제에서 제외', () => {
+  const items = [
+    { id: 'a', site: 'dogdrip', title: '모든 게 요염한 메이드 씨' },
+    { id: 'b', site: 'ruliweb', title: '내년 부터 모든 청년 매년 문화비 10만원 지급' },
+    { id: 'c', site: 'theqoo', title: '전국 모든 청년 매년 문화비 지원' },
+    { id: 'd', site: 'ruliweb', title: '오딘 아들아 내가 힘을 내려주겠노라' },
+    { id: 'e', site: 'theqoo', title: 'AI가 반란을 일으켜서 내가 노예가 된 후' },
+    { id: 'f', site: 'natepann', title: '내가 아는 그녀는' },
+    { id: 'g', site: 'ruliweb', title: '요즘 사람들이 남을 못 돕는 이유' },
+    { id: 'h', site: 'clien', title: '2026년 올해의 사진, 역사에 남을 순간' },
+    { id: 'i', site: '82cook', title: '2026년 역사에 남을 최고의 사진' },
+    { id: 'j', site: 'fmkorea', title: '산타 클로스가 도착했다' },
+    { id: 'k', site: 'theqoo', title: '산타 클로스 이벤트' },
+    { id: 'l', site: 'ruliweb', title: '루돌프와 산타 이야기' },
+  ];
+  const { topics } = applyCrossHot(items, ['fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', '82cook']);
+  const kws = topics.map((t) => t.keyword);
+  for (const bad of ['남을', '내가', '모든']) {
+    assert.ok(!kws.includes(bad), `일반어가 지금 화제에 남음: ${bad} (${kws.join(',')})`);
+    assert.ok(!extractTokens(bad).has(bad), `토큰 후보에서 빠져야 함: ${bad}`);
+  }
+  assert.ok(kws.includes('산타'), `실제 키워드는 유지: ${kws.join(',')}`);
+});
