@@ -1674,6 +1674,15 @@ async function copyText(text) {
   }
 }
 
+/* v4.5.2 — 공유 바이럴 1줄: 공유 텍스트 맨 끝에 사이트 링크 한 줄만 붙인다 */
+const SHARE_FOOTER = '오늘의탑에서 모아보기 · https://oneultop.vercel.app';
+
+function withShareFooter(text) {
+  const base = String(text ?? '').replace(/\s+$/, '');
+  if (base.includes(SHARE_FOOTER)) return base;
+  return base ? `${base}\n\n${SHARE_FOOTER}` : SHARE_FOOTER;
+}
+
 async function shareItem(id) {
   const item = findItem(id);
   if (!item) return;
@@ -1681,13 +1690,13 @@ async function shareItem(id) {
   haptic(10);
   if (typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title: item.title, text: `[오늘의탑] ${item.title}`, url });
+      await navigator.share({ title: item.title, text: withShareFooter(`[오늘의탑] ${item.title}`), url });
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
   }
-  const ok = await copyText(url);
+  const ok = await copyText(withShareFooter(url));
   toast(ok ? '링크 복사했어요' : '링크를 복사하지 못했어요');
 }
 
