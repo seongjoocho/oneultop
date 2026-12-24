@@ -71,6 +71,8 @@ if (OPTS.help) {
 /* ─────────────────────────── 공통 상수 ─────────────────────────── */
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+/* v4.5.6 — 시스템 curl 실행 파일 이름 (Windows 는 curl.exe, 그 외는 curl) */
+const CURL_BIN = process.platform === 'win32' ? 'curl.exe' : 'curl';
 const TIMEOUT_MS = 15000;
 const DEFAULT_DELAY = [1500, 2000];
 /* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) */
@@ -95,6 +97,11 @@ function decodeEntities(s) {
 
 const stripTags = (s) => String(s).replace(/<script[\s\S]*?<\/script>/gi, ' ').replace(/<style[\s\S]*?<\/style>/gi, ' ').replace(/<[^>]+>/g, ' ');
 const cleanText = (s) => decodeEntities(stripTags(s)).replace(/[\u0000-\u001f\u00a0]+/g, ' ').replace(/\s+/g, ' ').trim();
+
+/** v4.5.6 — 제목 끝에 같은 괄호 태그가 연달아 붙은 중복 정리: "… (무료) (무료)" → "… (무료)" */
+function dedupeTitleTags(title) {
+  return String(title || '').trim().replace(/(\s*\(([^()]{1,20})\))(?:\s*\(\2\))+$/u, '$1').trim();
+}
 
 function toInt(s) {
   if (s == null) return null;
@@ -220,7 +227,7 @@ async function curlFetch(url, { headers = {}, charset = '' } = {}) {
   args.push('-w', `${marker}%{http_code}`, url);
   let stdout;
   try {
-    ({ stdout } = await execFileP('curl', args, { timeout: TIMEOUT_MS + 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'buffer' }));
+    ({ stdout } = await execFileP(CURL_BIN, args, { timeout: TIMEOUT_MS + 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'buffer', windowsHide: true }));
   } catch (err) {
     throw Object.assign(new CollectError(`curl 폴백 실패: ${err.message}`), { ms: Date.now() - started });
   }
@@ -233,7 +240,44 @@ async function curlFetch(url, { headers = {}, charset = '' } = {}) {
   return { text, ms: Date.now() - started, status, bytes: body.length, via: 'curl' };
 }
 
-async function fetchText(url, { headers = {}, charset = '', allowEmpty = false } = {}) {
+/* v4.5.6 — 에펨코리아 435(보안 시스템) 폴백: Windows Schannel TLS 로는 통과하므로 시스템 curl 로 딱 1회 다시 요청한다.
+ * Node fetchText 와 달리 curl.exe 인자 배열로만 실행(셸 없음 → 인젝션 없음). 응답 끝 `__HTTP_STATUS__:200` 마커로 상태·본문을 분리한다. */
+const CURL_STATUS_MARKER = '__HTTP_STATUS__:';
+
+/** curl -w 출력에서 본문과 HTTP 상태 코드 분리 (마지막 마커 기준). 마커가 없으면 null */
+function parseCurlOutput(stdout, charset = '') {
+  const buf = Buffer.isBuffer(stdout) ? stdout : Buffer.from(stdout ?? '');
+  const marker = Buffer.from(CURL_STATUS_MARKER);
+  const idx = buf.lastIndexOf(marker);
+  if (idx < 0) return null;
+  const code = (buf.subarray(idx + marker.length).toString('utf8').match(/\d{3}/) || [])[0];
+  if (!code) return null;
+  let body = buf.subarray(0, idx);
+  if (body.length && body[body.length - 1] === 0x0A) body = body.subarray(0, body.length - 1); // -w 앞 개행 제거
+  return { status: Number(code), text: decodeBody(body, '', charset), bytes: body.length };
+}
+
+async function curlFetchFmkorea(url) {
+  const started = Date.now();
+  const args = [
+    '-sS', '-L', '--max-time', String(Math.round(TIMEOUT_MS / 1000)),
+    '-w', `\\n${CURL_STATUS_MARKER}%{http_code}`,
+    '-A', UA,
+    '-H', 'Accept-Language: ko-KR,ko;q=0.9',
+    url,
+  ];
+  let stdout;
+  try {
+    ({ stdout } = await execFileP(CURL_BIN, args, { timeout: TIMEOUT_MS + 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'buffer', windowsHide: true }));
+  } catch (err) {
+    throw Object.assign(new CollectError(`curl 폴백 실패: ${err.message}`), { ms: Date.now() - started });
+  }
+  const parsed = parseCurlOutput(stdout);
+  if (!parsed) throw Object.assign(new CollectError('curl 폴백: 응답 파싱 실패'), { ms: Date.now() - started });
+  return { ...parsed, ms: Date.now() - started, via: 'curl' };
+}
+
+async function fetchText(url, { headers = {}, charset = '', allowEmpty = false, curlFallback = true } = {}) {
   const started = Date.now();
   let res;
   try {
@@ -264,7 +308,7 @@ async function fetchText(url, { headers = {}, charset = '', allowEmpty = false }
 
   if (!res.ok) {
     // 1) Cloudflare 챌린지로 보이면 curl 로 같은 요청 1회 폴백
-    if ([403, 430, 429, 503].includes(res.status) && isChallengeText(text)) {
+    if (curlFallback && [403, 430, 429, 503].includes(res.status) && isChallengeText(text)) {
       try {
         const c = await curlFetch(url, { headers, charset });
         if (c.status === 200 && c.text.trim() && !isChallengeText(c.text)) {
@@ -499,7 +543,7 @@ function parseFmkorea(html) {
     // 댓글 수 배지([724])는 제목에서 떼고, 제목 스팬(ellipsis-target 등)을 우선 사용한다.
     const innerNoComment = aM[2].replace(/<span\b[^>]*class="[^"]*comment_count[^"]*"[^>]*>[\s\S]*?<\/span>/gi, ' ');
     const titleSpan = /<span\b[^>]*class="[^"]*\b(?:ellipsis-target|text_over|title|subject)\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i.exec(innerNoComment);
-    const title = cleanText(titleSpan ? titleSpan[1] : innerNoComment).slice(0, 160);
+    const title = dedupeTitleTags(cleanText(titleSpan ? titleSpan[1] : innerNoComment)).slice(0, 160);
     if (!title || title.length < 2 || FM_TITLE_JUNK.test(title) || FM_MENU_JUNK.test(title) || looksGarbled(title)) continue;
 
     // <li> 블록 안에서 댓글·추천·시각·카테고리를 읽는다.
@@ -1519,11 +1563,24 @@ function buildSites() {
       // v4.5.5 — 435(보안 시스템 챌린지) 반복을 피하는 쿨다운: 성공 후 60분 간격, 차단 시 60분→최대 120분 백오프
       cooldown: { okIntervalMs: 60 * 60 * 1000, blockBackoffMs: 60 * 60 * 1000, maxBackoffMs: 2 * 60 * 60 * 1000 },
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        if (/에펨코리아\s*보안\s*시스템|challenges\.cloudflare\.com\/turnstile/i.test(text)) {
-          throw Object.assign(new CollectError('보안 챌린지 응답 (Cloudflare Turnstile)', { httpStatus: status, bytes, hint: '국내 IP+실브라우저 필요 — 갤럭시북에서 확인' }), { ms });
+        const t0 = Date.now();
+        let firstErr = null;
+        try {
+          /* fetchText 내장 curl 폴백은 끄고, fmkorea 전용 curl.exe 폴백을 딱 1회만 쓴다 */
+          const res = await fetchText(this.url, { curlFallback: false });
+          if (!FM_CHALLENGE_RE.test(res.text)) return { items: parseFmkorea(res.text), httpStatus: res.status, bytes: res.bytes, ms: res.ms };
+          firstErr = Object.assign(new CollectError('보안 챌린지 응답 (Cloudflare Turnstile)', { httpStatus: res.status, bytes: res.bytes, hint: '국내 IP+실브라우저 필요 — 갤럭시북에서 확인' }), { ms: res.ms });
+        } catch (err) {
+          firstErr = err; // HTTP 403/429/430/435 등 차단 응답·타임아웃·네트워크 오류
         }
-        return { items: parseFmkorea(text), httpStatus: status, bytes, ms };
+        /* v4.5.6 — 기존 fetch 실패/차단 시 시스템 curl(curl.exe)로 딱 1회 폴백. Windows Schannel TLS는 435 차단이 안 된다. */
+        try {
+          const c = await curlFetchFmkorea(this.url);
+          if (c.status === 200 && c.text.trim() && !FM_CHALLENGE_RE.test(c.text)) {
+            return { items: parseFmkorea(c.text), httpStatus: c.status, bytes: c.bytes, ms: Date.now() - t0, via: 'curl' };
+          }
+        } catch { /* curl 없음·실패 → 원래 오류를 그대로 기록 (stale 유지, sample:false) */ }
+        throw firstErr;
       },
     },
     {
@@ -1737,6 +1794,7 @@ function buildSites() {
 
 /* v4.5.5 — fmkorea 435 백오프 쿨다운: 차단으로 보는 HTTP 상태 */
 const BLOCK_HTTP = new Set([403, 429, 430, 435]);
+const FM_CHALLENGE_RE = /에펨코리아\s*보안\s*시스템|challenges\.cloudflare\.com\/turnstile/i;
 
 /** 연속 차단 횟수에 따른 백오프(ms): 60분 → 120분 → 상한 유지 */
 function blockBackoffMs(cd, streak) {
@@ -1770,7 +1828,7 @@ function toKst(iso) {
 function withRank(items, site) {
   /* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) · 전용 핫딜 소스(뽐뿌)는 hotdeal: true */
   return items.slice(0, SITE_CAP).map((it, idx) => ({
-    ...it, siteName: site.name, short: site.short, group: site.group, rank: idx + 1,
+    ...it, title: dedupeTitleTags(it.title), siteName: site.name, short: site.short, group: site.group, rank: idx + 1,
     ...(site.group === 'hotdeal' ? { hotdeal: true, category: it.category || '핫딜' } : {}),
   }));
 }
@@ -2045,6 +2103,10 @@ export {
   parseTheqoo,
   parseNatepann,
   parseFmkorea,
+  dedupeTitleTags,
+  parseCurlOutput,
+  CURL_STATUS_MARKER,
+  CURL_BIN,
   parseRuliweb,
   parsePpomppuRss,
   parsePpomppuHtml,

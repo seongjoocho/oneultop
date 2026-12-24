@@ -10,6 +10,8 @@ import {
   cooldownUntilMs,
   blockBackoffMs,
   parseFmkorea,
+  dedupeTitleTags,
+  parseCurlOutput,
   parseRuliweb,
   parsePpomppuRss,
   parseClien,
@@ -542,4 +544,32 @@ test('v4.5.5 fmkorea 쿨다운: 성공 후 60분 간격, 차단 시 60분→120�
   // 차단이 아닌 실패(타임아웃 등)는 쿨다운 없음 · 쿨다운 설정 없는 사이트도 없음
   assert.equal(cooldownUntilMs(cd, { ok: false, checkedAt: T, httpStatus: null }), 0);
   assert.equal(cooldownUntilMs(null, { ok: true, checkedAt: T }), 0);
+});
+
+test('v4.5.6 제목 끝 중복 괄호 태그 정리: (무료) (무료) → (무료)', () => {
+  assert.equal(dedupeTitleTags('[에픽게임즈] Sea of Stars: Sunset Edition (무료) (무료)'), '[에픽게임즈] Sea of Stars: Sunset Edition (무료)');
+  assert.equal(dedupeTitleTags('제목 (무료)(무료)(무료)'), '제목 (무료)');
+  assert.equal(dedupeTitleTags('제목 (무료) (할인)'), '제목 (무료) (할인)');
+  assert.equal(dedupeTitleTags('제목 (무료)'), '제목 (무료)');
+  // 에펨 파서 결과에도 바로 적용
+  const html = '<ul><li><h3 class="title"><a href="/1234567890"><span class="ellipsis-target">[에픽게임즈] Sea of Stars: Sunset Edition (무료) (무료)</span></a></h3></li></ul>';
+  const items = parseFmkorea(html);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].title, '[에픽게임즈] Sea of Stars: Sunset Edition (무료)');
+});
+
+test('v4.5.6 curl 응답 파싱: 마지막 __HTTP_STATUS__:200 마커로 상태·본문 분리 → parseFmkorea', () => {
+  const html = fixture('fmkorea-best.html');
+  const stdout = Buffer.concat([Buffer.from(html, 'utf8'), Buffer.from('\n__HTTP_STATUS__:200')]);
+  const out = parseCurlOutput(stdout);
+  assert.equal(out.status, 200);
+  assert.equal(out.bytes, Buffer.byteLength(html, 'utf8'));
+  assert.equal(out.text, html);
+  assert.equal(parseFmkorea(out.text).length, 4);
+  // 차단 상태(435)도 상태 코드 그대로 읽는다
+  const blocked = parseCurlOutput(Buffer.from('<html>에펨코리아 보안 시스템</html>\n__HTTP_STATUS__:435'));
+  assert.equal(blocked.status, 435);
+  // 본문에 같은 문자열이 있어도 마지막 마커를 쓴다 · 마커가 없으면 null
+  assert.equal(parseCurlOutput(Buffer.from('a__HTTP_STATUS__:999 b\n__HTTP_STATUS__:200')).status, 200);
+  assert.equal(parseCurlOutput(Buffer.from('<html>200</html>')), null);
 });

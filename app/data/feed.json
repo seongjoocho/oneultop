@@ -109,9 +109,9 @@
         "name": "에펨코리아",
         "ok": false,
         "count": 0,
-        "error": "쿨다운 — 2026-12-25 09:15 KST 이후 재시도",
-        "hint": "직전 HTTP 435 차단 — 120분 백오프",
-        "httpStatus": 435,
+        "error": null,
+        "hint": null,
+        "httpStatus": null,
         "bytes": null,
         "ms": 0,
         "source": "https://www.fmkorea.com/best",
@@ -119,10 +119,10 @@
         "sample": false,
         "stale": true,
         "carriedOver": 23,
-        "cooldown": true,
-        "cooldownUntil": "2026-12-25T00:15:05.494Z",
+        "cooldown": false,
+        "cooldownUntil": null,
         "lastOkAt": "2026-12-24T20:15:05.907Z",
-        "blockedStreak": 4
+        "blockedStreak": 0
       },
       "dogdrip": {
         "name": "개드립",
