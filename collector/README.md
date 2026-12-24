@@ -1,0 +1,197 @@
+# 오늘의탑 — 6곳 통합 수집기 (GitHub Actions + 갤럭시북 분담)
+
+`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌` 6개 커뮤니티의 인기글을 순차 수집해서
+앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
+
+- 저장소: <https://github.com/seongjoocho/oneultop> (private)
+- **GitHub Actions가 2시간마다 자동 수집(해외 IP OK)**: 개드립 · 더쿠 · 네이트판
+  → `.github/workflows/collect.yml` → `node collector/collect.mjs --only=dogdrip,theqoo,natepann` 후 `feed.json` 자동 커밋·푸시
+- **집 갤럭시북(국내 IP)이 수동/예약 수집**: 에펨코리아 · 루리웹 · 뽐뿌
+  → `run_domestic.bat` 더블클릭(또는 아래 세 줄) → `run_collect.bat`은 6곳 전부 수집용
+- 서로 `--only` 로 자기 담당만 다시 수집하므로 **상대가 채운 사이트의 데이터는 덮어쓰지 않고 그대로 보존**됩니다.
+
+### 갤럭시북 초간단 세팅 (최초 1회 clone 후)
+
+```bat
+cd C:\...\oneultop
+git pull --rebase --autostash origin main
+node collector\collect.mjs --only=fmkorea,ruliweb,ppomppu
+git add app\data\feed.json && git commit -m "feed: 국내 3곳" && git push origin HEAD:main
+```
+
+- `collector\run_domestic.bat` **더블클릭 한 번**이면 위 4줄(pull → 국내 3곳 수집 → commit → push)을 전부 해 줍니다.
+- 최초 clone: `git clone https://github.com/seongjoocho/oneultop.git` (private 이라 GitHub 로그인 필요).
+
+- **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`).
+- 사이트 간 **1.5~2초 랜덤 딜레이**, 요청 **타임아웃 15초**, **순차 실행**(동시 요청 없음).
+- 한 사이트가 실패해도 **나머지 사이트 결과는 그대로 저장**되고, 실패 사유는 `meta.status`에 남습니다.
+- 실패한 사이트는 ① 이전 `feed.json`에 실제 수집분이 있으면 `stale: true`로 유지, ② 없으면 `sample: true` 예시 카드로 채웁니다(거짓 실데이터처럼 보이지 않게).
+
+---
+
+## 1. 갤럭시북에서 실행하기
+
+### 준비 (최초 1회)
+1. Node.js 18 이상 설치 → <https://nodejs.org> 에서 **LTS** 다운로드 후 다음-다음.
+2. cmd 창에서 확인:
+   ```bat
+   node -v
+   ```
+   `v18.x` 이상이 나오면 OK. (Windows 10 1803 이상에는 `curl.exe`가 기본 내장이라 더쿠 Cloudflare 폴백이 자동으로 동작합니다.)
+
+### 매번 실행
+- **`run_collect.bat` 더블클릭** → 6곳 수집 → `..\app\data\feed.json` 갱신 → 결과 요약 출력 → 창이 남아 있어 결과 확인 가능.
+- 콘솔에서 직접 돌릴 때 (이 폴더에서):
+  ```bat
+  node collect.mjs
+  node collect.mjs --only=dogdrip,theqoo,natepann    :: 특정 사이트만
+  node collect.mjs --quiet                            :: 요약 로그만
+  node collect.mjs --delay=2000                       :: 사이트 간 딜레이(ms) 고정
+  node collect.mjs --no-samples                       :: 실패 사이트에 예시 카드 채우지 않기
+  node collect.mjs --out=..\app\data\feed.json        :: 출력 경로 지정 (기본값과 동일)
+  ```
+
+### 종료 코드
+| 코드 | 의미 |
+|---|---|
+| `0` | 한 사이트 이상 성공 (feed.json 갱신됨) |
+| `2` | 6곳 모두 실패 (예: 인터넷 끊김) — feed.json은 직전 상태 유지 |
+| `1` | 스크립트 오류 |
+
+### 작업 스케줄러 등록 (선택)
+1. `Win + R` → `taskschd.msc` → **기본 작업 만들기**
+2. 트리거: 매일 / 또는 1시간마다 반복
+3. 동작: **프로그램 시작** → 프로그램 `C:\...\work\oneultop\collector\run_collect.bat` (시작 위치는 이 폴더)
+4. 완료 후 "속성 → 일반 → **사용자가 로그온할 때만 실행** + **숨김**" 체크 → 창이 뜨지 않게 실행
+5. (선택) cmd 한 줄 등록 예시:
+   ```bat
+   schtasks /create /tn "오늘의탑 수집" /tr "\"C:\Users\<계정>\...\work\oneultop\collector\run_collect.bat\"" /sc HOURLY /mo 2
+   ```
+   자동 실행 중 `pause`를 건너뛰려면 환경 변수 `NO_PAUSE=1`을 설정하세요:
+   ```bat
+   setx NO_PAUSE 1
+   ```
+
+---
+
+## 2. 파일 구성
+
+```
+oneultop/
+├─ .github/workflows/collect.yml   GitHub Actions: 2시간마다 개드립·더쿠·네이트판 수집 → feed.json 자동 커밋·푸시
+├─ app/data/feed.json              앱이 읽는 수집 결과 (워크플로·갤럭시북이 함께 갱신)
+└─ collector/
+   ├─ collect.mjs       6곳 수집기 본체 (Node 18+, 외부 패키지 없음)
+   ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (sample: true 로만 사용)
+   ├─ run_collect.bat   6곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
+   ├─ run_domestic.bat  국내 3곳(에펨·루리웹·뽐뿌)만 수집 + git pull/commit/push 까지 한 번에 (갤럭시북용)
+   └─ README.md         이 문서
+```
+
+출력: `work/oneultop/app/data/feed.json`
+
+---
+
+## 3. 사이트별 수집 방식과 현황
+
+| 사이트 | 요청 URL | 파서 | 해외 IP(현재 환경) 실측 | 갤럭시북(국내 IP) 기대 |
+|---|---|---|---|---|
+| **개드립** | `https://www.dogdrip.net/dogdrip` | Rhymix webzine `li.webzine` → `a.title-link[data-document-srl]`, 댓글/추천/시간 | ✅ **성공 23건** (200, 0.11s) | ✅ 그대로 성공 |
+| **더쿠** | `https://theqoo.net/hot` + 쿠키 `THEQOO_SQUARE_NO_POLITICS=1` | 표 `tr` → `td.title a`, 댓글 `a.replyNum`, 조회 `td.m_no`, 카테고리 `td.cate` (정치 카테고리는 항상 제외) | ✅ **성공 20건** (curl 폴백, 0.24s) — Node 요청만 403 챌린지 | ✅ Node 요청도 바로 성공할 가능성 큼 |
+| **네이트판** | `https://pann.nate.com/talk/ranking` | `ul.post_wrap > li` → `div.rankNum`, `h2 a[title]`, `span.reple-num`, `span.count`(조회), `span.rcm`(추천) | ✅ **성공 50건** (200, 0.99s) | ✅ 그대로 성공 |
+| **에펨코리아** | `https://www.fmkorea.com/best` | `/best/\d{7,}` 링크 주변 `<li>` 블록에서 제목·댓글(`replyNum`/`[...]`)·조회·추천 추출 | ⚠️ 실패 — `HTTP 430 에펨코리아 보안 시스템` (Cloudflare Turnstile) | ❓ 미검증 — 국내 IP·실브라우저에서 한 번 확인 필요. 430이면 5곳 체제 제안 |
+| **루리웹** | `https://bbs.ruliweb.com/best/humor` | `/read/\d+` 링크 주변 블록에서 제목·댓글·조회·추천 추출 | ⚠️ 실패 — TCP 연결 타임아웃(해외 대역 차단 추정) | ❓ 미검증 — 국내 IP에서 열리면 파서 동작 예상 |
+| **뽐뿌** | 1순위 `rss.php?id=ppomppu` (EUC-KR) → 2순위 `zboard.php?id=ppomppu` (EUC-KR) | RSS `<item>` 파싱, 폴백은 `zboard.php?...no=` 링크 블록 | ⚠️ 실패 — RSS `200 0 bytes`, 게시판 `403` | ❓ 미검증 — 국내 IP에서 RSS 정상 응답 예상 |
+
+### 동작 메모
+- **더쿠 curl 폴백**: 더쿠는 Node(undici) TLS 지문에만 `403 보안 검사중`을 줄 때가 있어, `403/430 + 챌린지 페이지`일 때 **같은 공개 페이지를 curl로 딱 1회** 더 요청합니다(우회·위조 아님). curl이 없거나 실패하면 원래 오류를 그대로 기록합니다.
+- **EUC-KR**: 뽐뿌 RSS/HTML은 `TextDecoder('euc-kr')`로 디코딩합니다 (Node 풀 ICU 기본 포함).
+- **에펨·루리웹·뽐뿌 파서는 해외 IP 차단 때문에 실측 검증을 못 했습니다.** 후보 패턴을 여러 개 시도하는 범용 파서라 첫 국내 실행에서 결과 건수·지표를 꼭 확인하고, 마크업이 다르면 `collect.mjs`의 `parseFmkorea / parseRuliweb / parsePpomppu*`만 손보면 됩니다. 0건이면 `meta.status.<사이트>.error`에 `게시글 0건 (마크업 변경 가능성)`으로 표시됩니다.
+- **정치 글**: 더쿠는 쿠키+카테고리로 수집 단계에서 제외하고, 앱에서도 "정치·민감 글 숨기기" 토글(키워드 필터)을 제공합니다.
+- **요청 예절**: 사이트당 페이지 1회(+뽐뿌 폴백 1회), 순차 실행, 1.5~2초 딜레이. 하루 수 회(예: 2시간 간격) 이상 자주 돌리지 않는 것을 권합니다.
+
+---
+
+## 4. feed.json 구조 (앱이 읽는 형식)
+
+```jsonc
+{
+  "meta": {
+    "app": "오늘의탑",
+    "schema": 1,
+    "updatedAt": "2026-12-24T04:38:38.695Z",
+    "updatedAtKst": "2026-12-24 13:38 KST",
+    "collectorMs": 23364,
+    "sites": [ { "id": "fmkorea", "name": "에펨코리아", "short": "에펨", "group": "humor" }, ... ],
+    "totals": { "all": 102, "real": 93, "stale": 0, "sample": 9 },
+    "status": {
+      "dogdrip": { "name": "개드립", "ok": true, "count": 23, "error": null, "hint": null,
+                   "httpStatus": 200, "bytes": 110042, "ms": 114, "source": "...",
+                   "checkedAt": "2026-12-24T04:38:17.866Z", "sample": false, "stale": false, "carriedOver": 0 },
+      "fmkorea": { "ok": false, "count": 0, "error": "HTTP 430 보안 챌린지 · 에펨코리아 보안 시스템",
+                   "hint": "Cloudflare 챌린지 응답 — 국내 IP(갤럭시북)에서 다시 확인", "sample": true, ... }
+    }
+  },
+  "items": [
+    { "id": "dogdrip-741092412", "site": "dogdrip", "siteName": "개드립", "short": "개드립", "group": "humor",
+      "rank": 1, "title": "...", "url": "https://www.dogdrip.net/741092412",
+      "comments": 30, "views": null, "votes": 171, "time": "13 시간 전", "category": "인기",
+      "sample": false, "stale": false, "collectedAt": "..." }
+  ]
+}
+```
+
+- `rank` = 사이트 안에서의 순서(1위부터). 앱의 "전체 TOP"은 6개 사이트 1위 → 2위 → 3위 … **라운드로빈**으로 섞어서 보여 줍니다.
+- `sample: true` 는 **예시 카드**(수집 대기)이며 앱에서 점선 카드 + `수집 대기 예시` 배지로 표시되고 북마크·원문 열기가 막혀 있습니다. 실제 수집이 성공하면 같은 사이트 예시는 자동으로 사라집니다.
+- `stale: true` 는 이번 회차 실패로 **이전 실제 수집분을 유지**한 경우입니다.
+
+---
+
+## 5. 이후 단계 — GitHub → Vercel → Capacitor 패키징 체크리스트
+
+### ① GitHub 저장소 + 자동 수집 + 자동 배포 — **세팅 완료**
+- 저장소: <https://github.com/seongjoocho/oneultop> (private)
+- **GitHub Actions** `.github/workflows/collect.yml` — 매 2시간(`23 */2 * * *` UTC = KST 홀수 시간 23분) + 수동 `workflow_dispatch` → `node collector/collect.mjs --only=dogdrip,theqoo,natepann` → `app/data/feed.json` 바뀌면 자동 커밋·푸시.
+- **갤럭시북** — `run_domestic.bat` 더블클릭 → `git pull` → `--only=fmkorea,ruliweb,ppomppu` 수집 → commit → push.
+- **Vercel** — `app/` 폴더를 Root Directory로 Import (Framework Preset: Other, Build Command 없음, Output Directory 없음). GitHub에 푸시될 때마다 자동 재배포되어 앱 새로고침으로 최신 피드가 보입니다.
+- `--only` 로 3곳씩 나눠 돌기 때문에 상대가 채운 사이트 데이터는 `collect.mjs` 가 **그대로 보존**합니다(수집 안 한 사이트의 `meta.status`·`items` 를 이전 `feed.json` 에서 복사). 동시 푸시 충돌은 워크플로의 `concurrency` 그룹과 `git pull --rebase` 로 피합니다.
+- 둘 다 같은 `feed.json` 을 쓰므로 **한쪽만 돌아도 나머지 3곳은 직전 데이터가 남습니다**. `meta.status.<사이트>.checkedAt` 으로 마지막 수집 시각을 확인하세요.
+
+### ② Capacitor로 Android AAB / iOS IPA 감싸기
+```bash
+cd work/oneultop
+npm init -y
+npm i @capacitor/core @capacitor/cli @capacitor/android @capacitor/ios @capacitor/browser
+npx cap init "오늘의탑" com.oneultop.app --web-dir=app
+npx cap add android
+npx cap add ios          # macOS + Xcode 필요 (맥북)
+npx cap sync
+npx cap open android     # Android Studio → Build > Generate Signed Bundle (AAB)
+npx cap open ios         # Xcode → Signing & Capabilities → Product > Archive → IPA
+```
+- `app/` 는 순수 정적 파일이라 그대로 `webDir`로 쓸 수 있습니다. 앱은 `./data/feed.json`을 `fetch` 하므로, **feed.json을 갱신하려면** ① Vercel에 올려 `FEED_URL`을 원격 주소로 바꾸거나 ② 빌드 시점의 `feed.json`을 번들에 넣습니다(현재 코드는 `const FEED_URL = './data/feed.json'` 한 줄만 바꾸면 원격 URL로 동작).
+- 원문 열기는 `@capacitor/browser`의 `Browser.open`을 `app.js`의 `openExternal()`이 이미 감지하도록 해 두었습니다 (없으면 일반 새 탭).
+- 광고 자리 교체:
+  - 하단 배너(`.ad-banner`) → `@capacitor-community/admob` `AdMob.showBanner({ adSize: BANNER, position: BOTTOM_CENTER })` + HTML 배너 자리 숨김.
+  - 피드 중간 네이티브(`.ad-native`, 6번째 뒤) → AdMob 네이티브 고급 광고 (플러그인 미지원 시 배너/앱 오픈으로 대체 검토).
+  - Android는 `AndroidManifest.xml`에 `APPLICATION_ID` AdMob 앱 ID, iOS는 `Info.plist`에 `GADApplicationIdentifier` 추가.
+- 권한: 외부 링크 열기 외 별도 권한 불필요. iOS `Info.plist` ATS는 `https`만 쓰므로 추가 설정 불필요.
+
+### ③ 스토어 등록 체크리스트
+| 항목 | Google Play | Apple App Store |
+|---|---|---|
+| 개발자 등록비 | **$25 1회** | **$99 / 년** |
+| 신규 개인 계정 조건 | **비공개 테스트 12명 테스터 × 14일 연속** 참여 후 프로덕션 신청 가능 | 심사 1~3일(첫 심사는 길 수 있음) |
+| 산출물 | 서명된 **AAB** (`versionCode` 증가) | 서명된 **IPA** (Xcode Archive, 맥북 필요) |
+| 준비물 | 앱 아이콘 512², 스크린샷(폰 2장 이상), 개인정보처리방침 URL, 데이터 안전성 양식 | 아이콘 1024²(투명 불가), 스크린샷 6.7"/6.5" 등, 개인정보처리방침 URL, 앱 심사 메모 |
+| 주의 | 뉴스·커뮤니티 콘텐츠는 "사용자 제작 콘텐츠" 신고·차단 정책 요구 가능 | 다른 서비스 제목·링크만 모아 보여 주는 "링크 아웃" 정책(4.2 최소 기능성) 소명 필요 — 자체 기능(랭킹·저장함·필터)을 강조 |
+
+- **개인정보처리방침**: 앱이 계정·위치·연락처를 수집하지 않고 `localStorage`(저장함)와 AdMob 광고 식별자만 쓴다는 내용으로 1페이지 정적 페이지를 Vercel에 올려 두면 됩니다.
+- **저작권**: 제목과 원문 링크만 표시하고 본문은 저장·재게시하지 않으며, 앱 하단에 안내 문구를 넣었습니다. 사이트 약관의 크롤링 금지 조항은 출시 전 한 번 더 확인하세요.
+
+---
+
+## 6. 지금 확인이 필요한 것
+- [ ] 갤럭시북(국내 IP)에서 `run_collect.bat` 1회 실행 → **에펨·루리웹·뽐뿌**가 성공하는지, 건수가 몇 건인지 확인.
+- [ ] 실패하는 사이트가 있으면 `meta.status`의 `error`를 그대로 전달 → 파서/URL 조정.
+- [ ] 성공 3곳(개드립·더쿠·네이트판)은 해외 IP에서도 매 실행마다 새 글이 들어오는지 확인.

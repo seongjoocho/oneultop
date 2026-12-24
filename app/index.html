@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F8F9FA">
+  <meta name="description" content="에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌의 오늘 인기글을 한 화면에 모아 보는 오늘의탑">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="오늘의탑">
+  <title>오늘의탑 — 오늘의 인기글 TOP</title>
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" href="./icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./icons/icon-192.png">
+  <link rel="stylesheet" href="./css/styles.css">
+</head>
+<body>
+  <div class="app" id="app">
+    <!-- ───────── 상단 헤더 ───────── -->
+    <header class="header" id="header">
+      <div class="header-row">
+        <div class="brand">
+          <img class="brand-mark" src="./icons/icon.svg" alt="" width="28" height="28">
+          <h1 class="brand-name">오늘의탑</h1>
+        </div>
+        <div class="header-actions">
+          <button class="icon-btn" id="refreshBtn" type="button" aria-label="새로고침" title="새로고침">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
+            </svg>
+          </button>
+          <button class="icon-btn" id="openSavedBtn" type="button" aria-label="저장함 보기" title="저장함 보기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4-7 4V4a1 1 0 0 1 1-1z"/>
+            </svg>
+            <span class="badge" id="savedBadge" hidden>0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="header-sub">
+        <span class="live-dot" aria-hidden="true"></span>
+        <span id="updatedAt">불러오는 중…</span>
+        <span class="dot-sep" aria-hidden="true">·</span>
+        <span id="totalCount">—</span>
+      </div>
+
+      <nav class="chips" id="siteChips" aria-label="커뮤니티 필터"></nav>
+
+      <div class="filter-row">
+        <label class="switch-row" for="hideSensitive">
+          <span class="switch">
+            <input type="checkbox" id="hideSensitive" checked>
+            <span class="switch-track" aria-hidden="true"></span>
+          </span>
+          <span class="switch-label">정치·민감 글 숨기기</span>
+        </label>
+        <span class="filter-count" id="filterCount"></span>
+      </div>
+    </header>
+
+    <!-- ───────── 피드 ───────── -->
+    <main class="feed" id="feed" aria-live="polite"></main>
+
+    <!-- ───────── 하단 독(Dock): 배너 광고 슬롯 + 탭바 (불투명 · 겹침 0) ───────── -->
+    <div class="dock" id="dock">
+      <!-- 하단 고정 배너 광고 자리 (AdMob 배너로 교체) -->
+      <div class="ad-banner" id="adBanner" role="complementary" aria-label="하단 배너 광고 영역">
+        <div class="ad-banner-inner">
+          <span class="ad-chip">AD</span>
+          <span class="ad-banner-text">배너 광고 영역 <em>320×50 · AdMob 배너로 교체</em></span>
+        </div>
+      </div>
+
+      <!-- 하단 탭바 -->
+      <nav class="tabbar" id="tabbar" aria-label="메인 탭">
+        <button class="tab is-active" type="button" data-tab="all" aria-current="page">
+          <span class="tab-ico" aria-hidden="true">🔥</span>
+          <span class="tab-label">전체 TOP</span>
+        </button>
+        <button class="tab" type="button" data-tab="humor">
+          <span class="tab-ico" aria-hidden="true">😂</span>
+          <span class="tab-label">유머·썰</span>
+        </button>
+        <button class="tab" type="button" data-tab="hotdeal">
+          <span class="tab-ico" aria-hidden="true">🔥</span>
+          <span class="tab-label">핫딜</span>
+        </button>
+        <button class="tab" type="button" data-tab="saved">
+          <span class="tab-ico" aria-hidden="true">🔖</span>
+          <span class="tab-label">저장함</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

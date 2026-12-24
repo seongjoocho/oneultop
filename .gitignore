@@ -1,0 +1,27 @@
+# 의존성 / 빌드 산출물
+node_modules/
+dist/
+_tmp/
+.vercel/
+*.tmp
+
+# OS / 에디터
+.DS_Store
+Thumbs.db
+desktop.ini
+.idea/
+.vscode/
+*.swp
+
+# 미리보기 캡처 이미지 (tools/capture_preview.py 가 만드는 PNG)
+tools/*.png
+tools/*.jpg
+downloads/
+
+# 비밀값 / 로컬 환경 (절대 커밋 금지)
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+collector/*.local.*
