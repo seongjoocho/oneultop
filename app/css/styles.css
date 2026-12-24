@@ -3384,3 +3384,111 @@ html.hd-collapsed .sort-seg { pointer-events: none; }
 /* ── 5) 토스트는 한 줄로 넉넉히 (left:50% 요소는 내용 폭이 50vw로 묶여 긴 문구가 두 줄로 꺾이던 것) · 읽음 태그 앞 간격 ── */
 .toast { width: max-content; max-width: min(calc(100vw - 32px), 440px); }
 .card-meta .read-tag { margin-right: 5px; }
+
+/* ============================================================
+   오늘의탑 v4.4 — 교차 QA 전수 마감
+   - 민감 필터 보강 · 지금 화제 불용어 · 상단 건수=보이는 카드 수 · 작성 시간 단일 형식
+   - 히어로 메타 점 간격 · 칩 줄 페이드 마스크 · 웹 빈 광고 자리 숨김 · 저장함/핫딜 UX
+   - 시트 '커뮤니티 선택' + × · 다크 스크롤바/세그 대비 4.5:1 · ↑/↓ 44px 히트박스
+   ============================================================ */
+
+/* ── 1) 1위 히어로 메타 줄: 일반 카드와 같은 촘촘한 가운뎃점 간격 ── */
+.card.hero .card-meta { gap: 0; justify-content: flex-start; }
+
+/* ── 2) 상단 커뮤니티 칩 줄: ∨ 왼쪽 끝을 부드럽게 페이드 (반쪽 글자 잘림 방지) ── */
+.chip-bar-wrap .site-chips {
+  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent);
+  mask-image: linear-gradient(to right, #000 88%, transparent);
+}
+
+/* ── 3) 웹(브라우저)에서는 빈 '광고' 플레이스홀더를 숨긴다 — 앱(html.ot-app)에서 실제 배너가 뜬 경우만 노출 ──
+      (mobile/native/native.css 의 .ot-app/.ot-banner 규칙과 같은 목적 · 캡처 확인용 data-demo-ad 만 예외) */
+.ad-banner { display: none; }
+html.ot-app.ot-banner .ad-banner,
+html[data-demo-ad] .ad-banner { display: block; }
+
+/* ── 4) 저장함 빈/소수 화면에서도 푸터를 화면 하단에 붙인다 ── */
+.app { display: flex; flex-direction: column; }
+.feed { flex: 1 1 auto; }
+.feed > .notice { margin-top: auto; }
+
+/* ── 5) 저장함: 카운트는 세그먼트 탭 한 곳에만 → '전체 삭제' 버튼을 오른쪽에 ── */
+.saved-tools { justify-content: flex-end; }
+
+/* ── 6) 커뮤니티 선택 시트: 제목 + 오른쪽 위 × 닫기 ── */
+.site-sheet { position: relative; }
+.site-sheet-title { padding-right: 44px; }
+.sheet-close {
+  position: absolute;
+  top: 10px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--sub);
+  transition: background 140ms ease, transform 140ms var(--spring);
+}
+.sheet-close svg { width: 20px; height: 20px; }
+.sheet-close:active { background: var(--accent-tint); transform: scale(0.94); }
+
+/* ── 7) 다크모드: 기본 흰색 스크롤바 → 다크 톤 슬림 스크롤바 ── */
+html[data-theme="dark"] { scrollbar-color: rgba(255, 255, 255, 0.18) transparent; scrollbar-width: thin; }
+html[data-theme="dark"] .sheet { scrollbar-color: rgba(255, 255, 255, 0.18) transparent; scrollbar-width: thin; }
+html[data-theme="dark"] ::-webkit-scrollbar { width: 8px; height: 8px; }
+html[data-theme="dark"] ::-webkit-scrollbar-track { background: transparent; }
+html[data-theme="dark"] ::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.18); border-radius: 9999px; }
+
+/* ── 8) 다크모드 활성 세그먼트 글씨 대비 4.5:1 이상 (#93C5FD) ── */
+html[data-theme="dark"] .seg-btn[aria-pressed="true"],
+html[data-theme="dark"] .saved-seg-btn.is-on,
+html[data-theme="dark"] .sort-btn.is-on { color: #93C5FD; }
+
+/* ── 9) ↑/↓ 유리 스크롤 버튼: 보이는 원은 38×38 유지, 버튼(터치 히트박스)은 44×44 ── */
+.back-top {
+  right: calc(max(16px, calc(50vw - 240px + 16px)) - 3px);
+  bottom: calc(env(safe-area-inset-bottom) + 138px - 3px);
+  width: 44px;
+  height: 44px;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+.back-top::before {
+  content: "";
+  position: absolute;
+  inset: 3px;
+  border-radius: 50%;
+  background: rgba(252, 252, 254, 0.72);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(18px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.55),
+    0 0 0 0.5px rgba(0, 0, 0, 0.08),
+    0 4px 14px rgba(31, 36, 48, 0.10);
+  pointer-events: none;
+}
+.back-top::after { content: none; }
+.back-top svg { position: relative; z-index: 1; }
+html[data-theme="dark"] .back-top { background: transparent; box-shadow: none; }
+html[data-theme="dark"] .back-top::before {
+  background: rgba(28, 32, 41, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.16),
+    0 0 0 0.5px rgba(255, 255, 255, 0.10),
+    0 4px 14px rgba(0, 0, 0, 0.4);
+}
+
+/* ── 10) 웹에서 광고 자리가 없어진 만큼 하단 여유(--dockh)를 독 높이에 맞춘다 ──
+       (앱 html.ot-app 은 native.css 의 --dockh 규칙을 그대로 사용 · data-demo-ad 캡처는 기존 136px 유지) */
+html:not(.ot-app):not([data-demo-ad]) { --dockh: 90px; }
+html:not(.ot-app):not([data-demo-ad]) .back-top { bottom: calc(env(safe-area-inset-bottom) + 90px); }
+
+/* v4.4 — 키워드가 없을 때 빈 칩 영역(중복 설명을 뺀 자리)이 빈 줄로 남지 않게 */
+.kw-chips:empty { display: none; }

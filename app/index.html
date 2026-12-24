@@ -14,7 +14,7 @@
   <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./css/styles.css?v=430">
+  <link rel="stylesheet" href="./css/styles.css?v=440">
 </head>
 <body>
   <!-- ───────── v3.6 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · v4.3 탭하면 바로 스킵) ───────── -->
@@ -173,13 +173,14 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <!-- ───────── v4.0 커뮤니티 3열 선택 시트 (칩 바 ∨) ───────── -->
+    <!-- ───────── v4.0 커뮤니티 3열 선택 시트 (칩 바 ∨) · v4.4 제목 '커뮤니티 선택' + × 닫기 ───────── -->
     <div class="sheet-backdrop" id="siteSheet" hidden>
       <div class="sheet site-sheet" role="dialog" aria-modal="true" aria-labelledby="siteSheetTitle" tabindex="-1">
         <div class="sheet-grab" aria-hidden="true"></div>
-        <span class="sheet-kicker">커뮤니티</span>
-        <h2 class="sheet-title" id="siteSheetTitle">어디 볼래요?</h2>
-        <p class="sheet-desc">보고 싶은 곳만 골라요.</p>
+        <h2 class="sheet-title site-sheet-title" id="siteSheetTitle">커뮤니티 선택</h2>
+        <button class="sheet-close" id="siteSheetClose" type="button" aria-label="닫기" title="닫기">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
         <div class="site-grid" id="siteGrid" role="group" aria-label="커뮤니티 선택"></div>
       </div>
     </div>
@@ -260,7 +261,7 @@
           <section class="set-sec" aria-label="관심 키워드">
             <h3 class="set-h">관심 키워드 <span class="set-h-sub">제목에 옅은 노랑 형광펜 강조</span></h3>
             <div class="kw-input-row">
-              <input class="kw-input" id="kwHighlightInput" type="text" placeholder="예: 집게손, 로보락" autocomplete="off" enterkeyhint="done" maxlength="80" aria-label="관심 키워드 입력">
+              <input class="kw-input" id="kwHighlightInput" type="text" placeholder="예: 삼성, 특가, 할인" autocomplete="off" enterkeyhint="done" maxlength="80" aria-label="관심 키워드 입력">
               <button class="kw-add" id="kwHighlightAdd" type="button">추가</button>
             </div>
             <div class="kw-chips" id="kwHighlightChips" aria-label="관심 키워드 목록"></div>
@@ -269,7 +270,7 @@
           <section class="set-sec" aria-label="차단 키워드">
             <h3 class="set-h">차단 키워드 <span class="set-h-sub">제목에 있으면 피드에서 숨김</span></h3>
             <div class="kw-input-row">
-              <input class="kw-input" id="kwMuteInput" type="text" placeholder="예: 스포일러, 정치" autocomplete="off" enterkeyhint="done" maxlength="80" aria-label="차단 키워드 입력">
+              <input class="kw-input" id="kwMuteInput" type="text" placeholder="예: 삼성, 특가, 할인" autocomplete="off" enterkeyhint="done" maxlength="80" aria-label="차단 키워드 입력">
               <button class="kw-add" id="kwMuteAdd" type="button">추가</button>
             </div>
             <div class="kw-chips" id="kwMuteChips" aria-label="차단 키워드 목록"></div>
@@ -292,6 +293,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=430"></script>
+  <script type="module" src="./js/app.js?v=440"></script>
 </body>
 </html>
