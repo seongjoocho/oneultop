@@ -54,7 +54,8 @@ if (OPTS.help) {
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
   node collect.mjs --no-samples          실패 사이트에 예시 카드 채우지 않기
 
-  사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream`);
+  사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
+           instiz, mlbpark, inven, 82cook, slrclub, humoruniv, damoang, algumon`);
   process.exit(0);
 }
 
@@ -63,6 +64,10 @@ if (OPTS.help) {
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 const TIMEOUT_MS = 15000;
 const DEFAULT_DELAY = [1500, 2000];
+/* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) */
+const SITE_CAP = 30;
+/* v3.5 — 교차 사이트 중복·재탕 병합: 정규화 제목 유사도 80% 이상 또는 정규화 URL 동일 */
+const TITLE_DUP_THRESHOLD = 0.8;
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const nowIso = () => new Date().toISOString();
@@ -806,6 +811,556 @@ function parseBobaedream(html) {
   return dedupe(items);
 }
 
+/* ─────────────────────────── v3.5 신규 8곳 파서 ─────────────────────────── */
+
+/**
+ * 82쿡 (82cook.com/entiz/enti.php?bn=15) — 자유게시판 최신 목록
+ * - <div id="bbs"> 안 표의 <tbody> 행만 읽는다. 공지 행(tr.noticeList) 제외.
+ * - td.title > a[read.php?bn=15&num=…] 제목, 같은 칸의 <em>N</em> 댓글 수,
+ *   td.regdate 시각, 마지막 td.numbers 조회수 (첫 td.numbers 는 글 번호 링크).
+ */
+function parse82cook(html) {
+  const src = String(html);
+  const bbsM = src.match(/<div\b[^>]*id\s*=\s*"bbs"[^>]*>([\s\S]*?)<\/div>\s*(?:<!--|$)/i);
+  const scope = (src.match(/<div\b[^>]*id\s*=\s*"bbs"[^>]*>[\s\S]*?<table\b[^>]*>([\s\S]*?)<\/table>/i) || [])[1]
+    || (bbsM ? bbsM[1] : src);
+  const tbody = (scope.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i) || [])[1] || scope;
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(tbody))) {
+    const attrs = m[1];
+    const row = m[2];
+    if (/noticeList/i.test(attrs)) continue;
+    const titleTd = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\btitle\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    if (!titleTd) continue;
+    const aM = titleTd[1].match(/<a\b[^>]*href\s*=\s*"([^"]*read\.php\?[^"]*\bnum=(\d+)[^"]*)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const docId = aM[2];
+    if (seen.has(docId)) continue;
+    const title = cleanText(aM[3]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const cM = titleTd[1].match(/<em\b[^>]*>\s*([\d,]+)\s*<\/em>/i);
+    const dateTd = row.match(/<td\b[^>]*class\s*=\s*"[^"]*regdate[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const numTds = [...row.matchAll(/<td\b[^>]*class\s*=\s*"[^"]*\bnumbers\b[^"]*"[^>]*>([\s\S]*?)<\/td>/gi)];
+    const viewTd = numTds.length ? numTds[numTds.length - 1][1] : '';
+    seen.add(docId);
+    items.push({
+      id: `82cook-${docId}`,
+      site: '82cook',
+      title,
+      url: `https://www.82cook.com/entiz/read.php?bn=15&num=${docId}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: viewTd ? toInt(cleanText(viewTd)) : null,
+      votes: null,
+      time: dateTd ? cleanText(dateTd[1]) || null : null,
+      category: null,
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 인벤 오픈이슈갤러리 (inven.co.kr/board/webzine/2097) — 최신 목록 표
+ * - tr.notice 행 제외. td.tit > a.subject-link (board/webzine/2097/<id>) 제목,
+ *   span.category([이슈])는 분류로 분리하고 제목에서 뺀다.
+ * - 댓글 span.con-comment([N]), 시각 td.date, 조회 td.view, 추천 td.reco
+ */
+function parseInven(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(src))) {
+    if (/\bnotice\b/i.test(m[1])) continue;
+    const row = m[2];
+    const aM = row.match(/<a\b[^>]*class\s*=\s*"[^"]*\bsubject-link\b[^"]*"[^>]*href\s*=\s*"(https:\/\/www\.inven\.co\.kr\/board\/webzine\/2097\/(\d+)[^"]*)"[^>]*>([\s\S]*?)<\/a>/i)
+      || row.match(/<a\b[^>]*href\s*=\s*"(https:\/\/www\.inven\.co\.kr\/board\/webzine\/2097\/(\d+)[^"]*)"[^>]*class\s*=\s*"[^"]*\bsubject-link\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const docId = aM[2];
+    if (seen.has(docId)) continue;
+    const inner = aM[3];
+    const catM = inner.match(/<span\b[^>]*class\s*=\s*"[^"]*\bcategory\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const category = catM ? cleanText(catM[1]).replace(/^\[|\]$/g, '').trim() || null : null;
+    const titleSrc = catM ? inner.replace(catM[0], ' ') : inner;
+    const title = cleanText(titleSrc).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const cM = row.match(/<span\b[^>]*class\s*=\s*"[^"]*con-comment[^"]*"[^>]*>\s*\[?\s*([\d,]+)\s*\]?\s*<\/span>/i);
+    const dM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\bdate\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const vM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\bview\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const rM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\breco\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    seen.add(docId);
+    items.push({
+      id: `inven-${docId}`,
+      site: 'inven',
+      title,
+      url: `https://www.inven.co.kr/board/webzine/2097/${docId}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: vM ? toInt(cleanText(vM[1])) : null,
+      votes: rM ? toInt(cleanText(rM[1])) : null,
+      time: dM ? cleanText(dM[1]) || null : null,
+      category,
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * MLB파크 불펜 (mlbpark.donga.com/mp/b.php?b=bullpen&m=list) — 최신 목록 표
+ * - 행 안의 div.tit > a.txt(m=view) 만 제목으로 읽는다 (키워드 검색 링크 a.list_word 제외).
+ * - 댓글 a.replycnt [N], 작성자 span.nick, 시각 span.date, 조회 span.viewV
+ * - 표가 없으면(레이아웃 변경) li.items div.title > a 위젯 파서로 폴백.
+ */
+function parseMlbpark(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(src))) {
+    const row = m[1];
+    const aM = row.match(/<div\b[^>]*class\s*=\s*['"]tit['"][^>]*>\s*<a\b[^>]*href\s*=\s*['"]([^'"]*m=view[^'"]*)['"][^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const href = decodeEntities(aM[1]);
+    const docId = (href.match(/[?&]id=(\d{8,})/) || [])[1];
+    if (!docId || seen.has(docId)) continue;
+    const title = cleanText(aM[2]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const cM = row.match(/class\s*=\s*['"]replycnt['"][^>]*>\s*\[?\s*([\d,]+)\s*\]?\s*</i) || row.match(/\[\s*(\d{1,4})\s*\]\s*<\/a>\s*<span class\s*=\s*['"]icon_img/i);
+    const dM = row.match(/<span\b[^>]*class\s*=\s*['"]date['"][^>]*>([^<]*)<\/span>/i);
+    const vM = row.match(/<span\b[^>]*class\s*=\s*['"]viewV['"][^>]*>([^<]*)<\/span>/i);
+    seen.add(docId);
+    items.push({
+      id: `mlbpark-${docId}`,
+      site: 'mlbpark',
+      title,
+      url: `https://mlbpark.donga.com/mp/b.php?id=${docId}&p=1&b=bullpen&m=view`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: vM ? toInt(vM[1]) : null,
+      votes: null,
+      time: dM ? cleanText(dM[1]) || null : null,
+      category: null,
+    });
+  }
+  if (items.length) return dedupe(items);
+
+  // 폴백: li.items 위젯 목록 (div.title > a, span.nick, span.date)
+  const liRe = /<li\b[^>]*class\s*=\s*['"][^'"]*\bitems\b[^'"]*['"][^>]*>([\s\S]*?)<\/li>/gi;
+  let lm;
+  while ((lm = liRe.exec(src))) {
+    const block = lm[1];
+    const tM = block.match(/<div\b[^>]*class\s*=\s*['"]title['"][^>]*>\s*<a\b[^>]*href\s*=\s*['"]([^'"]*m=view[^'"]*)['"][^>]*>([\s\S]*?)<\/a>/i);
+    if (!tM) continue;
+    const href = decodeEntities(tM[1]);
+    const docId = (href.match(/[?&]id=(\d{8,})/) || [])[1];
+    if (!docId || seen.has(docId)) continue;
+    const title = cleanText(tM[2]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const b = (href.match(/[?&]b=([a-z0-9_]+)/i) || [])[1] || 'bullpen';
+    const dM = block.match(/<span\b[^>]*class\s*=\s*['"]date['"][^>]*>([^<]*)<\/span>/i);
+    seen.add(docId);
+    items.push({
+      id: `mlbpark-${docId}`,
+      site: 'mlbpark',
+      title,
+      url: `https://mlbpark.donga.com/mp/b.php?id=${docId}&b=${b}&m=view`,
+      comments: null,
+      views: null,
+      votes: null,
+      time: dM ? cleanText(dM[1]) || null : null,
+      category: null,
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 인스티즈 이슈 (instiz.net/pt) — 실시간 인기 차트(realchart)
+ * - realchart_item > realchart_item_a.sbj > a[instiz.net/pt/<id>] 만 읽는다.
+ *   (다른 슬라이드의 name_enter·곱창 등 게시판 링크는 제외)
+ * - 순위 span.itsme.rank, 제목 span.post_title, 댓글 span.cmt
+ */
+function parseInstiz(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const re = /<div\b[^>]*class\s*=\s*"[^"]*realchart_item_a[^"]*\bsbj\b[^"]*"[^>]*>\s*<a\b[^>]*href\s*=\s*"(https:\/\/www\.instiz\.net\/pt\/(\d+))"[^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = re.exec(src))) {
+    const docId = m[2];
+    if (seen.has(docId)) continue;
+    const inner = m[3];
+    const tM = inner.match(/<span\b[^>]*class\s*=\s*"[^"]*\bpost_title\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const title = cleanText(tM ? tM[1] : inner).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const cM = inner.match(/<span\b[^>]*class\s*=\s*"[^"]*\bcmt\b[^"]*"[^>]*>\s*([\d,]+)\s*<\/span>/i);
+    seen.add(docId);
+    items.push({
+      id: `instiz-${docId}`,
+      site: 'instiz',
+      title,
+      url: m[1],
+      comments: cM ? toInt(cM[1]) : null,
+      views: null,
+      votes: null,
+      time: null,
+      category: null,
+    });
+  }
+  return dedupe(items);
+}
+
+/** SLR클럽 인기글 분류 → 짧은 라벨 ('정치게시판' → '정치') */
+function slrclubCategoryLabel(cat) {
+  const c = cleanText(cat);
+  if (!c) return null;
+  if (c.includes('정치')) return '정치';
+  if (c.includes('자유')) return '자유';
+  if (c.includes('포럼')) return '포럼';
+  return c.replace(/게시판$/, '').slice(0, 8);
+}
+
+/**
+ * SLR클럽 인기글 (slrclub.com/bbs/zboard.php?id=hot_article)
+ * - td.list_ctgry 가 있는 행만 읽는다.
+ * - td.sbj > a(/bbs/vx2.php?id=hot_article&no=<id>) 제목, 링크 뒤 [N] 댓글 수,
+ *   td.list_date 시각, td.list_vote 추천, td.list_click 조회.
+ * - 추천인기글이라 정치게시판 글이 섞이므로 분류 라벨을 짧게 붙여 앱의 숨기기 필터와 맞춘다.
+ */
+function parseSlrclub(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b[^>]*>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(src))) {
+    const row = m[1];
+    const catM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\blist_ctgry\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    if (!catM) continue;
+    const sbjM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\bsbj\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    if (!sbjM) continue;
+    const aM = sbjM[1].match(/<a\b[^>]*href\s*=\s*"([^"]*vx2\.php\?[^"]*\bno=(\d+)[^"]*)"[^>]*>([\s\S]*?)<\/a>([\s\S]*)/i);
+    if (!aM) continue;
+    const docId = aM[2];
+    if (seen.has(docId)) continue;
+    const title = cleanText(aM[3]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const after = aM[4];
+    const cM = after.match(/\[\s*([\d,]+)\s*\]/);
+    const dM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\blist_date\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const vM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\blist_vote\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const hM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\blist_click\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const category = slrclubCategoryLabel(catM[1]);
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(docId);
+    items.push({
+      id: `slrclub-${docId}`,
+      site: 'slrclub',
+      title,
+      url: `https://www.slrclub.com/bbs/vx2.php?id=hot_article&no=${docId}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: hM ? toInt(cleanText(hM[1])) : null,
+      votes: vM ? toInt(cleanText(vM[1])) : null,
+      time: dM ? cleanText(dM[1]) || null : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 웃긴대학 (web.humoruniv.com/board/humor/list.html?table=pds) — 웃긴자료 목록
+ * - 행 단위: <tr id="li_chk_pds-<번호>"> … 다음 행 전까지.
+ * - 제목 span[id^="title_chk_"] (또는 a.li), 댓글 span.list_comment_num [N],
+ *   td.li_date (날짜 시각), 첫 td.li_und 조회수, span.o 추천수.
+ */
+function parseHumoruniv(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const starts = [];
+  const startRe = /<tr\b[^>]*id\s*=\s*"li_chk_[a-z]+-(\d+)"[^>]*>/gi;
+  let m;
+  while ((m = startRe.exec(src))) starts.push({ idx: m.index, end: startRe.lastIndex, docId: m[1] });
+  for (let i = 0; i < starts.length; i++) {
+    const { end, docId } = starts[i];
+    if (seen.has(docId)) continue;
+    const block = src.slice(end, i + 1 < starts.length ? starts[i + 1].idx : Math.min(src.length, end + 6000));
+    const tM = block.match(/<span\b[^>]*id\s*=\s*"title_chk_[a-z]+-\d+"[^>]*>([\s\S]*?)<\/span>/i)
+      || block.match(/<a\b[^>]*class\s*=\s*"[^"]*\bli\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!tM) continue;
+    const title = cleanText(tM[1]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const cM = block.match(/<span\b[^>]*class\s*=\s*"[^"]*\blist_comment_num\b[^"]*"[^>]*>\s*\[?\s*([\d,]+)\s*\]?\s*<\/span>/i);
+    const dM = block.match(/<td\b[^>]*class\s*=\s*"[^"]*\bli_date\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const undTds = [...block.matchAll(/<td\b[^>]*class\s*=\s*"[^"]*\bli_und\b[^"]*"[^>]*>([\s\S]*?)<\/td>/gi)];
+    const vM = block.match(/<span\b[^>]*class\s*=\s*"[^"]*\bo\b[^"]*"[^>]*>\s*([\d,]+)\s*<\/span>/i);
+    seen.add(docId);
+    items.push({
+      id: `humoruniv-${docId}`,
+      site: 'humoruniv',
+      title,
+      url: `https://web.humoruniv.com/board/humor/read.html?table=pds&number=${docId}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: undTds.length ? toInt(cleanText(undTds[0][1])) : null,
+      votes: vM ? toInt(vM[1]) : null,
+      time: dM ? cleanText(dM[1]) || null : null,
+      category: null,
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 다모앙 자유게시판 (damoang.net/free) — 해외 IP는 Cloudflare 챌린지로 막혀
+ * 한국 IP(갤럭시북)에서만 수집된다. 마크업이 바뀌어도 동작하도록
+ * li.list-group-item 블록 우선 → 없으면 /free/<번호> 앵커 기준으로 폴백한다.
+ */
+function parseDamoang(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const pickNum = (block, re) => { const m = block.match(re); return m ? toInt(m[1]) : null; };
+  const pushFrom = (block, id, titleSrc, extra = {}) => {
+    if (!id || seen.has(id)) return;
+    const rawTitle = cleanText(titleSrc).replace(/\s*\[\s*\d+\s*\]\s*$/, '').replace(/\s+N\s*$/, '').trim();
+    const title = (extra.attrTitle && extra.attrTitle.length > rawTitle.length ? extra.attrTitle : rawTitle).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) return;
+    const rest = block;
+    const cM = rest.match(/\[\s*(\d{1,4})\s*\]/);
+    const vM = rest.match(/(?:조회\s*(?:수\s*)?[:：]?\s*)([\d,]+)/)
+      || rest.match(/class\s*=\s*"[^"]*(?:view|hit|count)[^"]*"[^>]*>\s*([\d,]+)\s*</i);
+    const rM = rest.match(/(?:추천|공감|좋아요)\s*[:：]?\s*([\d,]+)/)
+      || rest.match(/class\s*=\s*"[^"]*(?:vote|like|recommend|rcmd|heart)[^"]*"[^>]*>\s*([\d,]+)\s*</i);
+    const tM = rest.match(/\b(\d{1,2}:\d{2})\b/);
+    const sensitiveKind = classifySensitive(title, '');
+    seen.add(id);
+    items.push({
+      id: `damoang-${id}`,
+      site: 'damoang',
+      title,
+      url: `https://damoang.net/free/${id}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: vM ? toInt(vM[1]) : null,
+      votes: rM ? toInt(rM[1]) : null,
+      time: tM ? tM[1] : null,
+      category: null,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  };
+
+  // 1) 모던 목록: 행 전체가 <a class="post-row"> 앵커 · 제목 .post-title[-(read-dimmed)] · 메타 .mobile-meta
+  const rowRe = /<a\b([^>]*class\s*=\s*"[^"]*\bpost-row\b[^"]*"[^>]*)>/gi;
+  const rows = [];
+  let rm;
+  while ((rm = rowRe.exec(src))) {
+    const href = (rm[1].match(/href\s*=\s*['"]([^'"]+)['"]/i) || [])[1] || '';
+    const id = (href.match(/\/free\/(\d+)/) || [])[1];
+    rows.push({ idx: rm.index, end: rowRe.lastIndex, id: id || null });
+  }
+  for (let i = 0; i < rows.length; i++) {
+    const r = rows[i];
+    if (!r.id) continue;
+    const block = src.slice(r.end, i + 1 < rows.length ? Math.min(rows[i + 1].idx, r.end + 8000) : Math.min(src.length, r.end + 8000));
+    const tM = block.match(/<span\b[^>]*class\s*=\s*"[^"]*\bpost-title(?:-read-dimmed)?\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    if (!tM) continue;
+    pushFrom(block, r.id, tM[1]);
+  }
+  if (items.length) return dedupe(items);
+
+  // 2) li.list-group-item 블록
+  const liRe = /<li\b([^>]*class\s*=\s*"[^"]*\blist-group-item\b[^"]*"[^>]*)>([\s\S]*?)<\/li>/gi;
+  const blocks = [];
+  let lm;
+  while ((lm = liRe.exec(src))) blocks.push({ attrs: lm[1], inner: lm[2] });
+  for (const { attrs, inner } of blocks) {
+    if (/\bnotice\b/i.test(attrs)) continue;
+    const aM = inner.match(/<a\b([^>]*href\s*=\s*["'](?:https:\/\/damoang\.net)?\/free\/(\d+)[^"']*["'][^>]*)>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const attrTitle = (aM[1].match(/\btitle\s*=\s*"([^"]+)"/i) || [])[1];
+    pushFrom(inner, aM[2], aM[3], { attrTitle: attrTitle ? cleanText(attrTitle) : null });
+  }
+  if (items.length) return dedupe(items);
+
+  // 3) 폴백: /free/<번호> 앵커 기준 (앵커~다음 앵커 사이 블록)
+  const aRe = /<a\b([^>]*href\s*=\s*["'](?:https:\/\/damoang\.net)?\/free\/(\d+)[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi;
+  const anchors = [];
+  let am;
+  while ((am = aRe.exec(src))) anchors.push({ idx: am.index, id: am[2], inner: am[3], attrs: am[1] });
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i];
+    const block = src.slice(a.idx, i + 1 < anchors.length ? Math.min(anchors[i + 1].idx, a.idx + 2500) : Math.min(src.length, a.idx + 2500));
+    const attrTitle = (a.attrs.match(/\btitle\s*=\s*"([^"]+)"/i) || [])[1];
+    pushFrom(block, a.id, a.inner, { attrTitle: attrTitle ? cleanText(attrTitle) : null });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 알구몬 핫딜 (algumon.com/n/deal) — 해외 IP는 자체 차단(E001)으로 막혀
+ * 한국 IP(갤럭시북)에서만 수집된다. SvelteKit 마크업이 바뀌어도 동작하도록
+ * /n/deal/<번호> 앵커 기준으로 카드 블록(앵커~다음 앵커)을 읽는다.
+ */
+function parseAlgumon(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const aRe = /<a\b([^>]*href\s*=\s*["'](?:https:\/\/www\.algumon\.com)?\/n\/deal\/(\d+)[^"']*["'][^>]*)>([\s\S]*?)<\/a>/gi;
+  const anchors = [];
+  let am;
+  while ((am = aRe.exec(src))) anchors.push({ idx: am.index, end: aRe.lastIndex, id: am[2], inner: am[3], attrs: am[1] });
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i];
+    if (seen.has(a.id)) continue;
+    const block = src.slice(a.idx, i + 1 < anchors.length ? Math.min(anchors[i + 1].idx, a.idx + 3000) : Math.min(src.length, a.idx + 3000));
+    const attrTitle = (a.attrs.match(/\btitle\s*=\s*"([^"]+)"/i) || [])[1];
+    let title = attrTitle ? cleanText(attrTitle) : cleanText(a.inner);
+    // 카드 전체를 감싼 앵커면 가격·버튼 문구가 섞이므로 첫 줄 위주로 다듬는다
+    title = title.replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (!title || title.length < 4 || looksGarbled(title)) continue;
+    if (/^(?:\d+\s*)?(?:명\s*보는중|사고싶다|샀어요|댓글|공유)$/.test(title)) continue;
+    const cM = block.match(/댓글\s*[:：]?\s*([\d,]+)/) || block.match(/class\s*=\s*"[^"]*comment[^"]*"[^>]*>\s*([\d,]+)\s*</i);
+    const tM = block.match(/(\d+)\s*(분|시간)\s*전/);
+    seen.add(a.id);
+    items.push({
+      id: `algumon-${a.id}`,
+      site: 'algumon',
+      title,
+      url: `https://www.algumon.com/n/deal/${a.id}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: null,
+      votes: null,
+      time: tM ? `${tM[1]}${tM[2]} 전` : null,
+      category: '핫딜',
+    });
+  }
+  return dedupe(items);
+}
+
+/* ─────────────────────────── v3.5 교차 사이트 중복·재탕 병합 ─────────────────────────── */
+
+/** 제목 정규화: 소문자, 대괄호·괄호 말머리, 문장부호·이모지, 공백 정리 */
+function normalizeTitleForDup(title) {
+  return String(title ?? '')
+    .toLowerCase()
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\([^)]*\)/g, ' ')
+    .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/** 정규화 URL: 추적 파라미터(utm_*, ref, fbclid, gclid, si) 제거, www.·프로토콜 정리 */
+function normalizeUrlForDup(url) {
+  const raw = String(url ?? '').trim();
+  if (!raw) return '';
+  try {
+    const u = new URL(raw);
+    const host = u.hostname.replace(/^www\./i, '').toLowerCase();
+    const params = [...u.searchParams.entries()]
+      .filter(([k]) => !/^(?:utm_.*|ref|ref_?src|fbclid|gclid|igshid|si|mc_cid|mc_eid)$/i.test(k))
+      .filter(([, v]) => v !== '')
+      .sort(([a], [b]) => a.localeCompare(b));
+    const qs = params.map(([k, v]) => `${k}=${v}`).join('&');
+    const path = u.pathname.replace(/\/+$/, '') || '/';
+    return `${host}${path}${qs ? `?${qs}` : ''}`;
+  } catch {
+    return raw.toLowerCase().replace(/^https?:\/\//, '').replace(/^www\./, '').replace(/\/+$/, '');
+  }
+}
+
+/** 문자 2-gram Dice 유사도 (0~1) */
+function titleSimilarity(a, b) {
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.length < 2 || b.length < 2) return 0;
+  const grams = new Map();
+  for (let i = 0; i < a.length - 1; i++) {
+    const g = a.slice(i, i + 2);
+    grams.set(g, (grams.get(g) || 0) + 1);
+  }
+  let inter = 0;
+  for (let i = 0; i < b.length - 1; i++) {
+    const g = b.slice(i, i + 2);
+    const c = grams.get(g) || 0;
+    if (c > 0) { inter += 1; grams.set(g, c - 1); }
+  }
+  return (2 * inter) / ((a.length - 1) + (b.length - 1));
+}
+
+/**
+ * 교차 사이트 중복·재탕 병합.
+ * - 서로 다른 사이트의 글이며 (1) 정규화 URL 이 같거나 (2) 정규화 제목 유사도 80%↑ 이면 하나만 남긴다.
+ * - 댓글 → 조회 → 추천 순으로 높은 글을 남기고, 합쳐진 다른 사이트는 kept.alsoSites 에 기록한다.
+ * - 제목이 너무 짧은 글(정규화 5자 미만)은 오병합을 막기 위해 유사도 비교에서 뺀다.
+ */
+function mergeCrossSiteDuplicates(items) {
+  const real = items.filter((it) => it && !it.sample);
+  const normTitle = new Map();
+  const normUrl = new Map();
+  for (const it of real) {
+    normTitle.set(it, normalizeTitleForDup(it.title));
+    normUrl.set(it, normalizeUrlForDup(it.url));
+  }
+  const score = (it) => [it.comments ?? -1, it.views ?? -1, it.votes ?? -1];
+  const higher = (a, b) => {
+    const sa = score(a); const sb = score(b);
+    for (let i = 0; i < sa.length; i++) if (sa[i] !== sb[i]) return sa[i] > sb[i];
+    return false;
+  };
+
+  // 클러스터: 같은 사이트는 한 클러스터에 하나까지만 (같은 사이트 글끼리는 합치지 않는다)
+  const clusters = [];
+  const memberCluster = new Map();
+  for (const it of real) {
+    const t = normTitle.get(it);
+    const u = normUrl.get(it);
+    let hit = null;
+    for (const c of clusters) {
+      if (c.sites.has(it.site)) continue;            // 이미 이 사이트가 들어 있는 묶음이면 같은 사이트 재탕으로 보고 건드리지 않는다
+      const urlHit = !!u && c.urls.has(u);
+      const titleHit = t.length >= 5 && c.titles.some((ct) => ct.length >= 5 && titleSimilarity(t, ct) >= TITLE_DUP_THRESHOLD);
+      if (urlHit || titleHit) { hit = c; break; }
+    }
+    if (!hit) {
+      clusters.push({ rep: it, sites: new Set([it.site]), titles: [t], urls: new Set(u ? [u] : []), members: [it] });
+      memberCluster.set(it, clusters[clusters.length - 1]);
+      continue;
+    }
+    hit.sites.add(it.site);
+    hit.titles.push(t);
+    if (u) hit.urls.add(u);
+    hit.members.push(it);
+    memberCluster.set(it, hit);
+    if (higher(it, hit.rep)) hit.rep = it;          // 댓글 → 조회 → 추천 순으로 높은 글을 남긴다
+  }
+
+  const dropped = new Set();
+  const merged = [];
+  for (const c of clusters) {
+    if (c.members.length < 2) continue;
+    const rep = c.rep;
+    const others = c.members.filter((m) => m !== rep);
+    for (const o of others) dropped.add(o);
+    // 출처 정보 병합: 남긴 글에 다른 사이트·다른 URL 을 기록 (crossHot 이 이 사이트들도 함께 센다)
+    rep.alsoSites = [...new Set([...c.sites].filter((s) => s !== rep.site))];
+    const otherUrls = [...new Set(others.map((o) => o.url).filter((x) => x && x !== rep.url))];
+    if (otherUrls.length) rep.alsoUrls = otherUrls;
+    merged.push({
+      kept: rep.id, keptSite: rep.site,
+      dropped: others.map((o) => o.id),
+      droppedSites: others.map((o) => o.site),
+      sites: [...c.sites],
+      reason: normalizeUrlForDup(rep.url) && others.some((o) => normalizeUrlForDup(o.url) === normalizeUrlForDup(rep.url)) ? 'url' : 'title',
+    });
+  }
+  const keptItems = items.filter((it) => !dropped.has(it));
+  return { items: keptItems, merged };
+}
+
 /* ─────────────────────────── 사이트 정의 ─────────────────────────── */
 
 function buildSites() {
@@ -943,6 +1498,99 @@ function buildSites() {
         return { items: parseBobaedream(text), httpStatus: status, bytes, ms };
       },
     },
+    /* ── v3.5 신규: 해외 GitHub Actions 5곳 ── */
+    {
+      id: 'instiz',
+      name: '인스티즈',
+      short: '인스티즈',
+      group: 'humor',
+      url: 'https://www.instiz.net/pt',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseInstiz(text), httpStatus: status, bytes, ms };
+      },
+    },
+    {
+      id: 'mlbpark',
+      name: 'MLB파크',
+      short: 'MLB',
+      group: 'humor',
+      url: 'https://mlbpark.donga.com/mp/b.php?b=bullpen&m=list',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseMlbpark(text), httpStatus: status, bytes, ms };
+      },
+    },
+    {
+      id: 'inven',
+      name: '인벤',
+      short: '인벤',
+      group: 'humor',
+      url: 'https://www.inven.co.kr/board/webzine/2097',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseInven(text), httpStatus: status, bytes, ms };
+      },
+    },
+    {
+      id: '82cook',
+      name: '82쿡',
+      short: '82쿡',
+      group: 'humor',
+      url: 'https://www.82cook.com/entiz/enti.php?bn=15',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parse82cook(text), httpStatus: status, bytes, ms };
+      },
+    },
+    {
+      id: 'slrclub',
+      name: 'SLR클럽',
+      short: 'SLR',
+      group: 'humor',
+      url: 'https://www.slrclub.com/bbs/zboard.php?id=hot_article',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseSlrclub(text), httpStatus: status, bytes, ms };
+      },
+    },
+    /* ── v3.5 신규: 국내 갤럭시북 3곳 (해외 IP 차단 → 국내 IP에서만 수집) ── */
+    {
+      id: 'humoruniv',
+      name: '웃긴대학',
+      short: '웃대',
+      group: 'humor',
+      url: 'https://web.humoruniv.com/board/humor/list.html?table=pds',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        if (/msg\.html\?mode=|브라우저 쿠키 발행이 필요/i.test(text.slice(0, 4000))) {
+          throw Object.assign(new CollectError('보안 쿠키(WAF) 안내 페이지 응답', { httpStatus: status, bytes, hint: '해외 IP는 WAF로 빈 페이지 — 국내 IP(갤럭시북)에서 수집' }), { ms });
+        }
+        return { items: parseHumoruniv(text), httpStatus: status, bytes, ms };
+      },
+    },
+    {
+      id: 'damoang',
+      name: '다모앙',
+      short: '다모앙',
+      group: 'humor',
+      url: 'https://damoang.net/free',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseDamoang(text), httpStatus: status, bytes, ms };
+      },
+    },
+    {
+      id: 'algumon',
+      name: '알구몬',
+      short: '알구몬',
+      group: 'hotdeal',
+      url: 'https://www.algumon.com/n/deal',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseAlgumon(text), httpStatus: status, bytes, ms };
+      },
+    },
   ];
 }
 
@@ -955,7 +1603,11 @@ function toKst(iso) {
 }
 
 function withRank(items, site) {
-  return items.map((it, idx) => ({ ...it, siteName: site.name, short: site.short, group: site.group, rank: idx + 1 }));
+  /* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) · 전용 핫딜 소스(뽐뿌·알구몬)는 hotdeal: true */
+  return items.slice(0, SITE_CAP).map((it, idx) => ({
+    ...it, siteName: site.name, short: site.short, group: site.group, rank: idx + 1,
+    ...(site.group === 'hotdeal' ? { hotdeal: true, category: it.category || '핫딜' } : {}),
+  }));
 }
 
 function buildSamples(site) {
@@ -1067,16 +1719,21 @@ async function main() {
   const orderIdx = (id) => { const k = siteOrder.indexOf(id); return k < 0 ? 99 : k; };
   items.sort((a, b) => orderIdx(a.site) - orderIdx(b.site) || (a.sample ? 1 : 0) - (b.sample ? 1 : 0) || (a.rank || 0) - (b.rank || 0));
 
+  // v3.5 — 교차 사이트 중복·재탕 병합 (제목 유사도 80%↑ 또는 정규화 URL 동일 → 지표 높은 1개만, 출처 병합)
+  const mergeResult = mergeCrossSiteDuplicates(items);
+  const finalItems = mergeResult.items;
+  const mergedCount = mergeResult.merged.reduce((n, m) => n + m.dropped.length, 0);
+
   const updatedAt = nowIso();
   const statusOrdered = {};
   for (const id of siteOrder) if (status[id]) statusOrdered[id] = { ...status[id], checkedAt: status[id].checkedAt || updatedAt };
 
-  // v3.1 — 8곳 제목을 교차 클러스터링해 'N곳 동시 HOT' 배지(crossHot)와 동시 화제 목록(meta.crossHot.topics)을 계산
-  const cross = applyCrossHot(items, siteOrder);
+  // v3.1 — 여러 곳 제목을 교차 클러스터링해 'N곳 화제' 배지(crossHot)와 여러 곳 화제 목록(meta.crossHot.topics)을 계산
+  const cross = applyCrossHot(finalItems, siteOrder);
 
-  const realCount = items.filter((i) => !i.sample && !i.stale).length;
-  const staleCount = items.filter((i) => i.stale).length;
-  const sampleCount = items.filter((i) => i.sample).length;
+  const realCount = finalItems.filter((i) => !i.sample && !i.stale).length;
+  const staleCount = finalItems.filter((i) => i.stale).length;
+  const sampleCount = finalItems.filter((i) => i.sample).length;
 
   const feed = {
     meta: {
@@ -1086,11 +1743,12 @@ async function main() {
       updatedAtKst: toKst(updatedAt),
       collectorMs: Date.now() - started,
       sites: allSites.map((s) => ({ id: s.id, name: s.name, short: s.short, group: s.group })),
-      totals: { all: items.length, real: realCount, stale: staleCount, sample: sampleCount },
+      totals: { all: finalItems.length, real: realCount, stale: staleCount, sample: sampleCount, merged: mergedCount },
       status: statusOrdered,
       crossHot: { minSites: 2, topics: cross.topics },
+      merged: mergeResult.merged,
     },
-    items: items.map((it) => ({ ...it, collectedAt: it.collectedAt || updatedAt })),
+    items: finalItems.map((it) => ({ ...it, collectedAt: it.collectedAt || updatedAt })),
   };
 
   await mkdir(path.dirname(OPTS.out), { recursive: true });
@@ -1100,13 +1758,14 @@ async function main() {
 
   log('');
   log(`📦 저장 완료 → ${OPTS.out}`);
-  log(`   실제 ${realCount}건${staleCount ? ` · 이전분 ${staleCount}건` : ''} · 수집 대기 예시 ${sampleCount}건 · 총 ${items.length}건 (${((Date.now() - started) / 1000).toFixed(1)}s)`);
+  log(`   실제 ${realCount}건${staleCount ? ` · 이전분 ${staleCount}건` : ''} · 수집 대기 예시 ${sampleCount}건 · 총 ${finalItems.length}건 (${((Date.now() - started) / 1000).toFixed(1)}s)`);
+  log(`   🔀 교차 사이트 중복 병합: ${mergeResult.merged.length}묶음 · ${mergedCount}건 제거`);
   for (const id of siteOrder) {
     const s = statusOrdered[id];
     if (s) log(`   - ${s.name.padEnd(5, ' ')} ${s.ok ? `성공 ${s.count}건` : `실패 (${s.error})`}`);
   }
-  const crossItems = items.filter((it) => it.crossHot).length;
-  log(`   ⚡ N곳 동시 HOT: 키워드 ${cross.topics.length}개 · 배지 글 ${crossItems}건`);
+  const crossItems = finalItems.filter((it) => it.crossHot).length;
+  log(`   ⚡ 여러 곳 화제: 키워드 ${cross.topics.length}개 · 배지 글 ${crossItems}건`);
   for (const t of cross.topics.slice(0, 10)) log(`      · ${t.keyword} (${t.count}곳: ${t.sites.join(',')}) ${t.posts}건`);
 
   // 성공이 하나도 없으면(전부 차단) 종료코드 2 — 스케줄러가 알아챌 수 있게
@@ -1131,6 +1790,18 @@ export {
   parsePpomppuHtml,
   parseClien,
   parseBobaedream,
+  parse82cook,
+  parseInven,
+  parseMlbpark,
+  parseInstiz,
+  parseSlrclub,
+  parseHumoruniv,
+  parseDamoang,
+  parseAlgumon,
+  mergeCrossSiteDuplicates,
+  titleSimilarity,
+  normalizeTitleForDup,
+  normalizeUrlForDup,
   classifySensitive,
   decodeBody,
   detectCharset,

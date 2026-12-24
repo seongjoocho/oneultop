@@ -11,6 +11,15 @@ import {
   parsePpomppuRss,
   parseClien,
   parseBobaedream,
+  parse82cook,
+  parseInven,
+  parseMlbpark,
+  parseInstiz,
+  parseSlrclub,
+  parseHumoruniv,
+  parseDamoang,
+  parseAlgumon,
+  mergeCrossSiteDuplicates,
   classifySensitive,
   decodeBody,
   looksGarbled,
@@ -192,4 +201,214 @@ test('v3.4 불용어: 보고·크리스마스에·manhwa·성범죄·박차고 �
   // .manhwa 접미사는 확장자처럼 떼어 낸다
   assert.ok(!extractTokens('크리스마스에 짬뽕 먹는 만화.manhwa').has('manhwa'));
   assert.ok(!extractTokens('일반 보고 제목').has('보고'));
+});
+
+/* ─────────────────────────── v3.5 신규 8곳 파서 ─────────────────────────── */
+
+test('82쿡: 자유게시판 표의 공지 행 제외, 제목·댓글(em)·시각·조회(마지막 numbers 칸)', () => {
+  const items = parse82cook(fixture('82cook-list.html'));
+  assert.equal(items.length, 5);
+  const first = items[0];
+  assert.equal(first.id, '82cook-4272835');
+  assert.equal(first.title, '세계에서 가장 이례적이라는 우리나라 대통령');
+  assert.equal(first.url, 'https://www.82cook.com/entiz/read.php?bn=15&num=4272835');
+  assert.equal(first.comments, null);
+  assert.equal(first.views, 110); // 첫 td.numbers(글 번호 1859721)가 아니라 마지막 칸이 조회수
+  assert.equal(first.time, '19:34:09');
+  assert.equal(items[1].comments, 1);
+  assert.equal(items[1].views, 109 - 1); // 108
+  assert.ok(items.every((it) => it.title !== '비밀번호를 변경해주세요.'), '공지가 섞임');
+  assert.ok(items.every((it) => /^82cook-\d+$/.test(it.id)));
+});
+
+test('인벤 오픈이슈갤러리: 공지 행 제외, [분류]는 category 로 분리, 제목·댓글·조회·추천', () => {
+  const items = parseInven(fixture('inven-issue.html'));
+  assert.equal(items.length, 6);
+  const first = items[0];
+  assert.equal(first.id, 'inven-2767474');
+  assert.equal(first.title, '미국의 겨울 전통 음료');
+  assert.equal(first.category, '지식');
+  assert.equal(first.url, 'https://www.inven.co.kr/board/webzine/2097/2767474');
+  assert.equal(first.comments, null);
+  assert.equal(first.views, 153);
+  assert.equal(first.votes, 0);
+  assert.equal(first.time, '20:07');
+  assert.equal(items[1].category, '이슈');
+  assert.equal(items[1].title, '시국선언 대학총회 입장'); // 제목에 [이슈] 말머리가 남지 않는다
+  assert.equal(items[1].comments, 2);
+  assert.ok(items.every((it) => !/^\s*\[/.test(it.title)));
+  assert.ok(items.every((it) => it.title !== '개편된 오픈 이슈 갤러리 규정 안내'), '공지가 섞임');
+});
+
+test('MLB파크 불펜: 표 행의 div.tit > a.txt 만, 키워드 검색 링크(list_word) 제외, 댓글·조회·시각', () => {
+  const items = parseMlbpark(fixture('mlbpark-bullpen.html'));
+  assert.equal(items.length, 5);
+  const first = items[0];
+  assert.equal(first.id, 'mlbpark-202612240120794382');
+  assert.equal(first.title, '가로수길에서 먹은 저녁.... jpg');
+  assert.equal(first.url, 'https://mlbpark.donga.com/mp/b.php?id=202612240120794382&p=1&b=bullpen&m=view');
+  assert.equal(first.comments, 1);
+  assert.equal(first.views, 51);
+  assert.equal(first.time, '20:08:46');
+  assert.ok(items.every((it) => !/^아이돌$|^역사$|^핫딜$/.test(it.title)), '키워드 검색 링크(list_word)가 제목으로 들어옴');
+  assert.ok(items.every((it) => /m=view/.test(it.url) && it.url.startsWith('https://mlbpark.donga.com/mp/b.php?id=')));
+});
+
+test('인스티즈: 이슈(pt) 실시간 차트만, 다른 슬라이드(name_enter 등) 링크 제외, 제목·댓글', () => {
+  const items = parseInstiz(fixture('instiz-pt.html'));
+  assert.equal(items.length, 14);
+  const first = items[0];
+  assert.equal(first.id, 'instiz-7939600');
+  assert.equal(first.title, '허경환 청첩장');
+  assert.equal(first.url, 'https://www.instiz.net/pt/7939600');
+  assert.equal(first.comments, 9);
+  assert.equal(items[1].comments, 40);
+  assert.equal(items[8].comments, null); // 댓글 칸이 없는 글
+  assert.ok(items.every((it) => /^https:\/\/www\.instiz\.net\/pt\/\d+$/.test(it.url)));
+  assert.ok(items.every((it) => !/^\d+\s/.test(it.title)), '순위 숫자가 제목에 남음');
+});
+
+test('SLR클럽 인기글: 분류 짧은 라벨 + 정치 글 sensitive 플래그, 댓글([N])·조회·추천', () => {
+  const items = parseSlrclub(fixture('slrclub-hot.html'));
+  assert.equal(items.length, 6);
+  const first = items[0];
+  assert.equal(first.id, 'slrclub-1476067');
+  assert.equal(first.title, '장만원렌즈로 수직 위를 MF 로 찍을때 촛점이 원래 밀리나요?');
+  assert.equal(first.url, 'https://www.slrclub.com/bbs/vx2.php?id=hot_article&no=1476067');
+  assert.equal(first.comments, 5);
+  assert.equal(first.views, 154);
+  assert.equal(first.votes, 0);
+  assert.equal(first.time, '15:22:58');
+  assert.equal(first.category, '포럼');
+  const politics = items.find((it) => it.id === 'slrclub-1476066');
+  assert.equal(politics.category, '정치');
+  assert.equal(politics.sensitive, true);
+  assert.equal(politics.sensitiveKind, 'politics');
+  assert.equal(politics.comments, 20);
+});
+
+test('웃긴대학: 행(tr id=li_chk_pds-번호) 단위, 제목·댓글·날짜·조회(첫 li_und)·추천(span.o)', () => {
+  const items = parseHumoruniv(fixture('humoruniv-pds.html'));
+  assert.equal(items.length, 3);
+  const first = items[0];
+  assert.equal(first.id, 'humoruniv-1437441');
+  assert.equal(first.title, '성매매하지말고 그돈으로 자기관리하라는 일본남자');
+  assert.equal(first.url, 'https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437441');
+  assert.equal(first.comments, 8);
+  assert.equal(first.views, 2788);
+  assert.equal(first.votes, 70);
+  assert.equal(first.time, '2026-12-24 19:52');
+  assert.equal(items[1].comments, 16);
+});
+
+test('다모앙: a.post-row 행 · .post-title(읽음 변형 포함) · [댓글] · 조회·공감·시각 (해외 차단 → 국내 수집)', () => {
+  const items = parseDamoang(fixture('damoang-free.html'));
+  assert.equal(items.length, 4);
+  const first = items[0];
+  assert.equal(first.id, 'damoang-7970168');
+  assert.equal(first.title, '가난한 독거 앙의 오늘자 저녁');
+  assert.equal(first.url, 'https://damoang.net/free/7970168');
+  assert.equal(first.comments, 1);
+  assert.equal(first.views, 5);
+  assert.equal(first.votes, 0);
+  assert.equal(first.time, '19:57');
+  assert.equal(items[1].comments, null);
+  assert.equal(items[2].title, '조성은 왠지 안 맞더니 이제 와서 탄핵 소추 철회?'); // post-title-read-dimmed
+  assert.equal(items[2].comments, 3);
+  const pol = items[2];
+  assert.equal(pol.sensitive, true);
+  assert.equal(pol.sensitiveKind, 'politics');
+});
+
+test('알구몬: /n/deal/<번호> 앵커 카드 · 제목(title 속성 우선) · 댓글 · 몇 분 전 · 핫딜 분류', () => {
+  const items = parseAlgumon(fixture('algumon-deal.html'));
+  assert.equal(items.length, 3);
+  const first = items[0];
+  assert.equal(first.id, 'algumon-10478213');
+  assert.equal(first.title, '[쿠팡] 삼성 갤럭시 버즈3 프로 (219,000원) (무료배송)');
+  assert.equal(first.url, 'https://www.algumon.com/n/deal/10478213');
+  assert.equal(first.comments, 12);
+  assert.equal(first.time, '3분 전');
+  assert.equal(first.category, '핫딜');
+  assert.equal(items[2].comments, 0);
+  assert.equal(items[2].time, '1시간 전');
+});
+
+/* ─────────────────────────── v3.5 중복 병합 · 불용어 ─────────────────────────── */
+
+test('v3.5 교차 사이트 중복 병합: 제목 유사도 80%↑ 또는 정규화 URL 동일 → 댓글/조회 높은 1개만 + alsoSites 병합', () => {
+  const items = [
+    { id: 'fm-1', site: 'fmkorea', title: '한국에서 충격 먹고 돌아갔던 “인체의 신비전” 작가', url: 'https://www.fmkorea.com/1', comments: 12, views: 900, votes: 30 },
+    { id: 'ru-1', site: 'ruliweb', title: '한국에서 충격 먹고 돌아갔던 “인체의 신비전” 작가', url: 'https://bbs.ruliweb.com/best/board/300143/read/2', comments: 40, views: 300, votes: 5 },
+    { id: 'cl-1', site: 'clien', title: '완전 다른 제목의 글', url: 'https://www.clien.net/service/board/park/77?utm_source=x&utm_medium=y', comments: 3, views: 100, votes: 1 },
+    { id: 'bo-1', site: 'bobaedream', title: '이것은 조금 다른 제목', url: 'https://www.clien.net/service/board/park/77/', comments: 9, views: 50, votes: 2 },
+    { id: 'dg-1', site: 'dogdrip', title: '아주 다른 이야기입니다', url: 'https://www.dogdrip.net/999', comments: 1, views: 2, votes: 0 },
+    { id: 'dg-2', site: 'dogdrip', title: '아주 다른 이야기입니다', url: 'https://www.dogdrip.net/1000', comments: 5, views: 9, votes: 0 },
+  ];
+  const { items: out, merged } = mergeCrossSiteDuplicates(items);
+  // 같은 사이트끼리(dg-1, dg-2)는 합치지 않는다
+  assert.ok(out.some((it) => it.id === 'dg-1') && out.some((it) => it.id === 'dg-2'));
+  // 제목 동일(인체의 신비전) → 댓글 많은 ruliweb 이 남고 fmkorea 는 alsoSites 로 병합
+  assert.ok(!out.some((it) => it.id === 'fm-1'));
+  const ru = out.find((it) => it.id === 'ru-1');
+  assert.deepEqual(ru.alsoSites, ['fmkorea']);
+  // 정규화 URL 동일(추적 파라미터·끝 슬래시 제거) → 댓글 많은 bobaedream 이 남고 clien 이 alsoSites
+  assert.ok(!out.some((it) => it.id === 'cl-1'));
+  const bo = out.find((it) => it.id === 'bo-1');
+  assert.deepEqual(bo.alsoSites, ['clien']);
+  assert.ok(merged.length === 2);
+});
+
+test('v3.5 alsoSites: 교차 병합으로 합쳐진 다른 출처 사이트도 화제 사이트 수에 센다', () => {
+  const items = [
+    { id: 'a', site: 'ruliweb', title: '전남대 총학생회장 사퇴 요구', alsoSites: ['fmkorea'] },
+    { id: 'b', site: 'theqoo', title: '전남대 총학생회장 논란 이어지는 상황', alsoSites: [] },
+  ];
+  const { topics } = applyCrossHot(items, ['fmkorea', 'ruliweb', 'theqoo']);
+  // 같은 2건에서 나온 키워드 중복 정리로 '전남대' 하나가 남는다 (2글자는 3곳 이상이라 인정)
+  const t = topics.find((x) => x.keyword === '전남대');
+  assert.ok(t, `전남대 토픽 없음: ${topics.map((x) => x.keyword).join(',')}`);
+  assert.equal(t.count, 3); // ruliweb + fmkorea(alsoSites) + theqoo
+  assert.deepEqual(t.sites, ['fmkorea', 'ruliweb', 'theqoo']);
+});
+
+test('v3.5 불용어: 고아원·메리크리스마스·남편이·선택적·싶어요 제외, 실제 이슈는 유지', () => {
+  const items = [
+    { id: 'a', site: 'dogdrip', title: '고아원 애새끼들 존나 순진하네' },
+    { id: 'b', site: 'ruliweb', title: '고아원 출신이 괴롭힘을 극복하는 방법' },
+    { id: 'c', site: 'instiz', title: '조금 강렬한 메리크리스마스 메리크리스마스' },
+    { id: 'd', site: 'theqoo', title: '메리크리스마스 이벤트 당첨자 발표' },
+    { id: 'e', site: 'clien', title: '남편이 밥을 안 해 줘서 화가 났어요' },
+    { id: 'f', site: 'natepann', title: '남편이 주말마다 친구를 만나요' },
+    { id: 'g', site: 'ruliweb', title: '선택적 지지하는 선거 제도에 대한 의견' },
+    { id: 'h', site: 'theqoo', title: '선택적 복지를 둘러싼 논쟁' },
+    { id: 'i', site: 'clien', title: '나는 이게 좋았으면 싶어요' },
+    { id: 'j', site: 'dogdrip', title: '진짜 이렇게 됐으면 싶어요' },
+    { id: 'k', site: 'fmkorea', title: '전남대 총학생회장 사퇴 요구' },
+    { id: 'l', site: 'theqoo', title: '전남대 총학생회장 인터뷰' },
+    { id: 'm', site: 'ruliweb', title: '동탄경찰서 성범죄 누명 사건' },
+    { id: 'n', site: 'bobaedream', title: '동탄경찰서 성범죄 누명 사건 재조사' },
+  ];
+  const { topics } = applyCrossHot(items, ['fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream']);
+  const kws = topics.map((t) => t.keyword);
+  for (const bad of ['고아원', '메리크리스마스', '남편이', '선택적', '싶어요']) {
+    assert.ok(!kws.includes(bad), `오탐 토큰이 남음: ${bad} (${kws.join(',')})`);
+  }
+  for (const good of ['전남대', '동탄경찰서']) {
+    assert.ok(kws.includes(good), `실제 이슈가 빠짐: ${good} (${kws.join(',')})`);
+  }
+});
+
+test('v3.5 짧은 순수 영문 토큰: 3자 이하(pop·top·app)는 2곳 이상에 보여도 무시, 4자 이상(Brooks)만 인정', () => {
+  const items = [
+    { id: 'a', site: 'clien', title: 'POP ON BROOKS 신상 공개' },
+    { id: 'b', site: 'theqoo', title: 'POP ON BROOKS 신상 공개' },
+    { id: 'c', site: 'dogdrip', title: 'brooks 러닝화 후기' },
+    { id: 'd', site: 'ruliweb', title: 'brooks 러닝화 사진' },
+  ];
+  const kws = applyCrossHot(items, ['clien', 'theqoo', 'dogdrip', 'ruliweb']).topics.map((t) => t.keyword);
+  assert.ok(!kws.includes('pop'), `3자 영문 오탐: ${kws.join(',')}`);
+  assert.ok(!extractTokens('POP ON BROOKS').has('pop'));
+  assert.ok(extractTokens('POP ON BROOKS').has('brooks'));
+  assert.ok(kws.includes('brooks'), `4자 이상 영문은 유지: ${kws.join(',')}`);
 });

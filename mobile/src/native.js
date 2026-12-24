@@ -17,7 +17,11 @@ root.classList.add('ot-app');
 const webFetch = window.fetch.bind(window);
 const loadFeed = createFeedLoader({
   storage: window.localStorage,
-  onOffline: (offline) => root.classList.toggle('ot-offline', offline),
+  onOffline: (offline) => {
+    root.classList.toggle('ot-offline', offline);
+    /* v3.5 — 앱의 오프라인 배너와 동기화 */
+    try { window.dispatchEvent(new CustomEvent('oneultop-offline', { detail: offline })); } catch { /* 무시 */ }
+  },
   // 네이티브 HTTP 를 쓰므로 CORS 설정에 의존하지 않습니다.
   getRemote: async () => {
     const res = await CapacitorHttp.get({
@@ -37,20 +41,44 @@ window.fetch = async (input, init) => {
   return new Response(JSON.stringify(await loadFeed()), { status: 200, headers: { 'Content-Type': 'application/json' } });
 };
 
-/* ───────── 링크 열기 ───────── */
+/** v3.5 — 원문 링크에서 추적 파라미터(utm_* · ref · fbclid · gclid) 제거 */
+function cleanUrl(href) {
+  try {
+    const url = new URL(href, location.href);
+    const drop = [];
+    for (const k of [...url.searchParams.keys()]) {
+      if (/^(?:utm_.*|ref|ref_?src|fbclid|gclid|igshid|si|mc_cid|mc_eid)$/i.test(k)) drop.push(k);
+    }
+    for (const k of drop) url.searchParams.delete(k);
+    return url;
+  } catch {
+    return null;
+  }
+}
+
+function notifyToast(msg) {
+  try { window.dispatchEvent(new CustomEvent('oneultop-toast', { detail: msg })); } catch { /* 무시 */ }
+}
+
+/* ───────── 링크 열기 (v3.5: 추적 파라미터 제거 + 인앱 브라우저 실패 시 외부 브라우저 폴백 + 토스트) ───────── */
 async function openLink(href) {
-  let url;
-  try { url = new URL(href); } catch { return; }
-  if (!['https:', 'http:'].includes(url.protocol)) return;
+  const url = cleanUrl(href);
+  if (!url || !['https:', 'http:'].includes(url.protocol)) return;
   if (CONFIG.linkMode === 'inapp') {
     try {
-      await Browser.open({ url: url.href, toolbarColor: '#FFFFFF' });
+      await Browser.open({ url: url.href, toolbarColor: document.documentElement.dataset.theme === 'dark' ? '#0B0F19' : '#FFFFFF' });
       return;
     } catch (err) {
-      console.warn('[오늘의탑] 인앱 브라우저 실패, 외부 브라우저로 엽니다', err);
+      console.warn('[오늘의탑] 인앱 브라우저 실패, 외부 브라우저로 열었어요', err);
+      notifyToast('외부 브라우저로 열었어요');
     }
   }
-  window.open(url.href, '_blank'); // Capacitor 가 기기 기본 브라우저로 넘깁니다
+  try {
+    window.open(url.href, '_blank'); // Capacitor 가 기기 기본 브라우저로 넘깁니다
+  } catch (err) {
+    console.warn('[오늘의탑] 외부 브라우저 열기 실패', err);
+    notifyToast('원문을 열지 못했어요');
+  }
 }
 
 document.addEventListener('click', (e) => {

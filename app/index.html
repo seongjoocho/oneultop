@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#F5F7FA">
-  <meta name="description" content="에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 8곳의 오늘 인기글을 한 화면에 모아 보는 오늘의탑">
+  <meta name="description" content="에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 다모앙 · 알구몬 16곳의 오늘 인기글을 한 화면에 모아 보는 오늘의탑">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="apple-mobile-web-app-title" content="오늘의탑">
@@ -16,14 +16,37 @@
   <link rel="stylesheet" href="./css/styles.css">
 </head>
 <body>
+  <!-- ───────── v3.5 「16점 수렴 → 오탑」 브랜드 스플래시 인트로 (0.95초 · 무음 · 세션당 1회) ───────── -->
+  <div class="splash" id="splash" aria-hidden="true">
+    <div class="splash-stage">
+      <i class="sp-dot" style="--s:5px;--sx:-43vw;--sy:2vh;--d:0ms"></i>
+      <i class="sp-dot" style="--s:4px;--sx:-39vw;--sy:-15vh;--d:12ms"></i>
+      <i class="sp-dot" style="--s:5px;--sx:-30vw;--sy:-28vh;--d:26ms"></i>
+      <i class="sp-dot" style="--s:4px;--sx:-15vw;--sy:-36vh;--d:34ms"></i>
+      <i class="sp-dot" style="--s:5px;--sx:1vw;--sy:-39vh;--d:48ms"></i>
+      <i class="sp-dot" style="--s:4px;--sx:16vw;--sy:-36vh;--d:58ms"></i>
+      <i class="sp-dot" style="--s:5px;--sx:31vw;--sy:-27vh;--d:70ms"></i>
+      <i class="sp-dot" style="--s:4px;--sx:40vw;--sy:-14vh;--d:80ms"></i>
+      <i class="sp-dot" style="--s:5px;--sx:43vw;--sy:0vh;--d:92ms"></i>
+      <i class="sp-dot" style="--s:4px;--sx:39vw;--sy:15vh;--d:104ms"></i>
+      <i class="sp-dot" style="--s:5px;--sx:30vw;--sy:28vh;--d:112ms"></i>
+      <i class="sp-dot" style="--s:4px;--sx:15vw;--sy:36vh;--d:124ms"></i>
+      <i class="sp-dot" style="--s:5px;--sx:-1vw;--sy:39vh;--d:134ms"></i>
+      <i class="sp-dot" style="--s:4px;--sx:-16vw;--sy:36vh;--d:146ms"></i>
+      <i class="sp-dot" style="--s:5px;--sx:-31vw;--sy:27vh;--d:156ms"></i>
+      <i class="sp-dot" style="--s:4px;--sx:-40vw;--sy:14vh;--d:168ms"></i>
+      <div class="splash-mark"><span class="splash-word">오탑</span></div>
+    </div>
+  </div>
+
   <div class="app" id="app">
     <!-- ───────── 상단 헤더 ───────── -->
     <header class="header" id="header">
       <div class="header-row">
-        <div class="brand">
+        <button class="brand" id="brandHome" type="button" aria-label="오탑 오늘의탑 · 전체 · 맨 위로" title="전체 · 맨 위로">
           <img class="brand-mark" src="./icons/icon-192.png" alt="" width="32" height="32">
           <h1 class="brand-name">오늘의탑</h1>
-        </div>
+        </button>
         <div class="header-actions">
           <button class="icon-btn" id="refreshBtn" type="button" aria-label="새로고침" title="새로고침">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -63,7 +86,7 @@
             <input type="checkbox" id="hideSensitive" checked>
             <span class="switch-track" aria-hidden="true"></span>
           </span>
-          <span class="switch-label">정치·민감 글 숨기기</span>
+          <span class="switch-label">정치·민감·욕설 글 숨기기</span>
         </label>
         <div class="filter-right">
           <span class="filter-count" id="filterCount"></span>
@@ -71,6 +94,11 @@
         </div>
       </div>
     </header>
+
+    <!-- ───────── v3.5 오프라인 배터 ───────── -->
+    <div class="offline-banner" id="offlineBanner" role="status" hidden>
+      <i class="offline-dot" aria-hidden="true"></i>인터넷 연결이 끊겨 있어요 · 저장된 목록을 보여 드려요
+    </div>
 
     <!-- ───────── 새 글 알림 칩 ───────── -->
     <button class="new-pill" id="newPostBtn" type="button" tabindex="-1" aria-hidden="true">
@@ -145,14 +173,14 @@
         <div class="sheet-grab" aria-hidden="true"></div>
         <span class="sheet-kicker">오늘의탑</span>
         <h2 class="sheet-title" id="onbTitle">보고 싶은 커뮤니티를 골라 주세요</h2>
-        <p class="sheet-desc" id="onbDesc">8곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.</p>
+        <p class="sheet-desc" id="onbDesc">16곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.</p>
 
         <div class="onb-sites" id="onbSites" role="group" aria-label="관심 커뮤니티 선택"></div>
 
         <label class="onb-row" for="onbHideSensitive">
           <span class="onb-row-text">
-            <strong>정치·민감 글 숨기기</strong>
-            <span>정치·사회 이슈 글은 기본으로 가려요</span>
+            <strong>정치·민감·욕설 글 숨기기</strong>
+            <span>정치·사고 이슈와 욕설·선정 표현은 기본으로 가려요</span>
           </span>
           <span class="switch">
             <input type="checkbox" id="onbHideSensitive" checked>
@@ -162,8 +190,17 @@
 
         <p class="onb-hint" id="onbHint" hidden>최소 1곳 이상 선택해 주세요</p>
 
-        <!-- v3.2 — 설정 시트 전용: 글씨 크기 · 관심/차단 키워드 · 읽음 기록 초기화 -->
+        <!-- v3.2 — 설정 시트 전용: 화면 모드 · 글씨 크기 · 관심/차단 키워드 · 읽음 기록 초기화 -->
         <div class="set-extras" id="setExtras" hidden>
+          <section class="set-sec" aria-label="화면 모드">
+            <h3 class="set-h">화면 모드 <span class="set-h-sub">앱 전체 밝기</span></h3>
+            <div class="seg seg-3" id="themeSeg" role="group" aria-label="화면 모드 선택">
+              <button class="seg-btn" type="button" data-theme-opt="system" aria-pressed="true">시스템</button>
+              <button class="seg-btn" type="button" data-theme-opt="light" aria-pressed="false">라이트</button>
+              <button class="seg-btn" type="button" data-theme-opt="dark" aria-pressed="false">다크</button>
+            </div>
+          </section>
+
           <section class="set-sec" aria-label="글씨 크기">
             <h3 class="set-h">글씨 크기</h3>
             <div class="seg" id="fontSeg" role="group" aria-label="글씨 크기 선택">
@@ -195,9 +232,14 @@
             <button class="read-reset" id="readResetBtn" type="button">읽음 기록 초기화</button>
             <span class="read-count" id="readCount">읽은 글이 없어요</span>
           </div>
+
+          <div class="set-foot" id="hiddenFoot" hidden>
+            <button class="read-reset" id="hiddenResetBtn" type="button">숨긴 글 모두 보이기</button>
+            <span class="read-count" id="hiddenCount">숨긴 글이 없어요</span>
+          </div>
         </div>
 
-        <button class="onb-start" id="onbStart" type="button">오늘의탑 시작하기</button>
+        <button class="onb-start" id="onbStart" type="button">저장하고 닫기</button>
         <button class="onb-skip" id="onbSkip" type="button">기본 설정으로 시작</button>
       </div>
     </div>

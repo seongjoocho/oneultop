@@ -39,10 +39,12 @@ export const CROSS_STOPWORDS = new Set(`
 주식 코인 비트코인 환율 부동산 아파트 집값 전세 월세 대출 금리 세금
 총정리 정리해줌 모음집 최신 신작 신제품 할인가
 생각 생각해 아무도 아무나 누구도 뭔가 무언가 뭐가 어디서 남자친구 여자친구 사람들 친구들 스님들 정치 정치인 신기하다 신기한
+고아원 인체의 메리크리스마스 메리 남편이 선택적 싶어요 지급 드디어 아니다 업로드 이유가 이유는 이유로 이유도 있습니다 없습니다 이브 난리난 섹시한
 스토리 손가락 얼굴 표정 목소리 순간 장면
 자살 사망 살해 살인 폭행 사고 화재 마약 음주운전 성폭행 성범죄
 ㅋㅋ ㅎㅎ ㅠㅠ ㄷㄷ ㅇㅈ ㅁㅊ ㄹㅇ ㅂㅅ ㅅㅂ ㅈㄴ
 jpg jpeg png gif mp4 webm mov webp manhwa
+pop app day new top hot pro max mini sale event news best good love star life time food game show live real free deal shop
 the and for with this that from have has not are was were you your our its
 mcu jtbc sk tv pc sns bts
 `.trim().split(/\s+/));
@@ -81,7 +83,7 @@ function isCandidateToken(tok) {
   if (VERB_ENDING_RE.test(tok)) return false;            // 말하는 · 생각해 · 죽여도 …
   if (HANGUL_ONLY.test(tok) && tok.length >= 3 && /들(?:은|는|이|가|을|를|도|만|의|에|과|와|로|으로)?$/.test(tok)) return false; // 대학생들은 · 한국인들은
   if (HANGUL_ONLY.test(tok)) return tok.length >= 2;
-  if (LATIN_ONLY.test(tok)) return tok.length >= 3;      // ai·tv·pc 같은 2글자는 제외
+  if (LATIN_ONLY.test(tok)) return tok.length >= 4;      // v3.5 — 3자 이하 순수 영문(pop·top·app 등)은 일반 단어 오탐이 많아 제외
   if (HAS_HANGUL.test(tok)) return tok.length >= 3;      // k리그, 세븐나이츠2 같은 혼합
   return false;
 }
@@ -144,10 +146,12 @@ export function applyCrossHot(items, siteOrder = []) {
   real.forEach((it, idx) => {
     const toks = extractTokens(it.title);
     tokensByItem.set(idx, toks);
+    /* v3.5 — 교차 사이트 중복 병합으로 합쳐진 다른 출처(alsoSites)도 같은 키워드의 사이트 수에 센다 */
+    const siteKeys = [it.site, ...(Array.isArray(it.alsoSites) ? it.alsoSites : [])];
     for (const tk of toks) {
       let s = stat.get(tk);
       if (!s) { s = { sites: new Set(), items: new Set() }; stat.set(tk, s); }
-      s.sites.add(it.site);
+      for (const sk of siteKeys) s.sites.add(sk);
       s.items.add(idx);
     }
   });

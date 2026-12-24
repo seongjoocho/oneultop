@@ -1,28 +1,30 @@
-# 오늘의탑 — 8곳 통합 수집기 (GitHub Actions + 갤럭시북 분담)
+# 오늘의탑 — 16곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v3.5)
 
-`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림` 8개 커뮤니티의 인기글을 순차 수집해서
+`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 다모앙 · 알구몬` 16개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
-- **GitHub Actions가 2시간마다 자동 수집(해외 IP OK)**: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림
-  → `.github/workflows/collect.yml` → `node collector/collect.mjs --only=dogdrip,theqoo,natepann,clien,bobaedream` 후 `feed.json` 자동 커밋·푸시
-  (v3.1 워크플로 최신본은 `downloads/collect_v31.yml` — 1클릭 업로드로 교체)
-- **집 갤럭시북(국내 IP)이 수동/예약 수집**: 에펨코리아 · 루리웹 · 뽐뿌
-  → `run_domestic.bat` 더블클릭(또는 아래 세 줄) → `run_collect.bat`은 6곳 전부 수집용
+- **GitHub Actions가 30분마다 자동 수집(해외 IP OK, v3.5 10곳)**: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 82쿡 · 인벤 · MLB파크 · 인스티즈 · SLR클럽
+  → 새 워크플로 `downloads/collect_v35.yml`을 `.github/workflows/`에 올리면 `node collector/collect.mjs --only=dogdrip,theqoo,natepann,clien,bobaedream,82cook,inven,mlbpark,instiz,slrclub` 후 `feed.json` 자동 커밋·푸시
+  (기존 `collect.yml`·`collect-2.yml`은 그대로 두어도 됨)
+- **집 갤럭시북(국내 IP)이 수동/예약 수집(v3.5 6곳)**: 에펨코리아 · 루리웹 · 뽐뿌 · **알구몬 · 웃긴대학 · 다모앙**
+  → `run_domestic.bat` 더블클릭(또는 아래 세 줄) → `run_collect.bat`은 16곳 전부 수집용
 - 서로 `--only` 로 자기 담당만 다시 수집하므로 **상대가 채운 사이트의 데이터는 덮어쓰지 않고 그대로 보존**됩니다.
+- **v3.5 수집 규칙**: 사이트별 상한 **30건** · 교차 사이트 중복·재탕 병합(정규화 제목 유사도 80%↑ 또는 정규화 URL 동일 → 댓글/조회 높은 1개만 남기고 `alsoSites` 로 출처 병합).
 
 ### 갤럭시북 초간단 세팅 (최초 1회 clone 후)
 
 ```bat
 cd C:\...\oneultop
 git pull --rebase --autostash origin main
-node collector\collect.mjs --only=fmkorea,ruliweb,ppomppu
-git add app\data\feed.json && git commit -m "feed: 국내 3곳" && git push origin HEAD:main
+node collector\collect.mjs --only=fmkorea,ruliweb,ppomppu,algumon,humoruniv,damoang
+git add app\data\feed.json && git commit -m "feed: 국내 6곳" && git push origin HEAD:main
 ```
 
-- `collector\run_domestic.bat` **더블클릭 한 번**이면 위 4줄(pull → 국내 3곳 수집 → commit → push)을 전부 해 줍니다.
+- `collector\run_domestic.bat` **더블클릭 한 번**이면 위 4줄(pull → 국내 6곳 수집 → commit → push)을 전부 해 줍니다.
   - v3.4부터 **기본은 `pause` 없이 자동 종료** — 작업 스케줄러(`schtasks`) 무인 실행에서 창이 멈춰 있지 않습니다.
   - 결과를 보면서 실행하려면 인자를 붙이세요: `run_domestic.bat --pause`
+  - v3.5부터 `git pull --rebase --autostash` 가 **실패(충돌·네트워크)해도 중단하지 않고** `git rebase --abort` 로 안전 복구한 뒤 수집을 계속합니다.
 - 최초 clone: `git clone https://github.com/seongjoocho/oneultop.git` (private 이라 GitHub 로그인 필요).
 
 - **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`).
@@ -105,11 +107,21 @@ oneultop/
 | **에펨코리아** | `https://www.fmkorea.com/best` | 게시글 `<li>`의 `<h3 class="title"><a>`만 제목으로 읽음(링크 3형식: `/best/<id>`, `/<id>`, `/index.php?…document_srl=<id>`). `pc_voted_count`의 ‘추천 N’ 링크·상단 공지 표(`table.common_notice`, `tr.notice`)는 제외. 댓글 `span.comment_count [N]`, 추천 `pc_voted_count .count`, 시각 `span.regdate`, 카테고리 `span.category` | ⚠️ 실패 — `HTTP 430 에펨코리아 보안 시스템` (Cloudflare Turnstile) | ✅ 2026-12-24 갤럭시북 수집분(24건) 마크업으로 파서 수정·검증 완료 (`collector/parsers.test.mjs`) |
 | **루리웹** | `https://bbs.ruliweb.com/best/humor` | `table.board_list_table` 의 `tr.table_body` 행만 읽음. `/best/board/<게시판>/read/<번호>` 링크만 채택(핫딜 홍보 `/market/…` 행·공지 행 제외). 제목은 `strong.text_over` / `span.text_over`, 댓글 `span.num_reply (N)`, 추천 `td.recomd`, 조회 `td.hit`, 시각 `td.time`. 뉴스·취미갤·푸터 메뉴 링크는 표 밖이라 자동 제외 | ⚠️ 실패 — TCP 연결 타임아웃(해외 대역 차단 추정) | ✅ 2026-12-24 갤럭시북 수집분 마크업으로 파서 수정·검증 완료 (24건→31건, 메뉴·기사 0건) |
 | **뽐뿌** | 1순위 `rss.php?id=ppomppu` → 2순위 `zboard.php?id=ppomppu` | RSS `<item>` 파싱(`<hits>[추천|조회|댓글|…]</hits>` 포함), 폴백은 `zboard.php?...no=` 링크 블록 | ⚠️ 실패 — RSS `200 0 bytes`, 게시판 `403` | ✅ 2026-12-24 RSS는 **XML 선언 UTF-8**(헤더 charset은 euc-kr) — 본문 선언 우선 자동 판별로 디코딩 |
+| **인스티즈**(v3.5) | `https://www.instiz.net/pt` | `realchart_item_a.sbj > a[instiz.net/pt/<id>]`, 제목 `span.post_title`, 댓글 `span.cmt` (다른 슬라이드 링크 제외) | ✅ **성공 12~14건** | ✅ 그대로 성공 |
+| **MLB파크**(v3.5) | `https://mlbpark.donga.com/mp/b.php?b=bullpen&m=list` | 표 행 `div.tit > a.txt(m=view)`, 댓글 `a.replycnt [N]`, 조회 `span.viewV`, 시각 `span.date` (`a.list_word` 키워드 검색 링크 제외) | ✅ **성공 30건** | ✅ 그대로 성공 |
+| **인벤**(v3.5) | `https://www.inven.co.kr/board/webzine/2097` | `tr` 행 · `a.subject-link`(공지 행 제외), `span.category` 분리, 댓글 `span.con-comment`, `td.date`/`td.view`/`td.reco` | ✅ **성공 30건** (상한) | ✅ 그대로 성공 |
+| **82쿡**(v3.5) | `https://www.82cook.com/entiz/enti.php?bn=15` | `<div id="bbs"><table>` · `td.title > a[read.php?bn=15&num=…]`, `<em>N</em>` 댓글, `td.regdate`, 마지막 `td.numbers` 조회 (공지 `tr.noticeList` 제외) | ⚠️ 이 환경 연결 타임아웃(19:37 실측 HTML로 파서 검증 완료) | ✅ 수집 기대 |
+| **SLR클럽**(v3.5) | `https://www.slrclub.com/bbs/zboard.php?id=hot_article` | `td.list_ctgry` 행 · `td.sbj > a[vx2.php…no=]`, 링크 뒤 `[N]` 댓글, `td.list_date`/`list_vote`/`list_click` (정치게시판 → `sensitive` 플래그) | ✅ **성공 30건** | ✅ 그대로 성공 |
+| **웃긴대학**(v3.5 · 국내) | `https://web.humoruniv.com/board/humor/list.html?table=pds` | `tr#li_chk_pds-<번호>` 행 · `span#title_chk_*` 제목, `span.list_comment_num [N]`, `td.li_date`, 첫 `td.li_und` 조회, `span.o` 추천 | ⚠️ WAF 빈 페이지(해외 IP) — 브라우저 렌더 HTML로 파서 검증 | ✅ 국내 IP 수집 기대 |
+| **다모앙**(v3.5 · 국내) | `https://damoang.net/free` | `a.post-row` 행 · `.post-title(.post-title-read-dimmed)` · `[N]` 댓글 · `.mobile-meta`(조회/공감/시각) | ⚠️ Cloudflare 403 (해외 IP) | ✅ 국내 IP 수집 기대 (마크업 변경 대비 범용 폴백 내장) |
+| **알구몬**(v3.5 · 국내) | `https://www.algumon.com/n/deal` | `/n/deal/<번호>` 앵커 카드 · `title` 속성/앵커 텍스트 제목 · `댓글 N` · `N분 전` · 분류 `핫딜`(`hotdeal: true`) | ⚠️ 자체 차단 E001 (해외 IP) | ✅ 국내 IP 수집 기대 (마크업 변경 대비 범용 폴백 내장) |
 
 ### 동작 메모
 - **더쿠 curl 폴백**: 더쿠는 Node(undici) TLS 지문에만 `403 보안 검사중`을 줄 때가 있어, `403/430 + 챌린지 페이지`일 때 **같은 공개 페이지를 curl로 딱 1회** 더 요청합니다(우회·위조 아님). curl이 없거나 실패하면 원래 오류를 그대로 기록합니다.
 - **인코딩 자동 판별(`decodeBody`)**: BOM > XML 선언 > `<meta charset>` > Content-Type charset 순으로 선언을 보고, UTF-8·EUC-KR(EUC-KR/CP949) 후보를 모두 읽어 품질 점수(한글 +, U+FFFD·호환용 한자·제어문자 −)가 가장 높은 결과를 씁니다. 선언이 틀려도(헤더 euc-kr + 본문 UTF-8) 깨지지 않습니다. 깨진 문자가 남은 제목(`looksGarbled`)은 버립니다.
-- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 에펨·루리웹·뽐뿌·클리앙·보배드림 파서와 `crosshot.mjs` 토큰화를 검증합니다.
+- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 16곳 파서와 중복 병합·`crosshot.mjs` 토큰화를 검증합니다(23개 테스트).
+- **v3.5 중복 병합**: 서로 다른 사이트의 글이며 ① 정규화 URL(추적 파라미터 제거) 동일 또는 ② 정규화 제목 2-gram Dice 유사도 80%↑ → 댓글→조회→추천 순으로 높은 1개만 남기고 `alsoSites`에 다른 출처 사이트를 기록합니다. `applyCrossHot`은 `alsoSites`도 사이트 수에 세므로 병합돼도 'N곳 화제'가 유지됩니다.
+- **v3.5 불용어**: `고아원`·`메리크리스마스`·`남편이`·`선택적`·`싶어요`·`인체의`·`지급`·`드디어`·`아니다`·`업로드` 등 명사 우연 일치 제거 + **3자 이하 순수 영문 토큰(pop 등) 제외**(4자 이상만 인정).
 - **v3.1 클리앙**: `https://www.clien.net/service/board/park?od=T33`(공감순) → `div.list_item.symph_row[data-role=list-row]` 행, 제목 `span.subject_fixed`, 공감 `list_symph span`, 댓글 `data-comment-count`, 조회 `span.hit`("34.1 k" 표기 처리), 시각 `span.time`. 공지·홍보(`notice`·`hongbo`) 행 제외. 정치·민감 글은 `sensitive: true, sensitiveKind` 플래그.
 - **v3.1 보배드림**: `https://www.bobaedream.co.kr/list?code=best` → `table#boardlist tbody tr`, 제목 `a.bsubject`, 분류 `td.category[title]`(카드에는 '이슈·유머·블박' 등 짧은 라벨), 댓글 `strong.totreply`, 추천 `td.recomm`, 조회 `td.count`, 시각 `td.date`. 정치게시판·사고·성인 표현은 `sensitive` 플래그.
 - **v3.1 N곳 동시 HOT (`crosshot.mjs`)**: `feed.json` 전체 8곳 제목을 한국어 핵심 토큰으로 클러스터링(불용어·ㅋㅋ·jpg·ㅇㅎ·1글자·숫자·활용형·복수형 제외, 2글자는 3곳 이상일 때만) → 서로 다른 2곳 이상에서 같은 키워드가 뜨면 글에 `crossHot: { count, sites, keyword }` + `meta.crossHot.topics` 저장.

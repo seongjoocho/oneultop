@@ -1,23 +1,18 @@
 /* ============================================================
-   오늘의탑 v3.4 — 앱 로직 (순수 ES 모듈, 의존성 없음)
-   - feed.json 로드 → 탭(전체/유머·썰/핫딜/저장함) · 8곳 커뮤니티 칩 · 정치·민감 숨기기
-   - v3.1: ⚡ N곳 동시 HOT 배지 · 지금 동시 화제 칩 줄 · 좌우 스와이프로 커뮤니티 칩 이동
-   - v3.2: 관심 키워드 하이라이트(<mark> XSS 안전) · 차단 키워드 숨김 · 읽은 글 흐리게 ·
-           탭/칩별 스크롤 위치 복원(이어보기) · 글씨 크기 3단계(작게/보통/크게)
-   - v3.2.1: ⚡ 지금 동시 화제 칩 탭 필터(제목 매칭 기준 안내 · 해제 ×) ·
-             원문 본 뒤 돌아오면 하단에 '다음 글 →' 플로팅 바(이전/다음/닫기, 읽음 자동 기록)
-   - v3.3: transform/opacity만 쓰는 60fps 모션 5종 — 손가락 추적 스와이프(러버밴드·스프링) ·
-           첫 화면 카드 스태거 페이드 업 · 탭 선택 바 슬라이드/칩 눌림/콘텐츠 페이드 ·
-           북마크 톡! 팝 · '다음 글' 바 슬라이드 인/아웃 (prefers-reduced-motion 시 자동 해제)
+   오늘의탑 v3.5 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v3.5: 16곳 풀라인업 · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
+           0.8초 오탑 스플래시 인트로 · 상단 '최근 본 글' 1줄 바(탭 → 저장함>최근 본 글) ·
+           저장함 세그먼트(북마크 | 최근 본 글 최대 50건) · 다크모드 3단(시스템/라이트/다크) ·
+           원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 ·
+           카드 메뉴(이 글 숨기기·신고하기) · 욕설·선정 표현 숨기기 확장 · 핫딜 탭 판정 엄격화 ·
+           배지/스트립 문구 'N곳 화제'·'지금 여러 곳에서 화제'
    - v3.4: 새 글 리텐션 — lastSeenAt(이전 열람 시각) 이후 수집/게시된 글에 NEW 칩 ·
            관심 키워드와 맞는 새 글은 상단 '내 키워드 새 글 N개' 칩으로 모아 보기 ·
            3시간 이상 지난 소스는 칩·카드 메타에 '이전 데이터' 표시/톤 다운 ·
-           ⚡ 지금 동시 화제 펼치기/접기(기본 1줄 → 탭하면 전체 칩 wrap) ·
-           핫딜·저장함 탭은 커뮤니티 칩과 무관하게 전체 기준으로 진입(빈 화면 0건) ·
-           푸터에 출처/제외 요청 안내 1줄
+           ⚡ 지금 여러 곳에서 화제 펼치기/접기 · 핫딜·저장함 탭은 커뮤니티 칩과 무관하게 전체 기준 진입
+   - v3.1~v3.3: ⚡ 화제 배지 · 동시 화제 칩 필터 · 다음 글 플로팅 바 · 60fps 모션 5종 ·
+             관심 키워드 하이라이트 · 차단 키워드 · 읽은 글 흐리게 · 이어보기 · 글씨 크기 3단계
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
-   - 첫 실행 온보딩 · 카드 공유 · 당겨서 새로고침 · 새 글 배지 · 상대시간 자동 갱신
-   - 광고 자리(네이티브 6번째 뒤 / 하단 배너)는 네이티브 앱에서 AdMob이 채움
    ============================================================ */
 
 const FEED_URL = './data/feed.json';
@@ -26,6 +21,16 @@ const PREFS_KEY = 'oneultop.prefs.v1';
 const ONBOARD_KEY = 'oneultop.onboarded.v1';
 const SEEN_KEY = 'oneultop.seen.v1';
 const FEED_CACHE_KEY = 'oneultop.feed.cache.v1';
+
+/* v3.5 — 최근 본 글 · 숨긴 글 · 화면 모드 · 스플래시 */
+const RECENT_KEY = 'oneultop.recent.v1';
+const HIDDEN_KEY = 'oneultop.hidden.v1';
+const THEME_KEY = 'oneultop.theme.v1';
+const SPLASH_KEY = 'oneultop.splash.seen.v1';
+const RECENT_MAX = 50;
+const HIDDEN_MAX = 500;
+const THEME_MODES = ['system', 'light', 'dark'];
+const THEME_DEFAULT = 'system';
 
 /* v3.4 — 이전 열람 시각(ms) · 3시간 이상 지난 소스 판정 */
 const LAST_SEEN_KEY = 'oneultop.lastSeenAt.v1';
@@ -45,7 +50,7 @@ const FONT_DEFAULT = 'md';
 /* v3.3 — 애니메이션 (첫 화면 스태거는 10장까지만) */
 const STAGGER_MAX = 10;
 
-/* 사이트별 포인트 색 (배지 점) */
+/* 사이트별 포인트 색 (배지 점) — v3.5 16곳 */
 const SITE_COLORS = {
   fmkorea: '#4263EB',
   dogdrip: '#F08C00',
@@ -55,6 +60,14 @@ const SITE_COLORS = {
   ppomppu: '#F03E3E',
   clien: '#334155',       // 네이비 슬레이트
   bobaedream: '#0E7490',  // 딥 틸
+  instiz: '#C2255C',      // 크림슨 핑크
+  mlbpark: '#1C7ED6',     // 스카이 블루
+  inven: '#364FC7',       // 인디고
+  '82cook': '#2B8A3E',    // 포레스트
+  slrclub: '#6C757D',     // 슬레이트 그레이
+  humoruniv: '#D9480F',   // 번트 오렌지
+  damoang: '#AE3EC9',     // 퍼플
+  algumon: '#0C8599',     // 딥 시안
 };
 
 /* 출처 배지 톤 */
@@ -67,17 +80,29 @@ const SITE_TONES = {
   ppomppu: { bg: '#FFE5E5', fg: '#C92A2A' },
   clien: { bg: '#E8EDF5', fg: '#334155' },
   bobaedream: { bg: '#DCF2F5', fg: '#0E7490' },
+  instiz: { bg: '#FCE4EC', fg: '#A61E4D' },
+  mlbpark: { bg: '#E1F0FB', fg: '#1864AB' },
+  inven: { bg: '#E7EBFE', fg: '#364FC7' },
+  '82cook': { bg: '#E1F3E6', fg: '#2B8A3E' },
+  slrclub: { bg: '#EEF0F3', fg: '#495057' },
+  humoruniv: { bg: '#FFE9DC', fg: '#D9480F' },
+  damoang: { bg: '#F5E6FA', fg: '#9C36B5' },
+  algumon: { bg: '#DCF3F7', fg: '#0C8599' },
 };
 
 /* HOT 기준 (v3): 댓글 300+ 또는 조회 50,000+ — 진짜 폭발한 소수 글만 강조 */
 const HOT_COMMENTS = 300;
 const HOT_VIEWS = 50000;
 
-/* 핫딜 탭에 함께 모을 키워드 (뽐뿌 외 사이트의 딜 글) */
-const DEAL_RE = /(핫딜|특가|초특가|할인|쿠폰|세일|최저가|무료\s*나눔|공짜|떴다|가격\s*오류|역대급\s*가격)/i;
+/* 핫딜 탭: v3.5 — 판정 엄격화.
+   전용 핫딜 소스(뽐뿌·알구몬)만 무조건 핫딜, 그 외 커뮤니티는 분류(category)에 핫딜·지름·할인정보·쇼핑이
+   명시된 경우만. (v3.4까지는 제목에 '할인·특가·반값' 같은 단어가 있으면 뉴스 기사까지 핫딜로 넣었다) */
+const HOTDEAL_SITE_IDS = ['ppomppu', 'algumon'];
+const HOTDEAL_CAT_RE = /(핫딜|지름|할인\s*정보|쇼핑)/;
 
-/* 정치·민감 글 숨기기 필터 (제목 기준 + 더쿠 '정치' 카테고리) */
-const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|자살|사망|성폭행|성폭력|마약|음주운전|학폭|학교폭력|살인|피해자|尹)/;
+/* 정치·민감·욕설 글 숨기기 필터 (제목 기준 + 더쿠 '정치' 카테고리)
+   v3.5 — 명백한 욕설·비속어·선정 표현 추가 (기본 On, 설정에서 토글) */
+const SENSITIVE_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|자살|사망|성폭행|성폭력|마약|음주운전|학폭|학교폭력|살인|피해자|尹|존나|ㅈㄴ|시발|ㅅㅂ|씨발|씨팔|애새끼|새끼|병신|ㅂㅅ|미친년|미친놈|야동|섹스|성교|자위|음란|야짤|야겜|후방|ㅇㅎ|19금|좆|엠창|걸레|창녀|음몽|음담)/;
 
 const ICON = {
   bookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
@@ -90,6 +115,8 @@ const ICON = {
   check: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
   emptyBookmark: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>',
   emptyFeed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7"/></svg>',
+  more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
+  history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>',
 };
 
 const DEFAULT_SITES = [
@@ -101,6 +128,14 @@ const DEFAULT_SITES = [
   { id: 'ppomppu', name: '뽐뿌', short: '뽐뿌', group: 'hotdeal' },
   { id: 'clien', name: '클리앙', short: '클리앙', group: 'humor' },
   { id: 'bobaedream', name: '보배드림', short: '보배드림', group: 'humor' },
+  { id: 'instiz', name: '인스티즈', short: '인스티즈', group: 'humor' },
+  { id: 'mlbpark', name: 'MLB파크', short: 'MLB', group: 'humor' },
+  { id: 'inven', name: '인벤', short: '인벤', group: 'humor' },
+  { id: '82cook', name: '82쿡', short: '82쿡', group: 'humor' },
+  { id: 'slrclub', name: 'SLR클럽', short: 'SLR', group: 'humor' },
+  { id: 'humoruniv', name: '웃긴대학', short: '웃대', group: 'humor' },
+  { id: 'damoang', name: '다모앙', short: '다모앙', group: 'humor' },
+  { id: 'algumon', name: '알구몬', short: '알구몬', group: 'hotdeal' },
 ];
 
 /* v3.0까지의 기본 6곳 — 이전에 '전체'로 저장한 사람은 새로 추가된 2곳까지 자동 포함 */
@@ -149,7 +184,14 @@ const state = {
   lastSeenAt: null,    // 이전 열람 시각(ms) — 이 값보다 뒤에 수집/게시된 글이 NEW
   prevSeen: new Set(), // 이전 방문까지 봤던 글 id — 재수집된 옛 글에는 NEW 를 붙이지 않는다
   kwNewOnly: false,    // '내 키워드 새 글' 필터 켜짐
-  trendExpanded: false, // ⚡ 지금 동시 화제 펄침 상태
+  trendExpanded: false, // ⚡ 지금 여러 곳에서 화제 펼침 상태
+  /* v3.5 */
+  hiddenIds: new Set(), // 사용자가 '이 글 숨기기' 한 글 id
+  recent: [],           // 최근 본 글 (최신순 · 최대 50건)
+  recentBarClosed: false, // 홈 상단 최근 본 글 바 닫음
+  savedSeg: 'bookmark', // 저장함 세그먼트: 'bookmark' | 'recent'
+  menuId: null,         // 카드 메뉴(⋮) 열린 카드 id
+  themeMode: THEME_DEFAULT, // 'system' | 'light' | 'dark'
 };
 
 /* 좌우 스와이프·당겨서 새로고침이 공유하는 터치 축 잠금 상태 (v3.3.1 Axis Lock) */
@@ -190,6 +232,158 @@ function storageSet(key, value) {
     return false;
   }
 }
+
+/* v3.5 — 원문 링크 추적 파라미터 제거 (utm_* · ref · fbclid · gclid · igshid · si · mc_cid · mc_eid) */
+function cleanUrl(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return s;
+  try {
+    const u = new URL(s, location.href);
+    if (!['http:', 'https:'].includes(u.protocol)) return s;
+    const drop = [];
+    for (const k of [...u.searchParams.keys()]) {
+      if (/^(?:utm_.*|ref|ref_?src|fbclid|gclid|igshid|si|mc_cid|mc_eid)$/i.test(k)) drop.push(k);
+    }
+    for (const k of drop) u.searchParams.delete(k);
+    return u.href;
+  } catch {
+    return s;
+  }
+}
+
+/* ─────────────────────────── v3.5 화면 모드 (시스템 / 라이트 / 다크) ─────────────────────────── */
+
+function systemPrefersDark() {
+  try { return !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch { return false; }
+}
+
+function resolveTheme(mode) {
+  if (mode === 'dark') return 'dark';
+  if (mode === 'light') return 'light';
+  return systemPrefersDark() ? 'dark' : 'light';
+}
+
+function applyTheme(mode, { persist = true } = {}) {
+  const m = THEME_MODES.includes(mode) ? mode : THEME_DEFAULT;
+  state.themeMode = m;
+  const resolved = resolveTheme(m);
+  const root = document.documentElement;
+  root.dataset.theme = resolved;
+  root.dataset.themeMode = m;
+  root.style.colorScheme = resolved;
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B0F19' : '#F5F7FA');
+  if (persist) storageSet(THEME_KEY, m);
+  renderThemeSeg();
+}
+
+function renderThemeSeg() {
+  if (!el.themeSeg) return;
+  for (const btn of el.themeSeg.querySelectorAll('[data-theme-opt]')) {
+    const on = btn.dataset.themeOpt === state.themeMode;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('is-on', on);
+  }
+}
+
+/* ─────────────────────────── v3.5 최근 본 글 / 숨긴 글 ─────────────────────────── */
+
+function sanitizeRecent(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const r of raw) {
+    if (!r || typeof r !== 'object') continue;
+    const id = String(r.id || '');
+    const url = String(r.url || '');
+    const title = String(r.title || '');
+    if (!id || !url || !title || seen.has(id)) continue;
+    seen.add(id);
+    out.push({ id, title: title.slice(0, 200), url, site: String(r.site || ''), short: String(r.short || r.site || ''), at: Number(r.at) || 0 });
+    if (out.length >= RECENT_MAX) break;
+  }
+  return out;
+}
+
+function persistRecent() {
+  storageSet(RECENT_KEY, state.recent.slice(0, RECENT_MAX));
+}
+
+function pushRecent(item) {
+  if (!item || !item.id || !item.url) return;
+  const entry = {
+    id: item.id, title: item.title || '', url: cleanUrl(item.url),
+    site: item.site || '', short: item.short || item.siteName || item.site || '', at: Date.now(),
+  };
+  state.recent = [entry, ...state.recent.filter((r) => r.id !== entry.id)].slice(0, RECENT_MAX);
+  state.recentBarClosed = false;
+  persistRecent();
+}
+
+function touchRecent(id) {
+  const hit = state.recent.find((r) => r.id === id);
+  if (!hit) return;
+  const rest = state.recent.filter((r) => r.id !== id);
+  state.recent = [{ ...hit, at: Date.now() }, ...rest];
+  persistRecent();
+}
+
+/** v3.5 — 피드를 다시 그리지 않고 홈 상단 '최근 본 글' 바만 바로 갱신 (원문 클릭 직후에도 즉시 표시) */
+function syncRecentBar() {
+  if (!el.feed || state.tab === 'saved') return;
+  const cur = el.feed.querySelector('.recent-bar');
+  const html = recentBarHTML();
+  if (!html) { if (cur) cur.remove(); return; }
+  if (cur) cur.outerHTML = html;
+  else el.feed.insertAdjacentHTML('afterbegin', html);
+}
+
+function recentTimeLabel(at) {
+  const t = Number(at) || 0;
+  if (!t) return '';
+  const diff = Math.max(0, Date.now() - t);
+  const min = Math.floor(diff / 60000);
+  if (min < 1) return '방금 봤어요';
+  if (min < 60) return `${min}분 전 봤어요`;
+  const hr = Math.floor(min / 60);
+  if (hr < 24) return `${hr}시간 전 봤어요`;
+  const day = Math.floor(hr / 24);
+  if (day < 7) return `${day}일 전 봤어요`;
+  return formatKst(new Date(t).toISOString()).replace(/ 갱신$/, '') + ' 봤어요';
+}
+
+function persistHidden() {
+  storageSet(HIDDEN_KEY, [...state.hiddenIds].slice(-HIDDEN_MAX));
+}
+
+function hideItem(id) {
+  if (!id) return;
+  state.hiddenIds.add(id);
+  persistHidden();
+  state.menuId = null;
+  haptic(10);
+  render();
+  toast('이 글을 숨겼어요');
+}
+
+function resetHidden() {
+  if (!state.hiddenIds.size) return;
+  state.hiddenIds = new Set();
+  persistHidden();
+  haptic(8);
+  render();
+  renderHiddenFoot();
+  toast('숨긴 글을 모두 다시 보여 드려요');
+}
+
+function renderHiddenFoot() {
+  if (!el.hiddenFoot) return;
+  const n = state.hiddenIds.size;
+  el.hiddenFoot.hidden = n === 0;
+  if (el.hiddenCount) el.hiddenCount.textContent = n ? `숨긴 글 ${n}개` : '숨긴 글이 없어요';
+}
+
+/* ─────────────────────────── v3.5 화면 모드 (시스템 / 라이트 / 다크) ─────────────────────────── */
 
 /* 정규식 특수문자 이스케이프 (키워드에 . * ( ) 등이 들어가도 안전) */
 const escapeRe = (s) => String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -444,18 +638,22 @@ function persistPrefs() {
 
 function isSensitive(it) {
   if (!it) return false;
-  if (it.sensitive === true) return true;      // 수집기가 분류한 정치·민감·사고 플래그 (클리앙·보배드림)
+  if (it.sensitive === true) return true;      // 수집기가 분류한 정치·민감·사고 플래그 (클리앙·보배드림 등)
   if (it.category === '정치') return true;
   return SENSITIVE_RE.test(it.title || '');
 }
 
+/* v3.5 — 핫딜 판정 엄격화: 전용 핫딜 소스(뽐뿌·알구몬)는 무조건,
+   그 외 커뮤니티는 분류(category)가 핫딜·지름·할인정보·쇼핑일 때만 (제목 단어 매칭 폐지) */
 function isHotdeal(it) {
-  return it.site === 'ppomppu' || DEAL_RE.test(it.title || '');
+  if (!it) return false;
+  if (it.hotdeal === true || HOTDEAL_SITE_IDS.includes(it.site)) return true;
+  return HOTDEAL_CAT_RE.test(String(it.category || ''));
 }
 
 function tabMatch(it, tab) {
   if (tab === 'all') return true;
-  if (tab === 'humor') return it.site !== 'ppomppu' && !DEAL_RE.test(it.title || '');
+  if (tab === 'humor') return !isHotdeal(it);
   if (tab === 'hotdeal') return isHotdeal(it);
   if (tab === 'saved') return true;
   return true;
@@ -507,7 +705,7 @@ function renderChips() {
       hotdealSites.add(it.site);
     }
   }
-  const chips = [`<button class="chip${state.site === 'all' ? ' is-active' : ''}" type="button" data-site="all" aria-pressed="${state.site === 'all'}">전체</button>`];
+  const chips = [`<button class="chip chip-all${state.site === 'all' ? ' is-active' : ''}" type="button" data-site="all" aria-pressed="${state.site === 'all'}">전체</button>`];
   for (const s of sites) {
     if (!enabled.has(s.id)) continue;
     if (hotdealSites && !hotdealSites.has(s.id)) continue;
@@ -516,8 +714,14 @@ function renderChips() {
     /* v3.4 — 3시간 이상 지난 소스는 톤 다운 + '이전' 미니 라벨 */
     const old = isOldSite(s.id);
     const oldTag = old ? '<span class="chip-old">이전</span>' : '';
-    const tip = old ? `${s.name} · 이전 데이터 (${relTime(siteUpdatedIso(s.id))})` : s.name;
-    chips.push(`<button class="chip${active ? ' is-active' : ''}${old ? ' is-old' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}" title="${esc(tip)}"><i class="chip-dot" style="--c:${color}"></i>${esc(s.short || s.name)}${oldTag}</button>`);
+    /* v3.5 — 소스별 수집 실패 점 (meta.status[id].ok === false) */
+    const st = siteStatus(s.id);
+    const failed = !!(st && st.ok === false);
+    const warnTag = failed ? '<span class="chip-warn" aria-hidden="true"></span>' : '';
+    const tip = failed
+      ? `${s.name} · 수집 실패: ${st.error || '오류'}${st.carriedOver ? ` (이전 ${st.carriedOver}건 표시)` : ''}`
+      : old ? `${s.name} · 이전 데이터 (${relTime(siteUpdatedIso(s.id))})` : s.name;
+    chips.push(`<button class="chip${active ? ' is-active' : ''}${old ? ' is-old' : ''}${failed ? ' is-failed' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}" title="${esc(tip)}"><i class="chip-dot" style="--c:${color}"></i>${esc(s.short || s.name)}${oldTag}${warnTag}</button>`);
   }
   el.siteChips.innerHTML = chips.join('');
   el.siteChips.scrollLeft = prevLeft;
@@ -553,22 +757,29 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   const popularTag = item.category === '인기' ? '<span class="cat">인기</span>' : '';
   const hotChip = hot ? `<span class="hot-chip" title="댓글 300+ 또는 조회 50,000+">${ICON.flameSm}HOT</span>` : '';
 
-  /* v3.1 — N곳 동시 HOT 교차 급상승 배지 */
+  /* v3.1 — ⚡ N곳 화제 교차 급상승 배지 (v3.5 문구: 'N곳 동시' → 'N곳 화제') */
   let crossChip = '';
   const cross = item.crossHot && item.crossHot.count >= 2 ? item.crossHot : null;
   if (cross) {
     const names = (cross.sites || []).map((id) => { const m = sites.find((s) => s.id === id); return m?.short || m?.name || id; });
-    const tip = `${names.join(' · ')} ${cross.count}곳에서 동시에 뜨는 키워드: ${cross.keyword}`;
-    crossChip = `<span class="cross-chip" title="${esc(tip)}"><i class="cross-bolt" aria-hidden="true">⚡</i>${esc(cross.count)}곳 동시</span>`;
+    const tip = `${names.join(' · ')} ${cross.count}곳에서 함께 화제인 키워드: ${cross.keyword}`;
+    crossChip = `<span class="cross-chip" title="${esc(tip)}"><i class="cross-bolt" aria-hidden="true">⚡</i>${esc(cross.count)}곳 화제</span>`;
   }
 
   const siteBadge = `<span class="site-badge${oldSource ? ' is-old' : ''}" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"${oldSource ? ' title="3시간 이상 지난 소스 데이터"' : ''}><i class="site-dot"></i>${esc(short)}</span>`;
   /* v3.4 — NEW 칩 (이전에 보지 못한 새 글) */
   const newChip = isNew ? '<span class="new-chip" title="이전에 본 뒤 새로 올라온 글">NEW</span>' : '';
+  /* v3.5 — 카드 메뉴(⋮): 이 글 숨기기 · 신고하기 (Google Play 심사 대응) */
+  const menuOpen = state.menuId === item.id;
   const actions = `<div class="card-actions">
       <button class="act-btn share-btn" type="button" data-action="share" aria-label="링크 공유" title="공유">${ICON.share}</button>
       <button class="act-btn bm-btn${saved ? ' is-saved' : ''}${state.popBookmarkId === item.id ? ' pop' : ''}" type="button" data-action="bookmark" aria-label="${saved ? '저장 취소' : '저장함에 저장'}" aria-pressed="${saved}">${saved ? ICON.bookmarkFill : ICON.bookmark}</button>
+      <button class="act-btn more-btn${menuOpen ? ' is-open' : ''}" type="button" data-action="menu" aria-label="더보기 메뉴" aria-haspopup="menu" aria-expanded="${menuOpen}" title="더보기">${ICON.more}</button>
     </div>`;
+  const cardMenu = menuOpen ? `<div class="card-menu" role="menu" aria-label="글 메뉴">
+      <button class="card-menu-item" type="button" role="menuitem" data-action="hide-post">이 글 숨기기</button>
+      <button class="card-menu-item is-report" type="button" role="menuitem" data-action="report-post">신고하기</button>
+    </div>` : '';
 
   /* v3.3 — 첫 화면 카드 스태거 페이드 업 (index 0~9만) */
   const staggerCls = staggerIdx >= 0 ? ' stagger-in' : '';
@@ -583,7 +794,7 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   if (item.votes != null) metas.push(`<span class="meta" title="추천">${ICON.thumb}${fmt(item.votes)}</span>`);
   if (item.time) metas.push(`<span class="meta time">${esc(formatItemTime(item.time))}</span>`);
 
-  const hit = `<a class="card-hit" href="${esc(item.url || '#')}" target="_blank" rel="noopener noreferrer" data-action="open" aria-label="${esc(item.title)} 원문 열기"></a>`;
+  const hit = `<a class="card-hit" href="${esc(cleanUrl(item.url) || '#')}" target="_blank" rel="noopener noreferrer" data-action="open" aria-label="${esc(item.title)} 원문 열기"></a>`;
 
   /* 1위 — 딥 차콜→로열블루 다크 히어로 카드 (v3: 20%+ 압축) */
   if (isHero) {
@@ -601,6 +812,7 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
     </div>
     <h2 class="card-title">${titleHTML}</h2>
     <div class="card-meta">${metas.join('')}</div>
+    ${cardMenu}
   </article>`;
   }
 
@@ -631,6 +843,7 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
       <h2 class="card-title">${titleHTML}</h2>
       <div class="card-meta">${metas.join('')}</div>
     </div>
+    ${cardMenu}
   </article>`;
 }
 
@@ -646,7 +859,7 @@ const NOTICE_HTML = `<footer class="notice">
     <p class="notice-sub">저작권은 각 원작자와 커뮤니티에 있습니다.</p>
   </footer>`;
 
-/** v3.2.1 — '지금 동시 화제' 칩 줄: 칩을 탭하면 해당 키워드 글만 모아 보는 필터 (교차 키워드가 없으면 빈 문자열)
+/** v3.2.1 — '지금 여러 곳에서 화제' 칩 줄: 칩을 탭하면 해당 키워드 글만 모아 보는 필터 (교차 키워드가 없으면 빈 문자열)
  *  v3.4 — 기본은 1줄(가로 스크롤 없이 overflow hidden + 우측 '전체 N개 ⌄' 버튼),
  *         버튼을 누르면 flex-wrap 으로 모든 칩을 2~3줄에 펼쳐 보여 주고 '접기 ⌃' 로 바뀐다. */
 function trendRowHTML(items, activeTopic) {
@@ -681,19 +894,19 @@ function trendRowHTML(items, activeTopic) {
   const chips = topics.map((t) => {
     const on = activeTopic === t.keyword;
     const em = t.count >= 2 ? `<em>${t.count}곳</em>` : '';
-    const tip = `${t.keyword} · ${t.count >= 2 ? `${t.count}곳 동시 · ` : ''}글 ${t.posts}건${on ? ' · 다시 누르면 해제' : ''}`;
+    const tip = `${t.keyword} · ${t.count >= 2 ? `${t.count}곳 화제 · ` : ''}글 ${t.posts}건${on ? ' · 다시 누르면 해제' : ''}`;
     return `<button class="trend-chip${on ? ' is-active' : ''}" type="button" data-topic="${esc(t.keyword)}" aria-pressed="${on}" title="${esc(tip)}"><b>${esc(t.keyword)}</b>${em}</button>`;
   }).join('');
   const clear = activeTopic
-    ? `<button class="trend-clear" type="button" data-topic-clear aria-label="동시 화제 필터 해제" title="전체 목록으로 복귀">해제 ×</button>`
+    ? `<button class="trend-clear" type="button" data-topic-clear aria-label="화제 키워드 필터 해제" title="전체 목록으로 복귀">해제 ×</button>`
     : '';
   const guide = activeTopic
-    ? `<p class="trend-guide"><b>제목 매칭 기준</b> · ‘${esc(activeTopic)}’${josa(activeTopic, '이', '가')} 제목에 있거나 ⚡ 동시 화제로 엮인 글만 모았어요</p>`
+    ? `<p class="trend-guide"><b>제목 매칭 기준</b> · ‘${esc(activeTopic)}’${josa(activeTopic, '이', '가')} 제목에 있거나 ⚡ 여러 곳에서 화제로 엮인 글만 모았어요</p>`
     : '';
-  const toggle = `<button class="trend-toggle" type="button" data-trend-toggle data-count="${topics.length}" aria-expanded="${expanded}" aria-label="${expanded ? '지금 동시 화제 접기' : `지금 동시 화제 전체 ${topics.length}개 펼치기`}" title="${expanded ? '접기' : '모든 동시 화제 펼쳐 보기'}"><span class="trend-toggle-label">${expanded ? '접기' : `전체 ${topics.length}개`}</span><svg class="trend-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
-  return `<section class="trend-block${expanded ? ' is-expanded' : ''}" aria-label="지금 동시 화제">
+  const toggle = `<button class="trend-toggle" type="button" data-trend-toggle data-count="${topics.length}" aria-expanded="${expanded}" aria-label="${expanded ? '지금 여러 곳에서 화제 접기' : `지금 여러 곳에서 화제 전체 ${topics.length}개 펼치기`}" title="${expanded ? '접기' : '여러 곳에서 화제 전체 펼쳐 보기'}"><span class="trend-toggle-label">${expanded ? '접기' : `전체 ${topics.length}개`}</span><svg class="trend-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+  return `<section class="trend-block${expanded ? ' is-expanded' : ''}" aria-label="지금 여러 곳에서 화제">
     <div class="trend-row">
-      <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 동시 화제</span>
+      <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 여러 곳에서 화제</span>
       ${clear}
       <div class="trend-chips">${chips}</div>
       ${toggle}
@@ -742,28 +955,104 @@ function emptyHTML(tab) {
     return `<div class="empty">${ICON.emptyFeed}<strong>‘${esc(state.topic)}’에 맞는 글이 없어요</strong><span>다른 커뮤니티 칩을 골라 보거나<br>칩 줄의 해제 × 를 눌러 전체로 돌아가세요.</span></div>${NOTICE_HTML}`;
   }
   const hint = state.hideSensitive
-    ? '정치·민감 글 숨기기를 끄거나 다른 커뮤니티 칩을 골라 보세요.'
+    ? '정치·민감·욕설 글 숨기기를 끄거나 다른 커뮤니티 칩을 골라 보세요.'
     : '아래로 당기거나 새로고침 버튼을 눌러 보세요.';
   return `<div class="empty">${ICON.emptyFeed}<strong>표시할 글이 없어요</strong><span>${hint}</span></div>${NOTICE_HTML}`;
 }
 
+/** v3.5 — 홈 상단 '최근 본 글' 1줄 슬림 바. 탭하면 저장함 > 최근 본 글로 이동, × 로 닫기 */
+function recentBarHTML() {
+  if (state.recentBarClosed || !state.recent.length) return '';
+  const r = state.recent[0];
+  return `<div class="recent-bar" role="region" aria-label="최근 본 글">
+    <button class="recent-main" type="button" data-recent-open="${esc(r.id)}" title="저장함에서 최근 본 글 전체 보기">
+      <span class="recent-kicker">${ICON.history}최근 본 글</span>
+      <span class="recent-title">${esc(r.title)}</span>
+      <span class="recent-arrow" aria-hidden="true">→</span>
+    </button>
+    <button class="recent-x" type="button" data-recent-close aria-label="최근 본 글 바 닫기" title="닫기">×</button>
+  </div>`;
+}
+
+/** v3.5 — 저장함 상단 세그먼트: 북마크 | 최근 본 글 */
+function savedSegHTML() {
+  const on = state.savedSeg;
+  return `<div class="saved-seg" role="tablist" aria-label="저장함 보기">
+    <button class="saved-seg-btn${on === 'bookmark' ? ' is-on' : ''}" type="button" role="tab" aria-selected="${on === 'bookmark'}" data-saved-seg="bookmark">북마크 <em>${state.saved.size}</em></button>
+    <button class="saved-seg-btn${on === 'recent' ? ' is-on' : ''}" type="button" role="tab" aria-selected="${on === 'recent'}" data-saved-seg="recent">최근 본 글 <em>${state.recent.length}</em></button>
+  </div>`;
+}
+
+/** v3.5 — 최근 본 글 히스토리 목록 (최대 50건, 최신순 · 사이트 배지 + 본 시각 + 기록 전체 삭제) */
+function recentHistoryHTML() {
+  if (!state.recent.length) {
+    return `<div class="empty">${ICON.history}<strong>아직 본 글이 없어요</strong><span>카드를 눌러 원문을 열면<br>여기에 최근 본 글이 최대 50건까지 쌓여요.</span></div>`;
+  }
+  const sites = siteList();
+  const rows = state.recent.map((r) => {
+    const color = SITE_COLORS[r.site] || '#8B95A1';
+    const tone = SITE_TONES[r.site] || { bg: '#EEF1F5', fg: '#374151' };
+    const meta = sites.find((s) => s.id === r.site);
+    const short = r.short || meta?.short || meta?.name || r.site;
+    return `<li class="recent-item" data-id="${esc(r.id)}">
+      <a class="recent-hit" href="${esc(cleanUrl(r.url) || '#')}" target="_blank" rel="noopener noreferrer" data-action="open" data-recent-id="${esc(r.id)}" aria-label="${esc(r.title)} 원문 열기"></a>
+      <div class="recent-item-body">
+        <div class="recent-item-top">
+          <span class="site-badge" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"><i class="site-dot"></i>${esc(short)}</span>
+          <span class="recent-when">${esc(recentTimeLabel(r.at))}</span>
+        </div>
+        <span class="recent-item-title">${esc(r.title)}</span>
+      </div>
+    </li>`;
+  }).join('');
+  return `<div class="recent-head">
+      <span class="recent-head-title">최근 본 글 <em>${state.recent.length}건</em></span>
+      <button class="recent-clear" type="button" data-recent-clear>기록 전체 삭제</button>
+    </div>
+    <ul class="recent-list" aria-label="최근 본 글 목록">${rows}</ul>`;
+}
+
+/** v3.5 — 고른 커뮤니티 소스의 마지막 수집 실패 안내 */
+function sourceWarnHTML() {
+  if (state.tab === 'saved' || state.site === 'all') return '';
+  const st = siteStatus(state.site);
+  if (!st || st.ok !== false) return '';
+  const name = st.name || state.site;
+  return `<div class="source-warn" role="status"><b>${esc(name)}</b> 소스가 마지막 수집에 실패했어요${st.carriedOver ? ` · 이전 ${st.carriedOver}건을 보여 드려요` : ''}${st.error ? ` (${esc(String(st.error).slice(0, 80))})` : ''}</div>`;
+}
+
 function renderFeed(items, tab, trendBase) {
   const base = trendBase || items;
+  const savedSeg = tab === 'saved' ? savedSegHTML() : '';
+  /* v3.5 — 저장함 > 최근 본 글 세그먼트: 전체 히스토리 목록 */
+  if (tab === 'saved' && state.savedSeg === 'recent') {
+    state.visibleIds = [];
+    state.animateNext = false;
+    el.feed.innerHTML = savedSeg + recentHistoryHTML() + NOTICE_HTML;
+    syncTrendToggle();
+    updateNextBar();
+    return;
+  }
+  const recent = tab !== 'saved' ? recentBarHTML() : '';
+  const srcWarn = sourceWarnHTML();
   const mynew = tab !== 'saved' ? myNewRowHTML(base) : '';
   const trend = tab !== 'saved' ? trendRowHTML(base, state.topic) : '';
   state.visibleIds = items.map((it) => it.id);
   const staggerCount = state.animateNext ? STAGGER_MAX : 0;
   state.animateNext = false;
   if (!items.length) {
-    el.feed.innerHTML = mynew + trend + emptyHTML(tab);
+    el.feed.innerHTML = recent + savedSeg + srcWarn + mynew + trend + emptyHTML(tab);
     syncTrendToggle();
     updateNextBar();
     return;
   }
   const html = [];
+  if (recent) html.push(recent);
+  if (savedSeg) html.push(savedSeg);
+  if (srcWarn) html.push(srcWarn);
   if (mynew) html.push(mynew);
   if (trend) html.push(trend);
-  // 동시 화제·내 키워드 새 글 필터 중에는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
+  // 화제·내 키워드 새 글 필터 중에는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
   const ranked = tab !== 'saved' && !state.topic && !state.kwNewOnly;
   let shown = 0;
   for (let i = 0; i < items.length; i++) {
@@ -846,8 +1135,13 @@ function render() {
   let trendBase = null;
   let hiddenCount = 0;
   if (state.tab === 'saved') {
-    list = [...state.saved.values()].sort((a, b) => b.savedAt - a.savedAt).map((s) => s.item);
-    el.filterCount.textContent = `저장 ${list.length}건`;
+    if (state.savedSeg === 'recent') {
+      list = [];
+      el.filterCount.textContent = `최근 본 글 ${state.recent.length}건`;
+    } else {
+      list = [...state.saved.values()].sort((a, b) => b.savedAt - a.savedAt).map((s) => s.item);
+      el.filterCount.textContent = `저장 ${list.length}건`;
+    }
   } else {
     let res = buildFeedScope(enabled);
     // v3.4 — 핫딜 탭: 고른 커뮤니티·필터에 핫딜 글이 0건이면 전체('all')로 되돌려 빈 화면을 막는다
@@ -871,7 +1165,7 @@ function render() {
         ? `‘${state.topic}’ ${list.length}건${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`
         : `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
   }
-  el.clearSavedBtn.hidden = !(state.tab === 'saved' && state.saved.size > 0);
+  el.clearSavedBtn.hidden = !(state.tab === 'saved' && state.savedSeg === 'bookmark' && state.saved.size > 0);
 
   renderChips();
   renderTabs();
@@ -887,13 +1181,14 @@ function buildFeedScope(enabledSet = new Set(enabledSiteIds())) {
   let scope = items.filter((it) => enabledSet.has(it.site) && tabMatch(it, state.tab));
   if (state.site !== 'all') scope = scope.filter((it) => it.site === state.site);
   const before = scope.length;
-  // v3.2 — 차단 키워드에 걸린 글은 순위 매기기 전에 빼고 피드에서 숨긴다
+  // v3.5 — 사용자가 '이 글 숨기기' 한 글과 차단 키워드에 걸린 글은 순위 매기기 전에 빼고 피드에서 숨긴다
+  if (state.hiddenIds.size) scope = scope.filter((it) => !state.hiddenIds.has(it.id));
   const audible = state.muteKeywords.length ? scope.filter((it) => !titleHasKeyword(it.title, state.muteKeywords)) : scope;
   const pre = orderItems(audible);
   const trendBase = state.hideSensitive ? pre.filter((it) => !isSensitive(it)) : pre;
   const hiddenCount = before - trendBase.length;
-  // v3.2.1 — 동시 화제 필터 안에서도 정치·민감 숨기기와 차단 키워드는 그대로 적용된다
-  // v3.4 — '내 키워드 새 글' 필터(관심 키워드 + lastSeenAt 이후 새 글)는 동시 화제 필터와 겹치지 않는다
+  // v3.2.1 — 화제 필터 안에서도 정치·민감·욕설 숨기기와 차단 키워드는 그대로 적용된다
+  // v3.4 — '내 키워드 새 글' 필터(관심 키워드 + lastSeenAt 이후 새 글)는 화제 필터와 겹치지 않는다
   let list = trendBase;
   if (state.kwNewOnly) list = trendBase.filter((it) => isNewItem(it) && titleHasKeyword(it.title, state.hlKeywords));
   else if (state.topic) list = trendBase.filter((it) => topicMatch(it, state.topic));
@@ -908,11 +1203,35 @@ function renderLoadError() {
 
 /* ─────────────────────────── 동작 ─────────────────────────── */
 
+/* v3.5 — 인앱 브라우저 실패/거부 시 외부 브라우저 폴백 + 토스트 */
+function openBrowserFallback(url) {
+  try {
+    const w = window.open(url, '_blank', 'noopener,noreferrer');
+    if (!w) location.href = url;
+    toast('외부 브라우저로 열었어요');
+  } catch {
+    toast('원문을 열지 못했어요');
+  }
+}
+
 function openExternal(url) {
+  const safeUrl = cleanUrl(url);
   const capBrowser = window.Capacitor?.Plugins?.Browser;
   if (capBrowser?.open) {
-    capBrowser.open({ url, presentationStyle: 'fullscreen' });
-    return true;
+    try {
+      const p = capBrowser.open({ url: safeUrl, presentationStyle: 'fullscreen' });
+      if (p && typeof p.catch === 'function') {
+        p.catch((err) => {
+          console.warn('[오늘의탑] 인앱 브라우저 실패 → 외부 브라우저 폴백', err);
+          openBrowserFallback(safeUrl);
+        });
+      }
+      return true;
+    } catch (err) {
+      console.warn('[오늘의탑] 인앱 브라우저 실패 → 외부 브라우저 폴백', err);
+      openBrowserFallback(safeUrl);
+      return true;
+    }
   }
   return false;
 }
@@ -968,7 +1287,7 @@ async function copyText(text) {
 async function shareItem(id) {
   const item = findItem(id);
   if (!item) return;
-  const url = item.url || location.href;
+  const url = item.url ? cleanUrl(item.url) : location.href;
   haptic(10);
   if (typeof navigator.share === 'function') {
     try {
@@ -1210,6 +1529,8 @@ function setTab(tab) {
     state.topic = null;
     state.kwNewOnly = false;
   }
+  if (tab === 'saved') state.savedSeg = 'bookmark';
+  state.menuId = null;
   state.animateNext = true;
   haptic(10);
   render();
@@ -1223,10 +1544,97 @@ function setSite(site) {
   closeNextBar();
   state.site = site;
   state.kwNewOnly = false; // v3.4 — 커뮤니티 칩을 바꾸면 관심 키워드 새 글 필터는 해제
+  state.menuId = null;
   state.animateNext = true;
   render();
   animateFeedFade();
   restoreScroll();
+  /* v3.5 — 수집 실패한 소스 칩을 골랐으면 안내 */
+  const st = site !== 'all' ? siteStatus(site) : null;
+  if (st && st.ok === false) toast(`${st.name || site} · 마지막 수집에 실패했어요`);
+}
+
+/* v3.5 — 저장함 세그먼트 전환: 북마크 | 최근 본 글 */
+function setSavedSeg(seg) {
+  const next = seg === 'recent' ? 'recent' : 'bookmark';
+  if (state.savedSeg === next) return;
+  state.savedSeg = next;
+  state.menuId = null;
+  saveScroll();
+  haptic(8);
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* v3.5 — 홈 상단 '최근 본 글' 바 탭 → 저장함 > 최근 본 글 로 바로 이동 */
+function openRecentHistory() {
+  saveScroll();
+  closeNextBar();
+  state.tab = 'saved';
+  state.savedSeg = 'recent';
+  state.site = 'all';
+  state.topic = null;
+  state.kwNewOnly = false;
+  state.menuId = null;
+  state.animateNext = false;
+  haptic(10);
+  render();
+  window.scrollTo(0, 0);
+}
+
+/* v3.5 — 좌상단 '오탑 오늘의탑' 로고 탭: 전체 · 맨 위로 복귀 */
+function goHome() {
+  saveScroll();
+  closeNextBar();
+  state.tab = 'all';
+  state.savedSeg = 'bookmark';
+  state.site = 'all';
+  state.topic = null;
+  state.kwNewOnly = false;
+  state.menuId = null;
+  state.animateNext = false;
+  haptic(10);
+  render();
+  state.scrollMem.set(viewKey(), 0);
+  window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  toast('전체 · 맨 위로');
+}
+
+/* v3.5 — 카드 메뉴에서 신고하기: mailto 링크에 제목·출처·링크를 자동으로 채운다 */
+function buildReportMailto(item) {
+  const siteName = item.siteName || 
+    siteList().find((s) => s.id === item.site)?.name || item.site || '';
+  const url = item.url ? cleanUrl(item.url) : '';
+  const subject = `[오늘의탑 신고] ${item.title || ''}`.slice(0, 180);
+  const body = [
+    '신고 사유를 적어 주세요:',
+    '',
+    '',
+    '---',
+    `글 제목: ${item.title || ''}`,
+    `출처: ${siteName}`,
+    `링크: ${url}`,
+    `카드 ID: ${item.id}`,
+  ].join('\n');
+  return `mailto:seongjooc@gmail.com?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+}
+
+function openReport(item) {
+  if (!item) return;
+  const mailto = buildReportMailto(item);
+  try {
+    const a = document.createElement('a');
+    a.href = mailto;
+    a.style.display = 'none';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  } catch {
+    try { location.href = mailto; } catch { /* 무시 */ }
+  }
+  state.menuId = null;
+  renderPreservingScroll();
+  toast('신고 메일을 열었어요');
 }
 
 /* v3.2.1 — '지금 동시 화제' 칩 필터 켜기/끄기 (같은 칩을 한 번 더 누르면 해제) */
@@ -1273,8 +1681,8 @@ function toggleTrendExpanded() {
   const btn = block.querySelector('[data-trend-toggle]');
   if (btn) {
     btn.setAttribute('aria-expanded', state.trendExpanded ? 'true' : 'false');
-    btn.setAttribute('aria-label', state.trendExpanded ? '지금 동시 화제 접기' : `지금 동시 화제 전체 ${btn.dataset.count || ''}개 펼치기`);
-    btn.title = state.trendExpanded ? '접기' : '모든 동시 화제 펼쳐 보기';
+    btn.setAttribute('aria-label', state.trendExpanded ? '지금 여러 곳에서 화제 접기' : `지금 여러 곳에서 화제 전체 ${btn.dataset.count || ''}개 펼치기`);
+    btn.title = state.trendExpanded ? '접기' : '여러 곳에서 화제 전체 펼쳐 보기';
     const lbl = btn.querySelector('.trend-toggle-label');
     if (lbl) lbl.textContent = state.trendExpanded ? '접기' : `전체 ${btn.dataset.count || ''}개`;
   }
@@ -1364,11 +1772,13 @@ function updateNextBar() {
   }
 }
 
-/** 카드를 눌러 원문을 연 직후: 읽음 기록 + '다음 글' 바 기준 위치로 기록 */
+/** 카드를 눌러 원문을 연 직후: 읽음 기록 + '다음 글' 바 기준 위치 + 최근 본 글 히스토리 기록 */
 function recordCardOpened(id) {
   if (!id) return;
   state.lastOpenedId = id;
   if (!state.readSet.has(id)) markRead(id);
+  const item = findItem(id);
+  if (item) { pushRecent(item); syncRecentBar(); }
   updateNextBar();
 }
 
@@ -1377,9 +1787,12 @@ function openItemFromBar(id) {
   if (!item) return;
   state.lastOpenedId = id;
   if (!state.readSet.has(id)) markRead(id);
+  pushRecent(item);
+  syncRecentBar();
   updateNextBar();
   haptic(10);
-  if (item.url && !openExternal(item.url)) window.open(item.url, '_blank', 'noopener,noreferrer');
+  const url = item.url ? cleanUrl(item.url) : '';
+  if (url && !openExternal(url)) window.open(url, '_blank', 'noopener,noreferrer');
 }
 
 function closeNextBar() {
@@ -1615,7 +2028,7 @@ function renderOnbSites() {
   }).join('');
 }
 
-function openOnboarding(mode = 'first') {
+function openOnboarding(mode = 'settings') {
   const isFirst = mode !== 'settings';
   const fresh = mode === 'first';
   state.onboardingMode = mode;
@@ -1627,8 +2040,8 @@ function openOnboarding(mode = 'first') {
 
   el.onbTitle.textContent = isFirst ? '보고 싶은 커뮤니티를 골라 주세요' : '설정';
   el.onbDesc.innerHTML = isFirst
-    ? '8곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
-    : '글씨 크기, 관심·차단 키워드, 관심 커뮤니티와 정치·민감 글 숨기기를 바꿀 수 있어요.';
+    ? '16곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.'
+    : '화면 모드·글씨 크기·관심 키워드·관심 커뮤니티·정치·민감·욕설 글 숨기기를 바꿀 수 있어요.';
   el.onbStart.textContent = isFirst ? '오늘의탑 시작하기' : '저장하고 닫기';
   el.onbSkip.hidden = !isFirst;
   el.onbSkip.textContent = mode === 'test' ? '닫기' : '기본 설정으로 시작';
@@ -1645,7 +2058,9 @@ function openOnboarding(mode = 'first') {
       el.kwMuteInput.value = '';
       renderKeywordChips();
       renderFontSeg();
+      renderThemeSeg();
       renderReadCount();
+      renderHiddenFoot();
     }
   }
   renderOnbSites();
@@ -1825,20 +2240,42 @@ function bindEvents() {
     if (chip) setSite(chip.dataset.site);
   });
 
-  /* ── v3.2.1 '지금 동시 화제' 칩 필터 (칩은 피드 안에 렌더됨) ── */
+  /* v3.5 — 좌상단 '오탑 오늘의탑' 로고 탭 → 전체 · 맨 위로 */
+  el.brandHome?.addEventListener('click', goHome);
+
+  /* ── v3.2.1 '지금 여러 곳에서 화제' 칩 필터 (칩은 피드 안에 렌더됨) ── */
   el.feed.addEventListener('click', (e) => {
     if (Date.now() < (state.suppressClickUntil || 0)) return;
     const clear = e.target.closest('[data-topic-clear]');
     if (clear) { e.preventDefault(); haptic(8); setTopic(null); return; }
     const tchip = e.target.closest('.trend-chip[data-topic]');
     if (tchip) { e.preventDefault(); setTopic(tchip.dataset.topic); return; }
-    /* v3.4 — ⚡ 지금 동시 화제 펼치기/접기 · 내 키워드 새 글 필터 */
+    /* v3.4 — ⚡ 지금 여러 곳에서 화제 펼치기/접기 · 내 키워드 새 글 필터 */
     const trendToggle = e.target.closest('[data-trend-toggle]');
     if (trendToggle) { e.preventDefault(); toggleTrendExpanded(); return; }
     const mynewToggle = e.target.closest('[data-mynew-toggle]');
     if (mynewToggle) { e.preventDefault(); toggleKwNew(); return; }
     const mynewClear = e.target.closest('[data-mynew-clear]');
-    if (mynewClear) { e.preventDefault(); haptic(8); toggleKwNew(false); }
+    if (mynewClear) { e.preventDefault(); haptic(8); toggleKwNew(false); return; }
+    /* v3.5 — 홈 상단 최근 본 글 바 · 저장함 세그먼트 · 최근 본 글 히스토리 */
+    const recentOpen = e.target.closest('[data-recent-open]');
+    if (recentOpen) { e.preventDefault(); openRecentHistory(); return; }
+    const recentClose = e.target.closest('[data-recent-close]');
+    if (recentClose) { e.preventDefault(); state.recentBarClosed = true; haptic(8); renderPreservingScroll(); return; }
+    const segBtn = e.target.closest('[data-saved-seg]');
+    if (segBtn) { e.preventDefault(); setSavedSeg(segBtn.dataset.savedSeg); return; }
+    const recentClear = e.target.closest('[data-recent-clear]');
+    if (recentClear) {
+      e.preventDefault();
+      if (!state.recent.length) return;
+      if (!window.confirm(`최근 본 글 기록 ${state.recent.length}건을 모두 삭제할까요?`)) return;
+      state.recent = [];
+      persistRecent();
+      haptic(10);
+      render();
+      toast('최근 본 글 기록을 삭제했어요');
+      return;
+    }
   });
 
   /* ── v3.2.1 다음 글 플로팅 바 ── */
@@ -1862,7 +2299,26 @@ function bindEvents() {
     if (!hit) return;
     const card = hit.closest('.card');
     if (card?.dataset.id) recordCardOpened(card.dataset.id);
+    /* v3.5 — 최근 본 글 히스토리에서 다시 열면 그 글이 맨 위로 */
+    const rid = hit.dataset?.recentId;
+    if (rid) touchRecent(rid);
   }, true);
+
+  /* v3.5 — 카드 메뉴 바깥을 누르면 메뉴를 닫는다 */
+  document.addEventListener('click', (e) => {
+    if (!state.menuId) return;
+    if (e.target instanceof Element && (e.target.closest('.card-menu') || e.target.closest('[data-action="menu"]'))) return;
+    state.menuId = null;
+    for (const m of document.querySelectorAll('.card-menu')) m.remove();
+    for (const b of document.querySelectorAll('.more-btn.is-open')) { b.classList.remove('is-open'); b.setAttribute('aria-expanded', 'false'); }
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && state.menuId) {
+      state.menuId = null;
+      for (const m of document.querySelectorAll('.card-menu')) m.remove();
+      for (const b of document.querySelectorAll('.more-btn.is-open')) { b.classList.remove('is-open'); b.setAttribute('aria-expanded', 'false'); }
+    }
+  });
 
   el.openSavedBtn.addEventListener('click', () => setTab('saved'));
   el.refreshBtn.addEventListener('click', () => { haptic(10); refresh(); });
@@ -1899,6 +2355,33 @@ function bindEvents() {
       e.stopPropagation();
       return;
     }
+    /* v3.5 — 카드 메뉴(⋮): 이 글 숨기기 · 신고하기 */
+    const menuBtn = e.target.closest('[data-action="menu"]');
+    if (menuBtn) {
+      e.preventDefault();
+      const card = menuBtn.closest('.card');
+      if (!card) return;
+      state.menuId = state.menuId === card.dataset.id ? null : card.dataset.id;
+      haptic(6);
+      renderPreservingScroll();
+      return;
+    }
+    const hideBtn = e.target.closest('[data-action="hide-post"]');
+    if (hideBtn) {
+      e.preventDefault();
+      const card = hideBtn.closest('.card');
+      if (card?.dataset.id) hideItem(card.dataset.id);
+      return;
+    }
+    const reportBtn = e.target.closest('[data-action="report-post"]');
+    if (reportBtn) {
+      e.preventDefault();
+      const card = reportBtn.closest('.card');
+      const item = card?.dataset.id ? findItem(card.dataset.id) : null;
+      if (item) openReport(item);
+      else { state.menuId = null; renderPreservingScroll(); }
+      return;
+    }
     const bm = e.target.closest('[data-action="bookmark"]');
     if (bm) {
       e.preventDefault();
@@ -1921,6 +2404,15 @@ function bindEvents() {
       if (href && href !== '#' && openExternal(href)) e.preventDefault();
     }
   });
+
+  /* v3.5 — 설정: 화면 모드 · 숨긴 글 되돌리기 */
+  el.themeSeg?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-theme-opt]');
+    if (!btn) return;
+    applyTheme(btn.dataset.themeOpt);
+    haptic(5);
+  });
+  el.hiddenResetBtn?.addEventListener('click', resetHidden);
 
   /* ── v3.2 설정 시트: 글씨 크기 · 키워드 · 읽음 초기화 ── */
   el.fontSeg?.addEventListener('click', (e) => {
@@ -2032,9 +2524,30 @@ async function init() {
     'kwMuteInput', 'kwMuteAdd', 'kwMuteChips', 'readResetBtn', 'readCount',
     'nextBar', 'nextBarPrev', 'nextBarNext', 'nextBarTitle', 'nextBarClose', 'nextBarDir',
     'tabIndicator',
+    /* v3.5 */
+    'splash', 'offlineBanner', 'brandHome', 'themeSeg', 'hiddenFoot', 'hiddenResetBtn', 'hiddenCount',
   ]) {
     el[id] = $(id);
   }
+
+  /* v3.5 — 0.8초 오탑 브랜드 스플래시 (세션당 1회 · prefers-reduced-motion 존중) */
+  initSplash();
+
+  /* v3.5 — 화면 모드 복원 (시스템 / 라이트 / 다크) */
+  applyTheme(storageGet(THEME_KEY, THEME_DEFAULT), { persist: false });
+  try {
+    const mq = window.matchMedia('(prefers-color-scheme: dark)');
+    const onChange = () => { if (state.themeMode === 'system') applyTheme('system', { persist: false }); };
+    if (mq.addEventListener) mq.addEventListener('change', onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  } catch { /* 미지원 환경 무시 */ }
+
+  /* v3.5 — 오프라인 배너 · 네이티브 브리지 이벤트 */
+  updateOfflineBanner();
+  window.addEventListener('online', updateOfflineBanner);
+  window.addEventListener('offline', updateOfflineBanner);
+  window.addEventListener('oneultop-toast', (e) => { if (e && e.detail) toast(String(e.detail)); });
+  window.addEventListener('oneultop-offline', (e) => { offlineFromNative = !!(e && e.detail); updateOfflineBanner(); });
 
   // 저장함 복원
   const savedRaw = storageGet(SAVED_KEY, []);
@@ -2082,6 +2595,12 @@ async function init() {
     state.readSet = new Set(state.readOrder);
   }
 
+  /* v3.5 — 최근 본 글(최대 50) · 숨긴 글 복원 */
+  state.recent = sanitizeRecent(storageGet(RECENT_KEY, []));
+  const hiddenRaw = storageGet(HIDDEN_KEY, []);
+  if (Array.isArray(hiddenRaw)) state.hiddenIds = new Set(hiddenRaw.filter((x) => typeof x === 'string' && x));
+  renderHiddenFoot();
+
   const onboarded = !!storageGet(ONBOARD_KEY, null);
   state.onboarded = onboarded;
 
@@ -2096,14 +2615,46 @@ async function init() {
   state.animateNext = true; // v3.3 — 첫 화면 카드 스태거 페이드 업(첫 10장)
   if (res.ok || res.kept) render();
   else renderLoadError();
-  // 웹폰트가 준비되면 칩 너비가 바뀔 수 있어 동시 화제 버튼 노출을 다시 맞춘다
+  // 웹폰트가 준비되면 칩 너비가 바뀔 수 있어 화제 토글 버튼 노출을 다시 맞춘다
   document.fonts?.ready?.then(() => syncTrendToggle()).catch(() => {});
   // 탭 선택 바는 첫 위치를 잡은 뒤에야 transition을 켠다 (초기 슬라이드 방지)
   requestAnimationFrame(() => setTimeout(() => el.tabbar?.classList.add('ready'), 80));
 
+  /* v3.5 — 첫 실행 온보딩 팝업 제거: 앱을 열자마자 바로 인기글을 보여 준다.
+     (커뮤니티 취향·화면 모드 등은 우상단 설정 버튼에서만 바꿔요. ?onboarding=1 은 설정 시트 테스트용) */
   const query = new URLSearchParams(location.search).get('onboarding');
-  if (query === '1') openOnboarding('test');
-  else if (!onboarded) openOnboarding('first');
+  if (query === '1') openOnboarding('settings');
+}
+
+/* v3.5 — 「16점 수렴 → 오탑」 브랜드 스플래시 인트로 (약 0.95초 · 무음 · 세션당 1회 · prefers-reduced-motion 시 점 없이 150ms 페이드) */
+function initSplash() {
+  const sp = el.splash;
+  if (!sp) return;
+  let seen = false;
+  try { seen = sessionStorage.getItem(SPLASH_KEY) === '1'; } catch { /* 무시 */ }
+  if (seen) { sp.remove(); return; }
+  try { sessionStorage.setItem(SPLASH_KEY, '1'); } catch { /* 무시 */ }
+  if (reducedMotion()) {
+    sp.classList.add('is-reduced');
+    setTimeout(() => sp.classList.add('is-hiding'), 900);
+    setTimeout(() => sp.remove(), 1060);
+    return;
+  }
+  // 0.90~1.00s: 첫 화면과 부드럽게 크로스페이드 종료
+  setTimeout(() => {
+    sp.classList.add('is-hiding');
+    setTimeout(() => sp.remove(), 180);
+  }, 920);
+}
+
+/* v3.5 — 오프라인 배너 (navigator.onLine === false 또는 네이티브 피드 로더의 오프라인 신호) */
+let offlineFromNative = false;
+function setOfflineBanner(off) {
+  if (!el.offlineBanner) return;
+  el.offlineBanner.hidden = !off;
+}
+function updateOfflineBanner() {
+  setOfflineBanner(navigator.onLine === false || offlineFromNative);
 }
 
 document.addEventListener('DOMContentLoaded', init);
