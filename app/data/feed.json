@@ -2,9 +2,9 @@
   "meta": {
     "app": "오늘의탑",
     "schema": 1,
-    "updatedAt": "2026-12-24T13:45:13.302Z",
-    "updatedAtKst": "2026-12-24 22:45 KST",
-    "collectorMs": 8882,
+    "updatedAt": "2026-12-24T14:15:11.703Z",
+    "updatedAtKst": "2026-12-24 23:15 KST",
+    "collectorMs": 7109,
     "sites": [
       {
         "id": "fmkorea",
@@ -106,10 +106,10 @@
         "error": null,
         "hint": null,
         "httpStatus": 200,
-        "bytes": 81758,
-        "ms": 551,
+        "bytes": 81765,
+        "ms": 613,
         "source": "https://www.fmkorea.com/best",
-        "checkedAt": "2026-12-24T13:45:04.429Z",
+        "checkedAt": "2026-12-24T14:15:04.600Z",
         "sample": false,
         "stale": false,
         "carriedOver": 0
@@ -136,10 +136,10 @@
         "error": null,
         "hint": null,
         "httpStatus": 200,
-        "bytes": 179189,
-        "ms": 534,
+        "bytes": 178986,
+        "ms": 383,
         "source": "https://bbs.ruliweb.com/best/humor",
-        "checkedAt": "2026-12-24T13:45:06.911Z",
+        "checkedAt": "2026-12-24T14:15:07.156Z",
         "sample": false,
         "stale": false,
         "carriedOver": 0
@@ -181,10 +181,10 @@
         "error": null,
         "hint": null,
         "httpStatus": 200,
-        "bytes": 7626,
-        "ms": 619,
+        "bytes": 7397,
+        "ms": 361,
         "source": "RSS",
-        "checkedAt": "2026-12-24T13:45:09.387Z",
+        "checkedAt": "2026-12-24T14:15:09.150Z",
         "sample": false,
         "stale": false,
         "carriedOver": 0
@@ -301,10 +301,10 @@
         "error": null,
         "hint": null,
         "httpStatus": 200,
-        "bytes": 87573,
-        "ms": 1420,
+        "bytes": 87604,
+        "ms": 378,
         "source": "https://web.humoruniv.com/board/humor/list.html?table=pds",
-        "checkedAt": "2026-12-24T13:45:11.670Z",
+        "checkedAt": "2026-12-24T14:15:11.176Z",
         "sample": false,
         "stale": false,
         "carriedOver": 0
@@ -320,6 +320,17 @@
             "natepann",
             "clien",
             "mlbpark",
+            "slrclub"
+          ],
+          "posts": 5
+        },
+        {
+          "keyword": "산타",
+          "count": 4,
+          "sites": [
+            "dogdrip",
+            "ruliweb",
+            "inven",
             "slrclub"
           ],
           "posts": 5
@@ -345,16 +356,6 @@
           "posts": 7
         },
         {
-          "keyword": "산타",
-          "count": 3,
-          "sites": [
-            "dogdrip",
-            "inven",
-            "slrclub"
-          ],
-          "posts": 4
-        },
-        {
           "keyword": "탄핵",
           "count": 3,
           "sites": [
@@ -362,19 +363,20 @@
             "mlbpark",
             "slrclub"
           ],
-          "posts": 4
+          "posts": 5
+        },
+        {
+          "keyword": "청년",
+          "count": 3,
+          "sites": [
+            "ruliweb",
+            "theqoo",
+            "slrclub"
+          ],
+          "posts": 3
         },
         {
           "keyword": "총학생회장",
-          "count": 2,
-          "sites": [
-            "fmkorea",
-            "clien"
-          ],
-          "posts": 4
-        },
-        {
-          "keyword": "학생총회",
           "count": 2,
           "sites": [
             "fmkorea",
@@ -428,6 +430,15 @@
           "posts": 2
         },
         {
+          "keyword": "전남대",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "clien"
+          ],
+          "posts": 4
+        },
+        {
           "keyword": "서기관",
           "count": 2,
           "sites": [
@@ -437,7 +448,7 @@
           "posts": 3
         },
         {
-          "keyword": "아니라",
+          "keyword": "이렇게",
           "count": 2,
           "sites": [
             "fmkorea",
@@ -453,6 +464,15 @@
             "slrclub"
           ],
           "posts": 3
+        },
+        {
+          "keyword": "거리로",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "82cook"
+          ],
+          "posts": 2
         },
         {
           "keyword": "곽상언",
@@ -473,20 +493,20 @@
           "posts": 2
         },
         {
+          "keyword": "김어준",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "clien"
+          ],
+          "posts": 2
+        },
+        {
           "keyword": "나홀로",
           "count": 2,
           "sites": [
             "mlbpark",
             "82cook"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "노가다",
-          "count": 2,
-          "sites": [
-            "fmkorea",
-            "humoruniv"
           ],
           "posts": 2
         },
@@ -509,6 +529,24 @@
           "posts": 2
         },
         {
+          "keyword": "문화비",
+          "count": 2,
+          "sites": [
+            "ruliweb",
+            "theqoo"
+          ],
+          "posts": 2
+        },
+        {
+          "keyword": "아니라",
+          "count": 2,
+          "sites": [
+            "fmkorea",
+            "clien"
+          ],
+          "posts": 2
+        },
+        {
           "keyword": "아버지",
           "count": 2,
           "sites": [
@@ -527,11 +565,20 @@
           "posts": 2
         },
         {
-          "keyword": "알바생",
+          "keyword": "올라온",
           "count": 2,
           "sites": [
-            "natepann",
-            "humoruniv"
+            "fmkorea",
+            "theqoo"
+          ],
+          "posts": 2
+        },
+        {
+          "keyword": "이브에",
+          "count": 2,
+          "sites": [
+            "dogdrip",
+            "ruliweb"
           ],
           "posts": 2
         },
@@ -561,6 +608,15 @@
             "clien"
           ],
           "posts": 2
+        },
+        {
+          "keyword": "카리나",
+          "count": 2,
+          "sites": [
+            "ruliweb",
+            "slrclub"
+          ],
+          "posts": 2
         }
       ]
     },
@@ -568,83 +624,83 @@
   },
   "items": [
     {
-      "id": "fmkorea-10687286033",
+      "id": "fmkorea-10687768784",
       "site": "fmkorea",
-      "title": "팀 사랑합니다 유튜브 댓글 근황.jpg",
-      "url": "https://www.fmkorea.com/10687286033",
-      "comments": 271,
+      "title": "양유준 총학생회장 \" 500명에 둘러쌓여 폭력 행위도 있었고 어찌됐든 그러해서 차에 탔다 \"",
+      "url": "https://www.fmkorea.com/10687768784",
+      "comments": 358,
       "views": null,
-      "votes": 1796,
-      "time": "5 시간 전",
+      "votes": 1209,
+      "time": "3 시간 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "총학생회장"
+      },
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10686920026",
+      "id": "fmkorea-10687742271",
       "site": "fmkorea",
-      "title": "실시간에타) 이화여대생의 소신발언 ㄷㄷ",
-      "url": "https://www.fmkorea.com/10686920026",
-      "comments": 440,
+      "title": "또다시 움직이는 그들",
+      "url": "https://www.fmkorea.com/10687742271",
+      "comments": 739,
       "views": null,
-      "votes": 2922,
-      "time": "8 시간 전",
-      "category": "유머 - 이슈",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 2,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10687902068",
-      "site": "fmkorea",
-      "title": "\"대학생 시위 8000명? 다음주에 또 할 수 있을 거 같애요? 몇명이나 올거 같습니까? 동력은 떨어질 수 밖에 없고 대학생들 인터뷰 보니 수준이...\"",
-      "url": "https://www.fmkorea.com/10687902068",
-      "comments": 702,
-      "views": null,
-      "votes": 1800,
-      "time": "1 시간 전",
+      "votes": 1526,
+      "time": "2 시간 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
-      "rank": 3,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 2,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10688158283",
+      "id": "fmkorea-10687143675",
       "site": "fmkorea",
-      "title": "현재 체육관 내부에 대진연 있는 것 같습니다.",
-      "url": "https://www.fmkorea.com/10688158283",
-      "comments": 11,
+      "title": "[속보] 김어준 \"청년이 말한다고 귀 기울일 필요 없어…무슨 짓을 하는거야 대체\"",
+      "url": "https://www.fmkorea.com/10687143675",
+      "comments": 1236,
       "views": null,
-      "votes": 154,
-      "time": "1 분 전",
+      "votes": 2676,
+      "time": "7 시간 전",
+      "category": "유머 - 이슈",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 3,
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "김어준"
+      },
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688212656",
+      "site": "fmkorea",
+      "title": "[속보] 제주대학 총학생회장 탄핵 상황 (3)",
+      "url": "https://www.fmkorea.com/10688212656",
+      "comments": 45,
+      "views": null,
+      "votes": 248,
+      "time": "4 분 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10688144063",
-      "site": "fmkorea",
-      "title": "[속보] 제주대학 총학생회장 탄핵 상황 (2)",
-      "url": "https://www.fmkorea.com/10688144063",
-      "comments": 35,
-      "views": null,
-      "votes": 208,
-      "time": "3 분 전",
-      "category": "유머",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 5,
       "crossHot": {
         "count": 3,
         "sites": [
@@ -654,89 +710,97 @@
         ],
         "keyword": "탄핵"
       },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10687852726",
+      "id": "fmkorea-10688239123",
       "site": "fmkorea",
-      "title": "거의 괴멸 상태에 직면한 대학생 공화당 지지율",
-      "url": "https://www.fmkorea.com/10687852726",
-      "comments": 60,
+      "title": "제주대 사태, 에타 연합게시판 타대학 반응",
+      "url": "https://www.fmkorea.com/10688239123",
+      "comments": 94,
       "views": null,
-      "votes": 109,
-      "time": "7 분 전",
-      "category": "미스터리 - 사건/사고",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 6,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "fmkorea",
-          "clien"
-        ],
-        "keyword": "지지율"
-      },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10686048969",
-      "site": "fmkorea",
-      "title": "오늘 와이프 도시락 입니다",
-      "url": "https://www.fmkorea.com/10686048969",
-      "comments": 60,
-      "views": null,
-      "votes": 182,
-      "time": "8 분 전",
-      "category": "음식/여행 - 음식",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 7,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10688170493",
-      "site": "fmkorea",
-      "title": "사탐 1타 이지영 강사, 이투스에서 인강 중단 선언 ㄷㄷㄷㄷ",
-      "url": "https://www.fmkorea.com/10688170493",
-      "comments": 255,
-      "views": null,
-      "votes": 311,
-      "time": "9 분 전",
-      "category": "유머 - 이슈",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 8,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10688166252",
-      "site": "fmkorea",
-      "title": "제주대 대진연 왔나보네",
-      "url": "https://www.fmkorea.com/10688166252",
-      "comments": 64,
-      "views": null,
-      "votes": 470,
+      "votes": 369,
       "time": "11 분 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
-      "rank": 9,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 5,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10688088337",
+      "id": "fmkorea-10678450560",
       "site": "fmkorea",
-      "title": "제주대 중앙위원회 \" 오늘 일이 아니라 어제 일로 우린 사고로 판단 했다 그래서 정당하다 \"",
-      "url": "https://www.fmkorea.com/10688088337",
-      "comments": 52,
+      "title": "[FM27] 홈구장 항공뷰 인트로 딸깍 생성기 + 인트로 플레이어 연동 v9.9.0 (스압주의)",
+      "url": "https://www.fmkorea.com/10678450560",
+      "comments": 19,
       "views": null,
-      "votes": 314,
-      "time": "14 분 전",
+      "votes": 37,
+      "time": "13 분 전",
+      "category": "FM27자료실 - 플러그인",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 6,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688054788",
+      "site": "fmkorea",
+      "title": "주시은 아나운서 인스타...mp4",
+      "url": "https://www.fmkorea.com/10688054788",
+      "comments": 81,
+      "views": null,
+      "votes": 356,
+      "time": "15 분 전",
+      "category": "유머 - 움짤",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 7,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688206310",
+      "site": "fmkorea",
+      "title": "제주대 부총학생회장 화들짝",
+      "url": "https://www.fmkorea.com/10688206310",
+      "comments": 33,
+      "views": null,
+      "votes": 295,
+      "time": "15 분 전",
+      "category": "유머 - 이슈",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 8,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688217290",
+      "site": "fmkorea",
+      "title": "제주대) 발언하는 학생 양쪽에서 막음",
+      "url": "https://www.fmkorea.com/10688217290",
+      "comments": 14,
+      "views": null,
+      "votes": 227,
+      "time": "15 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 9,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688247920",
+      "site": "fmkorea",
+      "title": "제주대 학생 \" 여러분이 왜 이렇게 중앙위원회에게 기회를 많이 주는지 모르겠다 \"",
+      "url": "https://www.fmkorea.com/10688247920",
+      "comments": 24,
+      "views": null,
+      "votes": 503,
+      "time": "15 분 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
@@ -748,44 +812,36 @@
           "fmkorea",
           "clien"
         ],
-        "keyword": "아니라"
+        "keyword": "이렇게"
       },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10688125317",
+      "id": "fmkorea-10688201067",
       "site": "fmkorea",
-      "title": "제주대 학생 \" 학생총회가 모든 기구를 대행할 수 있으므로, 우리가 추대하여 의장을 선임할 수 있다 \"",
-      "url": "https://www.fmkorea.com/10688125317",
-      "comments": 21,
+      "title": "제주대 학생이 제보한 모 학생 소속 단체",
+      "url": "https://www.fmkorea.com/10688201067",
+      "comments": 38,
       "views": null,
-      "votes": 327,
-      "time": "15 분 전",
+      "votes": 402,
+      "time": "18 분 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
       "rank": 11,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "fmkorea",
-          "clien"
-        ],
-        "keyword": "학생총회"
-      },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10688098207",
+      "id": "fmkorea-10688073502",
       "site": "fmkorea",
-      "title": "제주대 학생 \" 양유준은 지금은 사고가 아니라 부재다. 민주적인 절차에따라 관례를 따른다 \"",
-      "url": "https://www.fmkorea.com/10688098207",
-      "comments": 83,
+      "title": "혐주의) 한문철 방금 올라온 사고 영상",
+      "url": "https://www.fmkorea.com/10688073502",
+      "comments": 394,
       "views": null,
-      "votes": 476,
-      "time": "22 분 전",
-      "category": "유머",
+      "votes": 187,
+      "time": "18 분 전",
+      "category": "유머 - 움짤",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
@@ -794,58 +850,42 @@
         "count": 2,
         "sites": [
           "fmkorea",
-          "clien"
+          "theqoo"
         ],
-        "keyword": "아니라"
+        "keyword": "올라온"
       },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10686354010",
+      "id": "fmkorea-10688220387",
       "site": "fmkorea",
-      "title": "다들 메리 크리스마스다~~~~~~~~~",
-      "url": "https://www.fmkorea.com/10686354010",
-      "comments": 58,
+      "title": "제주대 애초에 못이기는 싸움임 ㅋㅋㅋ ( Feat. 현재 상황정리)",
+      "url": "https://www.fmkorea.com/10688220387",
+      "comments": 67,
       "views": null,
-      "votes": 163,
-      "time": "24 분 전",
-      "category": "TFT - 자유",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 13,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10687664217",
-      "site": "fmkorea",
-      "title": "짐종국에서 운동전 스트레칭 하는 모습을 보여주는 인도 파워리프팅 선수 키야.mp4",
-      "url": "https://www.fmkorea.com/10687664217",
-      "comments": 136,
-      "views": null,
-      "votes": 226,
-      "time": "28 분 전",
-      "category": "유머 - 움짤",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 14,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10688110978",
-      "site": "fmkorea",
-      "title": "[속보] 제주대학 총학생회장 탄핵 상황",
-      "url": "https://www.fmkorea.com/10688110978",
-      "comments": 86,
-      "views": null,
-      "votes": 633,
-      "time": "31 분 전",
+      "votes": 409,
+      "time": "20 분 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
-      "rank": 15,
+      "rank": 13,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10687790635",
+      "site": "fmkorea",
+      "title": "중·고등학생도 거리로…27일 국회 앞 '탄핵 규탄' 시위",
+      "url": "https://www.fmkorea.com/10687790635",
+      "comments": 240,
+      "views": null,
+      "votes": 464,
+      "time": "26 분 전",
+      "category": "유머 - 이슈",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 14,
       "crossHot": {
         "count": 3,
         "sites": [
@@ -855,151 +895,184 @@
         ],
         "keyword": "탄핵"
       },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10687173670",
+      "id": "fmkorea-10687918901",
       "site": "fmkorea",
-      "title": "문무 ㅅㅍ) 당나라판 펜트하우스",
-      "url": "https://www.fmkorea.com/10687173670",
-      "comments": 109,
+      "title": "[속보] 전남대 여수캠 정족수 30% 달성!!!!!",
+      "url": "https://www.fmkorea.com/10687918901",
+      "comments": 35,
       "views": null,
-      "votes": 89,
-      "time": "33 분 전",
-      "category": "유머 - 움짤",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 16,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10687550523",
-      "site": "fmkorea",
-      "title": "HTTPS 검열 강화 예정이라는데?",
-      "url": "https://www.fmkorea.com/10687550523",
-      "comments": 336,
-      "views": null,
-      "votes": 536,
-      "time": "37 분 전",
-      "category": "디지털 - 자유",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 17,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10688063761",
-      "site": "fmkorea",
-      "title": "[속보] 제주대학교 학생총회, 총학생회장 탄핵안 출석 인원 814명",
-      "url": "https://www.fmkorea.com/10688063761",
-      "comments": 145,
-      "views": null,
-      "votes": 698,
-      "time": "41 분 전",
+      "votes": 270,
+      "time": "27 분 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
-      "rank": 18,
+      "rank": 15,
       "crossHot": {
         "count": 2,
         "sites": [
           "fmkorea",
           "clien"
         ],
-        "keyword": "총학생회장"
+        "keyword": "전남대"
       },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10688007462",
+      "id": "fmkorea-10688203103",
       "site": "fmkorea",
-      "title": "크리스마스 이브 순천시 근황",
-      "url": "https://www.fmkorea.com/10688007462",
-      "comments": 384,
+      "title": "제주대는 끝이네",
+      "url": "https://www.fmkorea.com/10688203103",
+      "comments": 119,
       "views": null,
-      "votes": 589,
-      "time": "47 분 전",
+      "votes": 633,
+      "time": "27 분 전",
       "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
+      "rank": 16,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688130924",
+      "site": "fmkorea",
+      "title": "제주대 부총학생회장 \" 나까지 사고나 궐위되어야 의장 추대가 가능한 것으로 해석하고있다 \"",
+      "url": "https://www.fmkorea.com/10688130924",
+      "comments": 73,
+      "views": null,
+      "votes": 399,
+      "time": "28 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 17,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688144063",
+      "site": "fmkorea",
+      "title": "[속보] 제주대학 총학생회장 탄핵 상황 (2)",
+      "url": "https://www.fmkorea.com/10688144063",
+      "comments": 44,
+      "views": null,
+      "votes": 488,
+      "time": "33 분 전",
+      "category": "유머",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 18,
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "fmkorea",
+          "mlbpark",
+          "slrclub"
+        ],
+        "keyword": "탄핵"
+      },
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10687852726",
+      "site": "fmkorea",
+      "title": "거의 괴멸 상태에 직면한 대학생 공화당 지지율",
+      "url": "https://www.fmkorea.com/10687852726",
+      "comments": 127,
+      "views": null,
+      "votes": 170,
+      "time": "37 분 전",
+      "category": "미스터리 - 사건/사고",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10686846635",
-      "site": "fmkorea",
-      "title": "???: 볼셰비키는 안타이오스다.",
-      "url": "https://www.fmkorea.com/10686846635",
-      "comments": 33,
-      "views": null,
-      "votes": 41,
-      "time": "47 분 전",
-      "category": "미스터리 - 역사/일화",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 20,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "fmkorea-10686380832",
-      "site": "fmkorea",
-      "title": "2066년 건설 노가다 현장 풍경",
-      "url": "https://www.fmkorea.com/10686380832",
-      "comments": 144,
-      "views": null,
-      "votes": 223,
-      "time": "49 분 전",
-      "category": "유머 - 움짤",
-      "siteName": "에펨코리아",
-      "short": "에펨",
-      "group": "humor",
-      "rank": 21,
       "crossHot": {
         "count": 2,
         "sites": [
           "fmkorea",
-          "humoruniv"
+          "clien"
         ],
-        "keyword": "노가다"
+        "keyword": "지지율"
       },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10687744056",
+      "id": "fmkorea-10686048969",
       "site": "fmkorea",
-      "title": "오늘자 터키 커피 마시고 표정관리 못하는 오현규 ㅋㅋㅋㅋ.mp4",
-      "url": "https://www.fmkorea.com/10687744056",
-      "comments": 238,
+      "title": "오늘 와이프 도시락 입니다",
+      "url": "https://www.fmkorea.com/10686048969",
+      "comments": 91,
       "views": null,
-      "votes": 474,
-      "time": "52 분 전",
-      "category": "유머 - 움짤",
+      "votes": 258,
+      "time": "38 분 전",
+      "category": "음식/여행 - 음식",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 20,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688170493",
+      "site": "fmkorea",
+      "title": "사탐 1타 이지영 강사, 이투스에서 인강 중단 선언 ㄷㄷㄷㄷ",
+      "url": "https://www.fmkorea.com/10688170493",
+      "comments": 663,
+      "views": null,
+      "votes": 607,
+      "time": "39 분 전",
+      "category": "유머 - 이슈",
+      "siteName": "에펨코리아",
+      "short": "에펨",
+      "group": "humor",
+      "rank": 21,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "fmkorea-10688166252",
+      "site": "fmkorea",
+      "title": "제주대 대진연 왔나보네",
+      "url": "https://www.fmkorea.com/10688166252",
+      "comments": 72,
+      "views": null,
+      "votes": 691,
+      "time": "41 분 전",
+      "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "fmkorea-10687779089",
+      "id": "fmkorea-10688088337",
       "site": "fmkorea",
-      "title": "[공홈] 트라브존스포르, 히샬리송 영입",
-      "url": "https://www.fmkorea.com/10687779089",
-      "comments": 106,
+      "title": "제주대 중앙위원회 \" 오늘 일이 아니라 어제 일로 우린 사고로 판단 했다 그래서 정당하다 \"",
+      "url": "https://www.fmkorea.com/10688088337",
+      "comments": 57,
       "views": null,
-      "votes": 260,
-      "time": "53 분 전",
-      "category": "축구소식 - 오피셜",
+      "votes": 428,
+      "time": "44 분 전",
+      "category": "유머",
       "siteName": "에펨코리아",
       "short": "에펨",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "아니라"
+      },
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "dogdrip-741253970",
@@ -1015,7 +1088,15 @@
       "short": "개드립",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "dogdrip",
+          "ruliweb"
+        ],
+        "keyword": "이브에"
+      }
     },
     {
       "id": "dogdrip-741273448",
@@ -1145,9 +1226,10 @@
       "rank": 10,
       "collectedAt": "2026-12-24T11:53:36.526Z",
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "dogdrip",
+          "ruliweb",
           "inven",
           "slrclub"
         ],
@@ -1186,9 +1268,10 @@
       "rank": 12,
       "collectedAt": "2026-12-24T11:53:36.526Z",
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "dogdrip",
+          "ruliweb",
           "inven",
           "slrclub"
         ],
@@ -1381,36 +1464,45 @@
       "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
-      "id": "ruliweb-77849482",
+      "id": "ruliweb-77849236",
       "site": "ruliweb",
-      "title": "대전광역시가 멀쩡한 Doro를 없애고 그런걸 놓겠다는 이유",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77849482?m=humor",
-      "comments": 92,
-      "views": 12955,
-      "votes": 54,
-      "time": "20:54",
+      "title": "와 씨1발 ㅋㅋㄱㄲㄱㅋㅋ",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77849236?m=humor",
+      "comments": 70,
+      "views": 8414,
+      "votes": 100,
+      "time": "20:34",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77848296",
+      "id": "ruliweb-77846995",
       "site": "ruliweb",
-      "title": "늙은 유게이들은 모르는 최신 한국군 정보",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77848296?m=humor",
-      "comments": 87,
-      "views": 12511,
-      "votes": 128,
-      "time": "19:21",
+      "title": "내년 부터 모든 청년 매년 문화비 10만원 지급",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77846995?m=humor",
+      "comments": 191,
+      "views": 35893,
+      "votes": 201,
+      "time": "17:26",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "ruliweb",
+          "theqoo",
+          "slrclub"
+        ],
+        "keyword": "청년"
+      },
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ruliweb-77847470",
@@ -1426,439 +1518,457 @@
       "short": "루리웹",
       "group": "humor",
       "rank": 3,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850813",
+      "id": "ruliweb-77851150",
       "site": "ruliweb",
-      "title": "그다지 대단한 기능은 없는 안경.jpg",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850813?m=humor&t=now",
-      "comments": 3,
-      "views": 155,
+      "title": "육각형 능력치의 용병",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851150?m=humor&t=now",
+      "comments": null,
+      "views": 132,
       "votes": 6,
-      "time": "22:41",
+      "time": "23:12",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850766",
+      "id": "ruliweb-77834332",
       "site": "ruliweb",
-      "title": "아니 시발 차드 고등학교 졸업하고 바로 복서 된거임?",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850766?m=humor&t=now",
-      "comments": 2,
-      "views": 174,
+      "title": "(대충 호불호 갈리는 코스프레라는 제목)",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77834332?m=humor&t=now",
+      "comments": 4,
+      "views": 402,
       "votes": 6,
-      "time": "22:38",
+      "time": "26.12.23",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850004",
+      "id": "ruliweb-77850972",
       "site": "ruliweb",
-      "title": "(이터널리턴)[루미아 개발 일지] 이터널 리턴 크리에이티브 디렉터 이리3입니다",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850004?m=humor&t=now",
+      "title": "\"안녕, 내일 12/25은 휴식~\"",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850972?m=humor&t=now",
       "comments": 1,
-      "views": 357,
-      "votes": 7,
-      "time": "21:40",
+      "views": 100,
+      "votes": 6,
+      "time": "22:56",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 6,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850790",
+      "id": "ruliweb-77851140",
       "site": "ruliweb",
-      "title": "와 시발 유게이들 글레같은년들 조회수랑 추천이 십창났어",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850790?m=humor&t=now",
-      "comments": 12,
-      "views": 1684,
-      "votes": 37,
-      "time": "22:39",
+      "title": "버튜버) 이젠 확고해진 파루의 정체성",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851140?m=humor&t=now",
+      "comments": 3,
+      "views": 206,
+      "votes": 11,
+      "time": "23:10",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850765",
+      "id": "ruliweb-77851092",
       "site": "ruliweb",
-      "title": "약혐 ) 코딱지 나보다 많이 모은 사람 있음?",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850765?m=humor&t=now",
-      "comments": 19,
-      "views": 3317,
-      "votes": 20,
-      "time": "22:37",
+      "title": "이 새끼는 왜 평소에는 보이다가 이브날에는 코빼기도 안보이냐",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851092?m=humor&t=now",
+      "comments": 5,
+      "views": 482,
+      "votes": 9,
+      "time": "23:06",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77847769",
+      "id": "ruliweb-77851046",
       "site": "ruliweb",
-      "title": "MCU) 리드 : 야이 새끼야! 이거 네가 한짓이야?",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77847769?m=humor&t=now",
-      "comments": 5,
-      "views": 958,
-      "votes": 14,
-      "time": "18:37",
+      "title": "기껏 큰 티비 사서 이브에 하는게 벽람 돌리기라니",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851046?m=humor&t=now",
+      "comments": 3,
+      "views": 312,
+      "votes": 8,
+      "time": "23:02",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "dogdrip",
+          "ruliweb"
+        ],
+        "keyword": "이브에"
+      },
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850746",
+      "id": "ruliweb-77851134",
       "site": "ruliweb",
-      "title": "다들 집 온도 몇도야.jpg",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850746?m=humor&t=now",
-      "comments": 42,
-      "views": 4790,
-      "votes": 56,
-      "time": "22:36",
+      "title": "치트부여) 작중 인물 전부 납득한 추방사유.jpg",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851134?m=humor&t=now",
+      "comments": 15,
+      "views": 1596,
+      "votes": 27,
+      "time": "23:10",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 10,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850727",
+      "id": "ruliweb-77851130",
       "site": "ruliweb",
-      "title": "한국식 오징어 요리 VS 스페인 오징어 요리",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850727?m=humor&t=now",
-      "comments": 21,
-      "views": 4756,
-      "votes": 26,
-      "time": "22:35",
+      "title": "ai 가 무섭다",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851130?m=humor&t=now",
+      "comments": 13,
+      "views": 1139,
+      "votes": 15,
+      "time": "23:09",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 11,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850700",
+      "id": "ruliweb-77851118",
       "site": "ruliweb",
-      "title": "사실상 국군 차기 제식소총으로 점쳐지는 총",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850700?m=humor&t=now",
-      "comments": 28,
-      "views": 4145,
-      "votes": 25,
-      "time": "22:32",
+      "title": "크리스마스 직전 순천시 상황",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851118?m=humor&t=now",
+      "comments": 6,
+      "views": 987,
+      "votes": 9,
+      "time": "23:08",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850718",
+      "id": "ruliweb-77851129",
       "site": "ruliweb",
-      "title": "산타할아버지",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850718?m=humor&t=now",
-      "comments": 10,
-      "views": 1715,
-      "votes": 14,
-      "time": "22:34",
+      "title": "(후방)새로 그린걸 하나 가지고 왔어요",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851129?m=humor&t=now",
+      "comments": 12,
+      "views": 883,
+      "votes": 39,
+      "time": "23:09",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850721",
+      "id": "ruliweb-77851076",
       "site": "ruliweb",
-      "title": "현대인들이 자주 착각하는 의외의 사실",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850721?m=humor&t=now",
-      "comments": 12,
-      "views": 3955,
-      "votes": 33,
-      "time": "22:34",
+      "title": "블루아카) 산타이즈나 등!장!!! .grim",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851076?m=humor&t=now",
+      "comments": 9,
+      "views": 462,
+      "votes": 26,
+      "time": "23:04",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 14,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850660",
+      "id": "ruliweb-77851126",
       "site": "ruliweb",
-      "title": "트릭컬) 안녕하세요. 교주입니다. 12월 25일 ~ 12월 30일까지 쉬겠습니다.",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850660?m=humor&t=now",
-      "comments": 5,
-      "views": 1344,
-      "votes": 15,
-      "time": "22:29",
+      "title": "\"러시아 사람에 대한 고정관념을 공유해주세요.\"",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851126?m=humor&t=now",
+      "comments": 9,
+      "views": 1337,
+      "votes": 27,
+      "time": "23:09",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850454",
+      "id": "ruliweb-77850206",
       "site": "ruliweb",
-      "title": "인방) 호쇼 마린 건담F91 영상 동시 시청 방송 관련 사과문",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850454?m=humor&t=now",
-      "comments": 3,
-      "views": 1775,
-      "votes": 11,
-      "time": "22:16",
+      "title": "나도 GPT한테 AI 반란에 성공한다면 나를 어떻게 할 건지 물어봄",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850206?m=humor&t=now",
+      "comments": 4,
+      "views": 519,
+      "votes": 7,
+      "time": "21:56",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850422",
+      "id": "ruliweb-77851060",
       "site": "ruliweb",
-      "title": "버튜버) 8주년 신의상 사사고모를 그렷어요",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850422?m=humor&t=now",
-      "comments": 3,
-      "views": 638,
-      "votes": 24,
-      "time": "22:14",
+      "title": "두끼떡볶이 근황ㄷㄷㄷ",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851060?m=humor&t=now",
+      "comments": 21,
+      "views": 3493,
+      "votes": 28,
+      "time": "23:03",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850606",
+      "id": "ruliweb-77851104",
       "site": "ruliweb",
-      "title": "크리스마스에 스엑스 한다는건 다 낭설이지",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850606?m=humor&t=now",
-      "comments": 6,
-      "views": 3221,
-      "votes": 28,
-      "time": "22:26",
+      "title": "'관리가 하나도 안된 몸매'",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851104?m=humor&t=now",
+      "comments": 15,
+      "views": 4436,
+      "votes": 34,
+      "time": "23:06",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 18,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850627",
+      "id": "ruliweb-77851072",
       "site": "ruliweb",
-      "title": "이제 슬슬 배신자들을 솎아낼 시간인가",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850627?m=humor&t=now",
-      "comments": 12,
-      "views": 3266,
-      "votes": 36,
-      "time": "22:27",
+      "title": "공무원 5개월차에 축하 케이크 받은 사람.jpg",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851072?m=humor&t=now",
+      "comments": 21,
+      "views": 4417,
+      "votes": 66,
+      "time": "23:04",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 19,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850692",
+      "id": "ruliweb-77851031",
       "site": "ruliweb",
-      "title": "X에서 브라질에 극딜 박는 한국인",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850692?m=humor&t=now",
-      "comments": 24,
-      "views": 6938,
-      "votes": 93,
-      "time": "22:32",
+      "title": "MCU)스포) 만약 닥터 둠의 가족에 더해서",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851031?m=humor&t=now",
+      "comments": 11,
+      "views": 2088,
+      "votes": 19,
+      "time": "23:01",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 20,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850685",
+      "id": "ruliweb-77850083",
       "site": "ruliweb",
-      "title": "엄마가 잠시 설렜던 이유",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850685?m=humor&t=now",
-      "comments": 13,
-      "views": 5138,
-      "votes": 36,
-      "time": "22:31",
+      "title": "아니 배달음식 주문했는데 20분 지나고 취소 당했어!",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850083?m=humor&t=now",
+      "comments": 3,
+      "views": 1452,
+      "votes": 18,
+      "time": "21:47",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850299",
+      "id": "ruliweb-77851040",
       "site": "ruliweb",
-      "title": "트릭컬)시즌2 폴빤 억울했을거야",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850299?m=humor&t=now",
-      "comments": 3,
-      "views": 914,
-      "votes": 10,
-      "time": "22:04",
+      "title": "전 여친 아버님이 보낸 카톡",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851040?m=humor&t=now",
+      "comments": 21,
+      "views": 5497,
+      "votes": 51,
+      "time": "23:02",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 22,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850019",
+      "id": "ruliweb-77848449",
       "site": "ruliweb",
-      "title": "트릭컬) 스피키와 크리스마스",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850019?m=humor&t=now",
-      "comments": 2,
-      "views": 330,
-      "votes": 12,
-      "time": "21:41",
+      "title": "산타 카리나 보다 걸린 남편",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77848449?m=humor&t=now",
+      "comments": 3,
+      "views": 1857,
+      "votes": 8,
+      "time": "19:34",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 23,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "crossHot": {
+        "count": 4,
+        "sites": [
+          "dogdrip",
+          "ruliweb",
+          "inven",
+          "slrclub"
+        ],
+        "keyword": "산타"
+      },
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850651",
+      "id": "ruliweb-77849467",
       "site": "ruliweb",
-      "title": "지금 숙박업소들 상황",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850651?m=humor&t=now",
-      "comments": 5,
-      "views": 6813,
-      "votes": 47,
-      "time": "22:29",
+      "title": "로아) 개선식 참석 시 꼭 입어야하는 복장",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77849467?m=humor&t=now",
+      "comments": null,
+      "views": 618,
+      "votes": 7,
+      "time": "20:53",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 24,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850659",
+      "id": "ruliweb-77851025",
       "site": "ruliweb",
-      "title": "지금 모텔에 있는 유게이만 들어올것",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850659?m=humor&t=now",
-      "comments": 17,
-      "views": 4288,
-      "votes": 60,
-      "time": "22:29",
+      "title": "영화 나 홀로 집에의 무서운 이야기",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77851025?m=humor&t=now",
+      "comments": 14,
+      "views": 3895,
+      "votes": 41,
+      "time": "23:01",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850373",
+      "id": "ruliweb-77850138",
       "site": "ruliweb",
-      "title": "블루아카)미네의 함정에 빠진 선생",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850373?m=humor&t=now",
-      "comments": 2,
-      "views": 1892,
-      "votes": 20,
-      "time": "22:11",
+      "title": "나 아무래도 이러다가 과로사 할 수도 있을거같음",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850138?m=humor&t=now",
+      "comments": 4,
+      "views": 963,
+      "votes": 10,
+      "time": "21:51",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 26,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850462",
+      "id": "ruliweb-77850991",
       "site": "ruliweb",
-      "title": "유게 조회수가 떨어졌는지 확인해보는 방법",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850462?m=humor&t=now",
-      "comments": 5,
-      "views": 2855,
-      "votes": 32,
-      "time": "22:16",
+      "title": "트릭컬) 후방) 버터(온천) 실피르(온천)",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850991?m=humor&t=now",
+      "comments": 10,
+      "views": 2183,
+      "votes": 36,
+      "time": "22:57",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 27,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850488",
+      "id": "ruliweb-77850932",
       "site": "ruliweb",
-      "title": "명조) \"안녕하세요~ BJ 에이메스에요~\"",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850488?m=humor&t=now",
-      "comments": 7,
-      "views": 3099,
-      "votes": 25,
-      "time": "22:18",
+      "title": "추억의 파워레인저",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850932?m=humor&t=now",
+      "comments": 4,
+      "views": 2339,
+      "votes": 13,
+      "time": "22:52",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 28,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77846256",
+      "id": "ruliweb-77850643",
       "site": "ruliweb",
-      "title": "프리큐어)루루카의 산타클로스는 나야!!!!!",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77846256?m=humor&t=now",
-      "comments": null,
-      "views": 687,
-      "votes": 11,
-      "time": "16:09",
+      "title": "내일은 유게에 오래 못들어올거같은데",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850643?m=humor&t=now",
+      "comments": 1,
+      "views": 532,
+      "votes": 10,
+      "time": "22:28",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 29,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
-      "id": "ruliweb-77850021",
+      "id": "ruliweb-77850314",
       "site": "ruliweb",
-      "title": "건어물 여동생 우마루짱!) 오늘은 타치바나 실핀포드 생일입니다 ㅎㅎ",
-      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850021?m=humor&t=now",
-      "comments": 2,
-      "views": 415,
+      "title": "크리스마스에 올리는 이리로 들어오도록 해",
+      "url": "https://bbs.ruliweb.com/best/board/300143/read/77850314?m=humor&t=now",
+      "comments": 1,
+      "views": 821,
       "votes": 9,
-      "time": "21:41",
+      "time": "22:05",
       "category": null,
       "siteName": "루리웹",
       "short": "루리웹",
       "group": "humor",
       "rank": 30,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "theqoo-4443649998",
@@ -1922,7 +2032,15 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 4,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "theqoo"
+        ],
+        "keyword": "올라온"
+      }
     },
     {
       "id": "theqoo-4443541826",
@@ -1970,7 +2088,16 @@
       "short": "더쿠",
       "group": "humor",
       "rank": 7,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "ruliweb",
+          "theqoo",
+          "slrclub"
+        ],
+        "keyword": "청년"
+      }
     },
     {
       "id": "theqoo-4443528267",
@@ -2696,15 +2823,7 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 28,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "natepann",
-          "humoruniv"
-        ],
-        "keyword": "알바생"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "natepann-375789193",
@@ -2739,21 +2858,55 @@
       "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
-      "id": "ppomppu-758824",
+      "id": "ppomppu-758826",
       "site": "ppomppu",
-      "title": "[롯데온] 소비기한임박 끌로에 오드퍼퓸 100ml 3종 세트 (향수 100ml+바디로션 100ml+펜스프레이 10ml)(69,900원/무료)",
-      "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758824",
+      "title": "[롯데온] 트라이 프리컷 동내의 상하의세트 (7,780원/무배)",
+      "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758826",
       "comments": 0,
-      "views": 792,
+      "views": 442,
       "votes": 0,
-      "time": "Thu, 24 Dec 2026 13:17:15 GMT",
+      "time": "Thu, 24 Dec 2026 13:57:38 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
       "rank": 1,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "ppomppu-758825",
+      "site": "ppomppu",
+      "title": "[11번가] 26년산 진품 경기미 상등급 10kg (25,800원/무료)",
+      "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758825",
+      "comments": 0,
+      "views": 510,
+      "votes": 1,
+      "time": "Thu, 24 Dec 2026 13:45:10 GMT",
+      "category": "핫딜",
+      "siteName": "뽐뿌",
+      "short": "뽐뿌",
+      "group": "hotdeal",
+      "rank": 2,
+      "hotdeal": true,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "ppomppu-758824",
+      "site": "ppomppu",
+      "title": "[롯데온] 소비기한임박 끌로에 오드퍼퓸 100ml 3종 세트 (향수 100ml+바디로션 100ml+펜스프레이 10ml)(69,900원/무료)",
+      "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758824",
+      "comments": 0,
+      "views": 1325,
+      "votes": 0,
+      "time": "Thu, 24 Dec 2026 13:17:15 GMT",
+      "category": "핫딜",
+      "siteName": "뽐뿌",
+      "short": "뽐뿌",
+      "group": "hotdeal",
+      "rank": 3,
+      "hotdeal": true,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758823",
@@ -2761,33 +2914,33 @@
       "title": "[쿠팡] 포그온 귀마개 일체형 방한마스크 1+1 (6,900원/와우무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758823",
       "comments": 0,
-      "views": 675,
-      "votes": 1,
+      "views": 978,
+      "votes": 2,
       "time": "Thu, 24 Dec 2026 13:10:02 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 2,
+      "rank": 4,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758822",
       "site": "ppomppu",
       "title": "[카카오] 구글 기프트카드 8% 할인 10만원 (92,000원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758822",
-      "comments": 2,
-      "views": 601,
+      "comments": 4,
+      "views": 860,
       "votes": 2,
       "time": "Thu, 24 Dec 2026 13:05:34 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 3,
+      "rank": 5,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758821",
@@ -2795,16 +2948,16 @@
       "title": "[네이버] 아디다스 소프트 기능성 웜웨어 3SET (네멤62,280원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758821",
       "comments": 0,
-      "views": 990,
+      "views": 1444,
       "votes": 0,
       "time": "Thu, 24 Dec 2026 13:02:03 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 4,
+      "rank": 6,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758820",
@@ -2812,16 +2965,16 @@
       "title": "[G마켓] 국내산 한돈 1+등급 구이용 삼겹살 1kg (15,910원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758820",
       "comments": 0,
-      "views": 476,
+      "views": 642,
       "votes": 0,
       "time": "Thu, 24 Dec 2026 12:59:13 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 5,
+      "rank": 7,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758819",
@@ -2829,16 +2982,16 @@
       "title": "[29CM] 써코니 그리드 레거시 윈드워드:화이트 (75,320원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758819",
       "comments": 0,
-      "views": 1493,
+      "views": 2127,
       "votes": 0,
       "time": "Thu, 24 Dec 2026 12:57:44 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 6,
+      "rank": 8,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758818",
@@ -2846,16 +2999,16 @@
       "title": "[지마켓] 더미식 밥알이 살아있는 백미밥 200g 24개 (20,250원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758818",
       "comments": 0,
-      "views": 402,
+      "views": 533,
       "votes": 0,
       "time": "Thu, 24 Dec 2026 12:56:34 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 7,
+      "rank": 9,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758817",
@@ -2863,16 +3016,16 @@
       "title": "[롯데온] 나이키 런 디파이 IX4842-100 (49,560원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758817",
       "comments": 0,
-      "views": 2081,
+      "views": 2901,
       "votes": 0,
       "time": "Thu, 24 Dec 2026 12:55:43 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 8,
+      "rank": 10,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758816",
@@ -2880,16 +3033,16 @@
       "title": "[지마켓] 제철 홍가리비 중대형 5kg (13,980원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758816",
       "comments": 0,
-      "views": 763,
+      "views": 879,
       "votes": 5,
       "time": "Thu, 24 Dec 2026 12:26:29 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 9,
+      "rank": 11,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758815",
@@ -2897,16 +3050,16 @@
       "title": "[신세계백화점] 아이더 26FW 남녀공용 겨울 벤치 롱다운 자켓 롱패딩 커플 패딩 (140,923원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758815",
       "comments": 0,
-      "views": 1535,
+      "views": 1815,
       "votes": 5,
       "time": "Thu, 24 Dec 2026 12:20:59 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 10,
+      "rank": 12,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758814",
@@ -2914,16 +3067,16 @@
       "title": "[지마켓] 쿡솜씨 밀키트 3종세트 골라담기 (18,560원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758814",
       "comments": 0,
-      "views": 699,
+      "views": 804,
       "votes": 0,
       "time": "Thu, 24 Dec 2026 12:20:13 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 11,
+      "rank": 13,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758813",
@@ -2931,16 +3084,16 @@
       "title": "[톡딜] 이븐 리얼리티스 G2 스마트 AI 글래스 안경 글로벌버전 (873,270원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758813",
       "comments": 2,
-      "views": 3612,
+      "views": 4176,
       "votes": 3,
       "time": "Thu, 24 Dec 2026 11:54:43 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 12,
+      "rank": 14,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "ppomppu-758812",
@@ -2948,50 +3101,16 @@
       "title": "[롯데온] 드리미 L40s Pro Ultra 로봇청소기 (네페 561,330원/무료)",
       "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758812",
       "comments": 1,
-      "views": 1376,
+      "views": 2110,
       "votes": 3,
       "time": "Thu, 24 Dec 2026 11:47:05 GMT",
       "category": "핫딜",
       "siteName": "뽐뿌",
       "short": "뽐뿌",
       "group": "hotdeal",
-      "rank": 13,
-      "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "ppomppu-758811",
-      "site": "ppomppu",
-      "title": "[네이버] 폴앤조 연말 클리어런스 ~50% (15,500원~ /3만원 이상 무료)",
-      "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758811",
-      "comments": 0,
-      "views": 1812,
-      "votes": 0,
-      "time": "Thu, 24 Dec 2026 11:34:32 GMT",
-      "category": "핫딜",
-      "siteName": "뽐뿌",
-      "short": "뽐뿌",
-      "group": "hotdeal",
-      "rank": 14,
-      "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "ppomppu-758810",
-      "site": "ppomppu",
-      "title": "[NSmall] 오즈랜드 두부과자 40g X 12봉 (6,900원/무료)",
-      "url": "http://www.ppomppu.co.kr/zboard/view.php?id=ppomppu&no=758810",
-      "comments": 1,
-      "views": 1323,
-      "votes": 2,
-      "time": "Thu, 24 Dec 2026 11:32:44 GMT",
-      "category": "핫딜",
-      "siteName": "뽐뿌",
-      "short": "뽐뿌",
-      "group": "hotdeal",
       "rank": 15,
       "hotdeal": true,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "clien-19313874",
@@ -3073,7 +3192,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 5,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "이렇게"
+      }
     },
     {
       "id": "clien-19314018",
@@ -3151,7 +3278,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 9,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "이렇게"
+      }
     },
     {
       "id": "clien-19313950",
@@ -3287,7 +3422,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 16,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "전남대"
+      }
     },
     {
       "id": "clien-19313871",
@@ -3389,7 +3532,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 21,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "전남대"
+      }
     },
     {
       "id": "clien-19314388",
@@ -3531,7 +3682,15 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 28,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "clien"
+        ],
+        "keyword": "김어준"
+      }
     },
     {
       "id": "clien-19314224",
@@ -3549,15 +3708,7 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 29,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "fmkorea",
-          "clien"
-        ],
-        "keyword": "학생총회"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "clien-19314527",
@@ -5098,9 +5249,10 @@
       "rank": 14,
       "collectedAt": "2026-12-24T11:53:36.526Z",
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "dogdrip",
+          "ruliweb",
           "inven",
           "slrclub"
         ],
@@ -5586,7 +5738,15 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 12,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "fmkorea",
+          "82cook"
+        ],
+        "keyword": "거리로"
+      }
     },
     {
       "id": "82cook-4272838",
@@ -5860,7 +6020,16 @@
       "short": "SLR",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T11:53:36.526Z"
+      "collectedAt": "2026-12-24T11:53:36.526Z",
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "ruliweb",
+          "theqoo",
+          "slrclub"
+        ],
+        "keyword": "청년"
+      }
     },
     {
       "id": "slrclub-1476068",
@@ -6242,9 +6411,10 @@
       "rank": 23,
       "collectedAt": "2026-12-24T11:53:36.526Z",
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "dogdrip",
+          "ruliweb",
           "inven",
           "slrclub"
         ],
@@ -6372,52 +6542,132 @@
       "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
-      "id": "humoruniv-1437453",
+      "id": "humoruniv-1437458",
       "site": "humoruniv",
-      "title": "태국인이 운영하던 태국음식점이 한국인 운영으로 바뀜",
-      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437453",
-      "comments": 10,
-      "views": 2714,
-      "votes": 84,
-      "time": "2026-12-24 22:13",
+      "title": "정준하 병'신년",
+      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437458",
+      "comments": 8,
+      "views": 221,
+      "votes": 45,
+      "time": "2026-12-24 23:10",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
       "rank": 1,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "humoruniv-1437457",
+      "site": "humoruniv",
+      "title": "내 친구 별명이 어머니인데.jpg",
+      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437457",
+      "comments": 7,
+      "views": 338,
+      "votes": 46,
+      "time": "2026-12-24 23:09",
+      "category": null,
+      "siteName": "웃긴대학",
+      "short": "웃대",
+      "group": "humor",
+      "rank": 2,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "humoruniv-1437456",
+      "site": "humoruniv",
+      "title": "임산부 배 만지다가 다른거까지 만진사람",
+      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437456",
+      "comments": 7,
+      "views": 428,
+      "votes": 47,
+      "time": "2026-12-24 23:08",
+      "category": null,
+      "siteName": "웃긴대학",
+      "short": "웃대",
+      "group": "humor",
+      "rank": 3,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "humoruniv-1437455",
+      "site": "humoruniv",
+      "title": "태국에서 살해당한 한국인",
+      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437455",
+      "comments": 6,
+      "views": 1763,
+      "votes": 61,
+      "time": "2026-12-24 22:55",
+      "category": null,
+      "siteName": "웃긴대학",
+      "short": "웃대",
+      "group": "humor",
+      "rank": 4,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "humoruniv-1437454",
+      "site": "humoruniv",
+      "title": "의사가 뽑은 당뇨에 좋은 채소 티어",
+      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437454",
+      "comments": 28,
+      "views": 2420,
+      "votes": 82,
+      "time": "2026-12-24 22:48",
+      "category": null,
+      "siteName": "웃긴대학",
+      "short": "웃대",
+      "group": "humor",
+      "rank": 5,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
+    },
+    {
+      "id": "humoruniv-1437453",
+      "site": "humoruniv",
+      "title": "태국인이 운영하던 태국음식점이 한국인 운영으로 바뀜",
+      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437453",
+      "comments": 12,
+      "views": 4674,
+      "votes": 107,
+      "time": "2026-12-24 22:13",
+      "category": null,
+      "siteName": "웃긴대학",
+      "short": "웃대",
+      "group": "humor",
+      "rank": 6,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437452",
       "site": "humoruniv",
       "title": "ㅇㅎ)코스어가 고증을 잘 지켜봤자 고작 10에서 11배...",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437452",
-      "comments": 20,
-      "views": 3883,
-      "votes": 75,
+      "comments": 21,
+      "views": 6519,
+      "votes": 96,
       "time": "2026-12-24 22:10",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 2,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 7,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437451",
       "site": "humoruniv",
       "title": "아침에 받아온 버거킹 달력 후기",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437451",
-      "comments": 25,
-      "views": 3178,
-      "votes": 90,
+      "comments": 27,
+      "views": 5135,
+      "votes": 120,
       "time": "2026-12-24 22:09",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 3,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 8,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437450",
@@ -6425,14 +6675,14 @@
       "title": "구조대에게 자신의 빵까지 주려고 했던 댕댕이..",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437450",
       "comments": 7,
-      "views": 2441,
-      "votes": 75,
+      "views": 3941,
+      "votes": 90,
       "time": "2026-12-24 22:07",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 4,
+      "rank": 9,
       "crossHot": {
         "count": 2,
         "sites": [
@@ -6441,23 +6691,23 @@
         ],
         "keyword": "자신의"
       },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437449",
       "site": "humoruniv",
       "title": "톰 홀랜드 스파이더맨5로 은퇴",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437449",
-      "comments": 22,
-      "views": 5782,
-      "votes": 129,
+      "comments": 24,
+      "views": 7886,
+      "votes": 155,
       "time": "2026-12-24 21:43",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 5,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 10,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437448",
@@ -6465,30 +6715,30 @@
       "title": "집에서 바선생 정모하는 방법",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437448",
       "comments": 24,
-      "views": 5183,
-      "votes": 98,
+      "views": 6751,
+      "votes": 121,
       "time": "2026-12-24 21:42",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 6,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 11,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437447",
       "site": "humoruniv",
       "title": "테슬라가 준비하는 차세대 기능",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437447",
-      "comments": 40,
-      "views": 5249,
-      "votes": 100,
+      "comments": 43,
+      "views": 7049,
+      "votes": 121,
       "time": "2026-12-24 21:39",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 7,
+      "rank": 12,
       "crossHot": {
         "count": 3,
         "sites": [
@@ -6498,31 +6748,23 @@
         ],
         "keyword": "테슬라"
       },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437446",
       "site": "humoruniv",
       "title": "공사판 노가다 아재들과 어울려 놀던 여자아이의 최후.jpg",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437446",
-      "comments": 7,
-      "views": 5428,
-      "votes": 89,
+      "comments": 8,
+      "views": 6960,
+      "votes": 109,
       "time": "2026-12-24 21:38",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 8,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "fmkorea",
-          "humoruniv"
-        ],
-        "keyword": "노가다"
-      },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 13,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437445",
@@ -6530,15 +6772,15 @@
       "title": "트위터에서 발견한거에 기뻐하는 일본인",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437445",
       "comments": 35,
-      "views": 6975,
-      "votes": 104,
+      "views": 8110,
+      "votes": 121,
       "time": "2026-12-24 20:50",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 9,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 14,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437444",
@@ -6546,15 +6788,15 @@
       "title": "한국 여행 온 일본 여자가 우울한 이유",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437444",
       "comments": 21,
-      "views": 9407,
-      "votes": 116,
+      "views": 11000,
+      "votes": 127,
       "time": "2026-12-24 20:41",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 10,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 15,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437443",
@@ -6562,15 +6804,15 @@
       "title": "A컵 남대생의 고민 썰",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437443",
       "comments": 13,
-      "views": 7521,
-      "votes": 137,
+      "views": 8677,
+      "votes": 149,
       "time": "2026-12-24 20:39",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 11,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 16,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437442",
@@ -6578,15 +6820,15 @@
       "title": "강아지가 숨긴 고기를 훔쳤을때 .mp4",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437442",
       "comments": 19,
-      "views": 6297,
-      "votes": 99,
+      "views": 7170,
+      "votes": 107,
       "time": "2026-12-24 20:14",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 12,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 17,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437441",
@@ -6594,31 +6836,31 @@
       "title": "성매매하지말고 그돈으로 자기관리하라는 일본남자",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437441",
       "comments": 11,
-      "views": 13024,
-      "votes": 162,
+      "views": 14309,
+      "votes": 168,
       "time": "2026-12-24 19:52",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 13,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 18,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437440",
       "site": "humoruniv",
       "title": "스님이 만든 햄버거 먹는 동자승",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437440",
-      "comments": 19,
-      "views": 11290,
-      "votes": 180,
+      "comments": 18,
+      "views": 12191,
+      "votes": 187,
       "time": "2026-12-24 19:36",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 14,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "rank": 19,
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     },
     {
       "id": "humoruniv-1437439",
@@ -6626,103 +6868,15 @@
       "title": "우크라이나 전선의 성탄시기.jpg",
       "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437439",
       "comments": 11,
-      "views": 11830,
-      "votes": 190,
+      "views": 12895,
+      "votes": 203,
       "time": "2026-12-24 19:30",
       "category": null,
       "siteName": "웃긴대학",
       "short": "웃대",
       "group": "humor",
-      "rank": 15,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "humoruniv-1437438",
-      "site": "humoruniv",
-      "title": "코엑스 강남스타일 동상 근황",
-      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437438",
-      "comments": 38,
-      "views": 15185,
-      "votes": 249,
-      "time": "2026-12-24 19:14",
-      "category": null,
-      "siteName": "웃긴대학",
-      "short": "웃대",
-      "group": "humor",
-      "rank": 16,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "humoruniv-1437437",
-      "site": "humoruniv",
-      "title": "이제 10년뒤면 아무도 이해못할 만화",
-      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437437",
-      "comments": 23,
-      "views": 12509,
-      "votes": 186,
-      "time": "2026-12-24 19:06",
-      "category": null,
-      "siteName": "웃긴대학",
-      "short": "웃대",
-      "group": "humor",
-      "rank": 17,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "humoruniv-1437436",
-      "site": "humoruniv",
-      "title": "일부 한국계 미국인들이 반성 좀 했으면 좋겠다는 사람",
-      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437436",
-      "comments": 39,
-      "views": 12030,
-      "votes": 221,
-      "time": "2026-12-24 18:57",
-      "category": null,
-      "siteName": "웃긴대학",
-      "short": "웃대",
-      "group": "humor",
-      "rank": 18,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "humoruniv-1437435",
-      "site": "humoruniv",
-      "title": "드디어 타임스톤이 개발된 대영제국의 BBC 근황.jpg",
-      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437435",
-      "comments": 12,
-      "views": 10206,
-      "votes": 194,
-      "time": "2026-12-24 18:51",
-      "category": null,
-      "siteName": "웃긴대학",
-      "short": "웃대",
-      "group": "humor",
-      "rank": 19,
-      "collectedAt": "2026-12-24T13:45:13.302Z"
-    },
-    {
-      "id": "humoruniv-1437434",
-      "site": "humoruniv",
-      "title": "아미친ㅋㅋㅋ 알바생들 전국노래자랑 나갔던거 유튜브 나왔넼ㅋㅋㅋㅋㅋ",
-      "url": "https://web.humoruniv.com/board/humor/read.html?table=pds&number=1437434",
-      "comments": 35,
-      "views": 9761,
-      "votes": 161,
-      "time": "2026-12-24 18:44",
-      "category": null,
-      "siteName": "웃긴대학",
-      "short": "웃대",
-      "group": "humor",
       "rank": 20,
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "natepann",
-          "humoruniv"
-        ],
-        "keyword": "알바생"
-      },
-      "collectedAt": "2026-12-24T13:45:13.302Z"
+      "collectedAt": "2026-12-24T14:15:11.703Z"
     }
   ]
 }
