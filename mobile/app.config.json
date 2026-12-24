@@ -1,0 +1,10 @@
+{
+  "version": { "name": "1.0.0", "build": 1 },
+  "siteUrl": "https://oneultop.vercel.app",
+  "linkMode": "inapp",
+  "admob": {
+    "useTestAds": true,
+    "android": { "appId": "", "bannerId": "", "nativeId": "" },
+    "ios": { "appId": "", "bannerId": "", "nativeId": "" }
+  }
+}

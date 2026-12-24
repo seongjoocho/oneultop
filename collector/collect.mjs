@@ -2,7 +2,7 @@
 /**
  * 오늘의탑 — 6개 커뮤니티 통합 수집기
  * ------------------------------------------------------------------
- * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS EUC-KR)
+ * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  * 출력 : ../app/data/feed.json
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
  * 실행 : node collect.mjs            (6곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
@@ -21,7 +21,7 @@ import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SAMPLES } from './samples.mjs';
 
 const execFileP = promisify(execFile);
@@ -97,16 +97,88 @@ class CollectError extends Error {
   }
 }
 
+const EUC_ALIASES = new Set(['euc-kr', 'euckr', 'ks_c_5601-1987', 'ksc5601', 'ksx1001', 'cp949', 'ms949', 'windows-949', 'x-windows-949', 'korean']);
+
+function normalizeCharset(cs) {
+  const c = String(cs || '').trim().toLowerCase().replace(/^["']|[;"']$/g, '');
+  if (!c) return '';
+  if (EUC_ALIASES.has(c)) return 'euc-kr';
+  if (c === 'utf8' || c === 'utf-8' || c === 'ascii' || c === 'us-ascii') return 'utf-8';
+  return c;
+}
+
+/**
+ * 응답 본문·헤더에 선언된 인코딩을 찾는다. 우선순위: BOM > XML 선언 > <meta charset> > Content-Type charset
+ * (뽐뿌 RSS 는 Content-Type 이 euc-kr 여도 XML 선언은 UTF-8 이고 본문도 UTF-8 이다 — 본문 선언을 먼저 본다.)
+ */
+function detectCharset(buf, contentType) {
+  if (buf.length >= 3 && buf[0] === 0xEF && buf[1] === 0xBB && buf[2] === 0xBF) return 'utf-8';
+  if (buf.length >= 2 && buf[0] === 0xFF && buf[1] === 0xFE) return 'utf-16le';
+  if (buf.length >= 2 && buf[0] === 0xFE && buf[1] === 0xFF) return 'utf-16be';
+  const head = buf.subarray(0, 4096).toString('latin1');
+  let m = /<\?xml\b[^>]*\bencoding\s*=\s*["']([\w.-]+)["']/i.exec(head);
+  if (m && normalizeCharset(m[1])) return normalizeCharset(m[1]);
+  m = /<meta\b[^>]*\bcharset\s*=\s*["']?\s*([\w.-]+)/i.exec(head);
+  if (m && normalizeCharset(m[1])) return normalizeCharset(m[1]);
+  m = /charset\s*=\s*["']?([\w.-]+)/i.exec(contentType || '');
+  if (m && normalizeCharset(m[1])) return normalizeCharset(m[1]);
+  return '';
+}
+
+/** 디코딩 품질 점수: 올바른 한글은 +1, 깨짐 신호(U+FFFD·호환용 한자·제어문자)는 크게 감점 */
+function textQuality(text) {
+  const s = String(text).slice(0, 30000);
+  let hangul = 0;
+  let bad = 0;
+  for (const ch of s) {
+    const c = ch.codePointAt(0);
+    if (c === 0xFFFD || c === 0xFFFC) bad += 10;
+    else if (c >= 0xF900 && c <= 0xFAFF) bad += 3; // UTF-8 한글을 EUC-KR 로 읽었을 때 흔히 나오는 호환용 한자
+    else if (c >= 0xAC00 && c <= 0xD7A3) hangul += 1;
+    else if (c < 0x20 && c !== 0x09 && c !== 0x0A && c !== 0x0D) bad += 4;
+  }
+  return hangul - bad;
+}
+
+/** 제목 등에 깨진 문자가 섞였는지 (필터용) */
+function looksGarbled(text) {
+  const t = String(text || '');
+  if (/[\uFFFD\uFFFC]/.test(t)) return true;
+  let hangul = 0;
+  let compat = 0;
+  for (const ch of t) {
+    const c = ch.codePointAt(0);
+    if (c >= 0xAC00 && c <= 0xD7A3) hangul += 1;
+    else if (c >= 0xF900 && c <= 0xFAFF) compat += 1;
+  }
+  return compat >= 3 && compat >= hangul;
+}
+
+function decodeWith(buf, charset) {
+  try { return new TextDecoder(charset).decode(buf); } catch { return null; /* 이 런타임에 해당 디코더가 없음 */ }
+}
+
+/**
+ * 응답 인코딩 자동 판별 디코딩.
+ * 선언된 인코딩(본문 선언 우선) → 호출자 힌트 → UTF-8/EUC-KR 순으로 후보를 읽고,
+ * 점수가 가장 높은 결과를 고른다. 선언이 틀려도(예: 헤더 euc-kr + 본문 UTF-8) 깨진 글자가 나오지 않는다.
+ */
 function decodeBody(buf, contentType, forcedCharset) {
-  let cs = (forcedCharset || '').toLowerCase();
-  if (!cs) {
-    const m = /charset\s*=\s*["']?([\w-]+)/i.exec(contentType || '');
-    if (m) cs = m[1].toLowerCase();
+  const declared = detectCharset(buf, contentType);
+  const hint = normalizeCharset(forcedCharset);
+  const candidates = [];
+  for (const cs of [declared, hint, 'utf-8', 'euc-kr']) {
+    const n = normalizeCharset(cs);
+    if (n && !candidates.includes(n)) candidates.push(n);
   }
-  if (cs === 'euc-kr' || cs === 'ks_c_5601-1987' || cs === 'ksc5601' || cs === 'cp949' || cs === 'ms949') {
-    try { return new TextDecoder('euc-kr').decode(buf); } catch { /* ICU 미지원 시 아래 UTF-8 로 폴백 */ }
+  let best = null;
+  for (const cs of candidates) {
+    const text = decodeWith(buf, cs);
+    if (text == null) continue;
+    const score = textQuality(text);
+    if (!best || score > best.score) best = { cs, text, score };
   }
-  return new TextDecoder('utf-8').decode(buf);
+  return best ? best.text : new TextDecoder('utf-8').decode(buf);
 }
 
 const isChallengeText = (t) => /turnstile|보안\s*검사|보안\s*시스템|Just a moment|cf-chl|challenge-platform/i.test(String(t).slice(0, 6000));
@@ -349,7 +421,7 @@ function parseAnchorBlocks(html, { linkRe, site, idFromMatch, urlFromHref, title
     const docId = idFromMatch(m, href);
     if (!docId || seen.has(docId)) continue;
     const title = cleanText(titleFromInner(m));
-    if (!title || title.length < minTitle) continue;
+    if (!title || title.length < minTitle || looksGarbled(title)) continue;
 
     // <li> ... </li> 블록 (없으면 링크 앞뒤 1200자)
     let start = html.lastIndexOf('<li', m.index);
@@ -379,26 +451,148 @@ function parseAnchorBlocks(html, { linkRe, site, idFromMatch, urlFromHref, title
   return items;
 }
 
-/** 에펨코리아 (fmkorea.com/best) — XE 포텐/베스트 */
+const FM_TITLE_JUNK = /^(?:추천|조회|댓글|공감|좋아요|스크랩)\s*\d*\s*$/;
+const FM_MENU_JUNK = /^(?:로그인|회원가입|더하기|더보기|이전|다음|목록|검색|댓글|추천|조회|이용약관|개인정보처리방침|청소년보호정책|문의\/신고|게시글 중단 요청)$/;
+
+/**
+ * 에펨코리아 (fmkorea.com/best) — XE 포텐/베스트
+ * 제목은 반드시 <h3 class="title"><a>…</a></h3> 안에서만 읽는다.
+ * 목록의 '추천 N'(pc_voted_count 링크)과 상단 공지 표(common_notice/tr.notice)는 제외한다.
+ * 링크 형식은 세 가지가 섞여 있다: /best/<id>, /<id>, /index.php?…&document_srl=<id>
+ */
 function parseFmkorea(html) {
-  return parseAnchorBlocks(html, {
-    linkRe: /<a\b[^>]*href="((?:https?:\/\/(?:www\.|m\.)?fmkorea\.com)?\/(?:best|hot|humor|world|political)\/\d{7,}|\/(?:best|hot|humor)\/\d{7,}|\/\d{8,})(?:[?#][^"]*)?"[^>]*>([\s\S]*?)<\/a>/i,
-    site: 'fmkorea',
-    idFromMatch: (m) => (m[1].match(/\/(\d{7,})/) || [])[1],
-    urlFromHref: (href) => new URL(decodeEntities(href), 'https://www.fmkorea.com').href,
-    titleFromInner: (m) => m[2],
-  }).filter((it) => !/\b(로그인|회원가입|더보기|이전|다음|목록|검색|댓글|추천|조회)\b/.test(it.title));
+  const cleaned = String(html)
+    .replace(/<table\b[^>]*class="[^"]*\bcommon_notice\b[^"]*"[^>]*>[\s\S]*?<\/table>/gi, ' ')
+    .replace(/<tr\b[^>]*class="[^"]*\bnotice\b[^"]*"[^>]*>[\s\S]*?<\/tr>/gi, ' ');
+
+  const items = [];
+  const seen = new Set();
+  const h3Re = /<h3\b[^>]*class="[^"]*\btitle\b[^"]*"[^>]*>([\s\S]*?)<\/h3>/gi;
+  let m;
+  while ((m = h3Re.exec(cleaned))) {
+    const inner = m[1];
+    const aM = /<a\b([^>]*)>([\s\S]*?)<\/a>/i.exec(inner);
+    if (!aM) continue;
+    const hrefRaw = (aM[1].match(/href\s*=\s*"([^"]*)"/i) || aM[1].match(/href\s*=\s*'([^']*)'/i) || [])[1] || '';
+    const href = decodeEntities(hrefRaw).trim();
+    const docId = (href.match(/[?&]document_srl=(\d+)/) || href.match(/\/best\/(\d+)/) || href.match(/\/(\d{7,})(?:[?#/]|$)/) || [])[1];
+    if (!docId || seen.has(docId)) continue;
+
+    // 댓글 수 배지([724])는 제목에서 떼고, 제목 스팬(ellipsis-target 등)을 우선 사용한다.
+    const innerNoComment = aM[2].replace(/<span\b[^>]*class="[^"]*comment_count[^"]*"[^>]*>[\s\S]*?<\/span>/gi, ' ');
+    const titleSpan = /<span\b[^>]*class="[^"]*\b(?:ellipsis-target|text_over|title|subject)\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i.exec(innerNoComment);
+    const title = cleanText(titleSpan ? titleSpan[1] : innerNoComment).slice(0, 160);
+    if (!title || title.length < 2 || FM_TITLE_JUNK.test(title) || FM_MENU_JUNK.test(title) || looksGarbled(title)) continue;
+
+    // <li> 블록 안에서 댓글·추천·시각·카테고리를 읽는다.
+    let start = cleaned.lastIndexOf('<li', m.index);
+    let end = cleaned.indexOf('</li>', m.index);
+    if (start < 0 || end < 0 || end - start > 20000) { start = Math.max(0, m.index - 800); end = Math.min(cleaned.length, m.index + 2500); }
+    const block = cleaned.slice(start, end);
+
+    const cm = block.match(/<span\b[^>]*class="[^"]*comment_count[^"]*"[^>]*>\s*\[?\s*([\d,]+)\s*\]?\s*<\/span>/i);
+    const vm = block.match(/class="[^"]*pc_voted_count[^"]*"[\s\S]{0,240}?class="[^"]*\bcount\b[^"]*"[^>]*>\s*([\d,]+)/i)
+      || block.match(/class="[^"]*pc_voted_count[^"]*"[^>]*>[\s\S]{0,80}?([\d,]+)/i);
+    const tm = block.match(/<span\b[^>]*class="[^"]*\bregdate\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const catM = block.match(/<span\b[^>]*class="[^"]*\bcategory\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+
+    const time = tm ? (cleanText(tm[1].replace(/<!--[\s\S]*?-->/g, ' ')) || null) : null;
+    const category = catM ? (cleanText(catM[1]).replace(/\s*\/\s*$/, '').replace(/\s+/g, ' ').trim() || null) : null;
+
+    seen.add(docId);
+    items.push({
+      id: `fmkorea-${docId}`,
+      site: 'fmkorea',
+      title,
+      url: `https://www.fmkorea.com/${docId}`,
+      comments: cm ? toInt(cm[1]) : null,
+      views: null,
+      votes: vm ? toInt(vm[1]) : null,
+      time,
+      category,
+    });
+  }
+  return dedupe(items);
 }
 
-/** 루리웹 (bbs.ruliweb.com/best/humor) — 유머게시판 베스트 */
+const RULI_BLOCKED_TITLE = /^(?:이용약관|개인정보(?:취급|처리)방침|청소년보호정책|기사제보(?:\/Press)?|광고(?:\/제휴문의)?|제휴문의|루리웹\s*소개|루리웹\s*RSS|고객센터|공지(?:사항)?|로그인|회원가입|더보기|이전|다음|목록|검색)$/i;
+const RULI_READ_HREF = /^(?:https?:\/\/(?:bbs\.)?ruliweb\.com)?\/(?:best\/)?board\/\d+\/read\/(\d+)/i;
+
+/**
+ * 루리웹 (bbs.ruliweb.com/best/humor) — 베스트 게시판 목록 표
+ * - table.board_list_table 의 tr.table_body 행만 읽는다.
+ *   (뉴스·취미갤·BEST 뉴스·사이드바·푸터의 '이용약관/광고·제휴문의' 같은 링크는 표 밖이라 자동 제외)
+ * - /best/board/<게시판>/read/<글번호> 링크만 채택한다. (핫딜 홍보 행인 /market/... 등 제외)
+ * - 베스트 상단 행은 번호 span 이 링크 안에 있어 제목 요소(strong/span.text_over)만 골라 읽는다.
+ */
 function parseRuliweb(html) {
-  return parseAnchorBlocks(html, {
-    linkRe: /<a\b[^>]*href="((?:https?:\/\/bbs\.ruliweb\.com)?\/(?:[a-z]+\/)?(?:board\/\d+\/)?read\/\d+[^"]*)"[^>]*>([\s\S]*?)<\/a>/i,
+  const items = [];
+  const seen = new Set();
+  const tables = String(html).match(/<table\b[^>]*class="[^"]*\bboard_list_table\b[^"]*"[^>]*>[\s\S]*?<\/table>/gi) || [];
+  let rowsFound = 0;
+
+  for (const table of tables) {
+    const trRe = /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi;
+    let m;
+    while ((m = trRe.exec(table))) {
+      const attrs = m[1];
+      const row = m[2];
+      if (!/\btable_body\b/i.test(attrs)) continue;
+      if (/\bnotice\b/i.test(attrs) || /notice_expand/i.test(row)) continue;
+      rowsFound += 1;
+
+      const subj = row.match(/<td\b[^>]*class="[^"]*\bsubject\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+      if (!subj) continue;
+      const cell = subj[1];
+      const a = /<a\b([^>]*class="[^"]*subject_link[^"]*"[^>]*)>([\s\S]*?)<\/a>/i.exec(cell)
+        || /<a\b([^>]*href="[^"]*\/read\/\d+[^"]*"[^>]*)>([\s\S]*?)<\/a>/i.exec(cell);
+      if (!a) continue;
+      const hrefRaw = (a[1].match(/href\s*=\s*"([^"]*)"/i) || [])[1] || '';
+      const href = decodeEntities(hrefRaw).trim();
+      const hm = RULI_READ_HREF.exec(href);
+      if (!hm) continue;
+      const docId = hm[1];
+      if (seen.has(docId)) continue;
+
+      const tEl = /<strong\b[^>]*class="[^"]*\btext_over\b[^"]*"[^>]*>([\s\S]*?)<\/strong>/i.exec(a[2])
+        || /<span\b[^>]*class="[^"]*\btext_over\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i.exec(a[2]);
+      let title = cleanText(tEl ? tEl[1] : a[2].replace(/<span\b[^>]*class="[^"]*num_reply[^"]*"[^>]*>[\s\S]*?<\/span>/gi, ' '));
+      title = title.replace(/^\d+\s+/, '').replace(/\s*\(\d[\d,]*\)\s*$/, '').trim().slice(0, 160);
+      if (!title || title.length < 2 || RULI_BLOCKED_TITLE.test(title) || looksGarbled(title)) continue;
+
+      const cM = row.match(/<span\b[^>]*class="[^"]*num_reply[^"]*"[^>]*>\s*\(?\s*([\d,]+)\s*\)?\s*<\/span>/i);
+      const vM = row.match(/<td\b[^>]*class="[^"]*\brecomd?\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+      const hM = row.match(/<td\b[^>]*class="[^"]*\bhit\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+      const tM = row.match(/<td\b[^>]*class="[^"]*\btime\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+      const time = tM ? (cleanText(tM[1].replace(/<input\b[^>]*>/gi, ' ').replace(/<!--[\s\S]*?-->/g, ' ')) || null) : null;
+
+      seen.add(docId);
+      items.push({
+        id: `ruliweb-${docId}`,
+        site: 'ruliweb',
+        title,
+        url: new URL(href, 'https://bbs.ruliweb.com').href,
+        comments: cM ? toInt(cM[1]) : null,
+        views: hM ? toInt(hM[1]) : null,
+        votes: vM ? toInt(vM[1]) : null,
+        time,
+        category: null,
+      });
+    }
+  }
+  if (items.length || rowsFound > 0) return dedupe(items);
+
+  // 표 구조가 통째로 바뀐 경우 폴백: 베스트 게시판 글 링크만 대상으로 하는 범용 파서
+  return dedupe(parseAnchorBlocks(String(html), {
+    linkRe: /<a\b[^>]*href="((?:https?:\/\/(?:bbs\.)?ruliweb\.com)?\/(?:best\/)?board\/\d+\/read\/\d+[^"]*)"[^>]*>([\s\S]*?)<\/a>/i,
     site: 'ruliweb',
-    idFromMatch: (m) => (m[1].match(/read\/(\d+)/) || [])[1],
-    urlFromHref: (href) => new URL(decodeEntities(href), 'https://bbs.ruliweb.com').href,
-    titleFromInner: (m) => m[2],
-  }).filter((it) => !/\b(로그인|회원가입|더보기|이전|다음|목록|검색)\b/.test(it.title));
+    idFromMatch: (mm) => (mm[1].match(/read\/(\d+)/) || [])[1],
+    urlFromHref: (h) => new URL(decodeEntities(h), 'https://bbs.ruliweb.com').href,
+    titleFromInner: (mm) => mm[2],
+  })).map((it) => ({
+    ...it,
+    title: it.title.replace(/^\d+\s+/, '').replace(/\s*\(\d[\d,]*\)\s*$/, '').trim(),
+  })).filter((it) => it.title.length >= 2 && !RULI_BLOCKED_TITLE.test(it.title));
 }
 
 /** 뽐뿌 RSS (ppomppu.co.kr/rss.php?id=ppomppu) — EUC-KR XML */
@@ -414,19 +608,22 @@ function parsePpomppuRss(xml) {
     const l = it.match(/<link>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/link>/i);
     if (!t) continue;
     const title = cleanText(t[1]);
-    if (!title) continue;
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
     const url = l ? decodeEntities(l[1].trim()) : '';
     const docId = (url.match(/[?&]no=(\d+)/) || [])[1] || `rss-${i}`;
     const d = it.match(/<pubDate>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/pubDate>/i);
     const cat = it.match(/<category>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/category>/i);
+    // <hits>[추천|조회|댓글|…]</hits>
+    const hits = it.match(/<hits>\s*\[([^\]]*)\]\s*<\/hits>/i);
+    const hv = hits ? hits[1].split('|').map((x) => toInt(x)) : [];
     items.push({
       id: `ppomppu-${docId}`,
       site: 'ppomppu',
-      title,
+      title: title.slice(0, 160),
       url,
-      comments: null,
-      views: null,
-      votes: null,
+      comments: hv.length >= 3 ? hv[2] : null,
+      views: hv.length >= 2 ? hv[1] : null,
+      votes: hv.length >= 1 ? hv[0] : null,
       time: d ? cleanText(d[1]) : null,
       category: cat ? cleanText(cat[1]) : '핫딜',
     });
@@ -516,10 +713,11 @@ function buildSites() {
       group: 'hotdeal',
       url: 'https://www.ppomppu.co.kr/rss.php?id=ppomppu',
       async collect() {
-        // 1순위: 공식 RSS (EUC-KR). 해외 IP에서 빈 응답이면 게시판 HTML로 한 번 더 시도.
+        // 1순위: 공식 RSS. 응답 인코딩은 본문 선언(XML 선언 UTF-8)·헤더를 자동 판별해 디코딩한다.
+        // (예전처럼 euc-kr 을 강제하면 UTF-8 본문이 깨진다.) 해외 IP에서 빈 응답이면 게시판 HTML로 한 번 더 시도.
         let firstErr = null;
         try {
-          const { text, ms, status, bytes } = await fetchText(this.url, { charset: 'euc-kr' });
+          const { text, ms, status, bytes } = await fetchText(this.url);
           const items = parsePpomppuRss(text);
           if (items.length) return { items, httpStatus: status, bytes, ms, source: 'RSS' };
           firstErr = new CollectError(`RSS 응답은 왔지만 항목 0건 (${bytes} bytes)`, { httpStatus: status, bytes, hint: '해외 IP에서 빈 RSS를 주는 경우 국내 IP(갤럭시북)에서 다시 시도' });
@@ -529,7 +727,7 @@ function buildSites() {
         await sleep(1200);
         const boardUrl = 'https://www.ppomppu.co.kr/zboard/zboard.php?id=ppomppu';
         try {
-          const { text, ms, status, bytes } = await fetchText(boardUrl, { charset: 'euc-kr' });
+          const { text, ms, status, bytes } = await fetchText(boardUrl);
           const items = parsePpomppuHtml(text);
           if (items.length) return { items, httpStatus: status, bytes, ms, source: 'HTML' };
           throw firstErr;
@@ -705,7 +903,22 @@ async function main() {
   process.exit(anyOk ? 0 : 2);
 }
 
-main().catch((err) => {
-  console.error('[오늘의탑] 치명적 오류:', err);
-  process.exit(1);
-});
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  main().catch((err) => {
+    console.error('[오늘의탑] 치명적 오류:', err);
+    process.exit(1);
+  });
+}
+
+export {
+  parseDogdrip,
+  parseTheqoo,
+  parseNatepann,
+  parseFmkorea,
+  parseRuliweb,
+  parsePpomppuRss,
+  parsePpomppuHtml,
+  decodeBody,
+  detectCharset,
+  looksGarbled,
+};

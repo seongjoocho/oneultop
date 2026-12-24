@@ -99,14 +99,15 @@ oneultop/
 | **개드립** | `https://www.dogdrip.net/dogdrip` | Rhymix webzine `li.webzine` → `a.title-link[data-document-srl]`, 댓글/추천/시간 | ✅ **성공 23건** (200, 0.11s) | ✅ 그대로 성공 |
 | **더쿠** | `https://theqoo.net/hot` + 쿠키 `THEQOO_SQUARE_NO_POLITICS=1` | 표 `tr` → `td.title a`, 댓글 `a.replyNum`, 조회 `td.m_no`, 카테고리 `td.cate` (정치 카테고리는 항상 제외) | ✅ **성공 20건** (curl 폴백, 0.24s) — Node 요청만 403 챌린지 | ✅ Node 요청도 바로 성공할 가능성 큼 |
 | **네이트판** | `https://pann.nate.com/talk/ranking` | `ul.post_wrap > li` → `div.rankNum`, `h2 a[title]`, `span.reple-num`, `span.count`(조회), `span.rcm`(추천) | ✅ **성공 50건** (200, 0.99s) | ✅ 그대로 성공 |
-| **에펨코리아** | `https://www.fmkorea.com/best` | `/best/\d{7,}` 링크 주변 `<li>` 블록에서 제목·댓글(`replyNum`/`[...]`)·조회·추천 추출 | ⚠️ 실패 — `HTTP 430 에펨코리아 보안 시스템` (Cloudflare Turnstile) | ❓ 미검증 — 국내 IP·실브라우저에서 한 번 확인 필요. 430이면 5곳 체제 제안 |
-| **루리웹** | `https://bbs.ruliweb.com/best/humor` | `/read/\d+` 링크 주변 블록에서 제목·댓글·조회·추천 추출 | ⚠️ 실패 — TCP 연결 타임아웃(해외 대역 차단 추정) | ❓ 미검증 — 국내 IP에서 열리면 파서 동작 예상 |
-| **뽐뿌** | 1순위 `rss.php?id=ppomppu` (EUC-KR) → 2순위 `zboard.php?id=ppomppu` (EUC-KR) | RSS `<item>` 파싱, 폴백은 `zboard.php?...no=` 링크 블록 | ⚠️ 실패 — RSS `200 0 bytes`, 게시판 `403` | ❓ 미검증 — 국내 IP에서 RSS 정상 응답 예상 |
+| **에펨코리아** | `https://www.fmkorea.com/best` | 게시글 `<li>`의 `<h3 class="title"><a>`만 제목으로 읽음(링크 3형식: `/best/<id>`, `/<id>`, `/index.php?…document_srl=<id>`). `pc_voted_count`의 ‘추천 N’ 링크·상단 공지 표(`table.common_notice`, `tr.notice`)는 제외. 댓글 `span.comment_count [N]`, 추천 `pc_voted_count .count`, 시각 `span.regdate`, 카테고리 `span.category` | ⚠️ 실패 — `HTTP 430 에펨코리아 보안 시스템` (Cloudflare Turnstile) | ✅ 2026-12-24 갤럭시북 수집분(24건) 마크업으로 파서 수정·검증 완료 (`collector/parsers.test.mjs`) |
+| **루리웹** | `https://bbs.ruliweb.com/best/humor` | `table.board_list_table` 의 `tr.table_body` 행만 읽음. `/best/board/<게시판>/read/<번호>` 링크만 채택(핫딜 홍보 `/market/…` 행·공지 행 제외). 제목은 `strong.text_over` / `span.text_over`, 댓글 `span.num_reply (N)`, 추천 `td.recomd`, 조회 `td.hit`, 시각 `td.time`. 뉴스·취미갤·푸터 메뉴 링크는 표 밖이라 자동 제외 | ⚠️ 실패 — TCP 연결 타임아웃(해외 대역 차단 추정) | ✅ 2026-12-24 갤럭시북 수집분 마크업으로 파서 수정·검증 완료 (24건→31건, 메뉴·기사 0건) |
+| **뽐뿌** | 1순위 `rss.php?id=ppomppu` → 2순위 `zboard.php?id=ppomppu` | RSS `<item>` 파싱(`<hits>[추천|조회|댓글|…]</hits>` 포함), 폴백은 `zboard.php?...no=` 링크 블록 | ⚠️ 실패 — RSS `200 0 bytes`, 게시판 `403` | ✅ 2026-12-24 RSS는 **XML 선언 UTF-8**(헤더 charset은 euc-kr) — 본문 선언 우선 자동 판별로 디코딩 |
 
 ### 동작 메모
 - **더쿠 curl 폴백**: 더쿠는 Node(undici) TLS 지문에만 `403 보안 검사중`을 줄 때가 있어, `403/430 + 챌린지 페이지`일 때 **같은 공개 페이지를 curl로 딱 1회** 더 요청합니다(우회·위조 아님). curl이 없거나 실패하면 원래 오류를 그대로 기록합니다.
-- **EUC-KR**: 뽐뿌 RSS/HTML은 `TextDecoder('euc-kr')`로 디코딩합니다 (Node 풀 ICU 기본 포함).
-- **에펨·루리웹·뽐뿌 파서는 해외 IP 차단 때문에 실측 검증을 못 했습니다.** 후보 패턴을 여러 개 시도하는 범용 파서라 첫 국내 실행에서 결과 건수·지표를 꼭 확인하고, 마크업이 다르면 `collect.mjs`의 `parseFmkorea / parseRuliweb / parsePpomppu*`만 손보면 됩니다. 0건이면 `meta.status.<사이트>.error`에 `게시글 0건 (마크업 변경 가능성)`으로 표시됩니다.
+- **인코딩 자동 판별(`decodeBody`)**: BOM > XML 선언 > `<meta charset>` > Content-Type charset 순으로 선언을 보고, UTF-8·EUC-KR(EUC-KR/CP949) 후보를 모두 읽어 품질 점수(한글 +, U+FFFD·호환용 한자·제어문자 −)가 가장 높은 결과를 씁니다. 선언이 틀려도(헤더 euc-kr + 본문 UTF-8) 깨지지 않습니다. 깨진 문자가 남은 제목(`looksGarbled`)은 버립니다.
+- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 에펨·루리웹·뽐뿌 파서를 검증합니다.
+- **에펨·루리웹·뽐뿌 파서는 2026-12-24 갤럭시북 수집분에서 드러난 마크업 오류를 고쳐 다시 짰습니다.** 다음 국내 실행에서 결과 건수·지표를 확인하고, 마크업이 또 바뀌면 `collect.mjs`의 `parseFmkorea / parseRuliweb / parsePpomppu*`만 손보면 됩니다. 0건이면 `meta.status.<사이트>.error`에 `게시글 0건 (마크업 변경 가능성)`으로 표시됩니다.
 - **정치 글**: 더쿠는 쿠키+카테고리로 수집 단계에서 제외하고, 앱에서도 "정치·민감 글 숨기기" 토글(키워드 필터)을 제공합니다.
 - **요청 예절**: 사이트당 페이지 1회(+뽐뿌 폴백 1회), 순차 실행, 1.5~2초 딜레이. 하루 수 회(예: 2시간 간격) 이상 자주 돌리지 않는 것을 권합니다.
 
