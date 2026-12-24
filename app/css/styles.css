@@ -3395,10 +3395,19 @@ html.hd-collapsed .sort-seg { pointer-events: none; }
 /* ── 1) 1위 히어로 메타 줄: 일반 카드와 같은 촘촘한 가운뎃점 간격 ── */
 .card.hero .card-meta { gap: 0; justify-content: flex-start; }
 
-/* ── 2) 상단 커뮤니티 칩 줄: ∨ 왼쪽 끝을 부드럽게 페이드 (반쪽 글자 잘림 방지) ── */
+/* ── 2) 상단 커뮤니티 칩 줄: ∨ 왼쪽 끝을 부드럽게 페이드 (반쪽 글자 잘림 방지) ──
+      v4.5.4 — 비율(88%) 대신 ∨ 버튼 바로 왼쪽 20px 구간만 페이드 (라이트/다크 공통 · 마스크라서 배경색과 자연스럽게 녹음) ── */
 .chip-bar-wrap .site-chips {
-  -webkit-mask-image: linear-gradient(to right, #000 88%, transparent);
-  mask-image: linear-gradient(to right, #000 88%, transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), rgba(0, 0, 0, 0) 100%);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+html[data-theme="dark"] .chip-bar-wrap .site-chips {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 20px), rgba(0, 0, 0, 0) 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 20px), rgba(0, 0, 0, 0) 100%);
 }
 
 /* ── 3) 웹(브라우저)에서는 빈 '광고' 플레이스홀더를 숨긴다 — 앱(html.ot-app)에서 실제 배너가 뜬 경우만 노출 ──
@@ -3699,3 +3708,12 @@ html[data-theme="dark"] .sort-label { color: var(--sub); }
   100% { transform: scale(1); opacity: 1; }
 }
 html[data-theme="dark"] .tab-dot { box-shadow: 0 0 0 1.5px var(--card); }
+
+/* ============================================================
+   오늘의탑 v4.5.4 — 민감 필터·불용어·UI 마감
+   - 상단 커뮤니티 칩 스크롤 오른쪽 20px 페이드 마스크 (∨ 버튼 바로 왼쪽 · 라이트/다크 공통) → 위 v4.4 2번 규칙 갱신
+   - 저장함 탭에서는 상단 정렬 토글 숨김 (전체·웃긴글·핫딜 탭에선 그대로 표시)
+   ============================================================ */
+
+/* ── 1) 저장함 탭 정렬 토글 숨김 (JS hidden + CSS 이중 안전) ── */
+#sortSeg[hidden] { display: none !important; }
