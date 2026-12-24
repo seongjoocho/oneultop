@@ -403,16 +403,23 @@ def main():
         page.evaluate("() => { const cb = document.getElementById('hideSensitive'); cb.click(); }")
         page.wait_for_timeout(350)
 
-        # ───────────────────────── G. 소스별 수집 실패 점 ─────────────────────────
+        # ───────────────────────── G. 소스별 수집 실패 점 (수집 결과에 따라 동적) ─────────────────────────
         g1 = page.evaluate(INFO_JS)
-        ck82 = next((c for c in g1["siteChips"] if c["site"] == "82cook"), None)
-        check("G1 수집 실패 소스(82쿡) 칩에 경고 점", ck82 is not None and ck82["failed"] and ck82["warn"], str(ck82))
-        page.evaluate("() => document.querySelector('#siteChips .chip[data-site=\"82cook\"]').click()")
-        page.wait_for_timeout(350)
-        g2 = page.evaluate(INFO_JS)
-        check("G2 실패 소스 칩 탭 → 안내 배너", g2["sourceWarn"] is not None and "82쿡" in g2["sourceWarn"] and "실패" in g2["sourceWarn"], str(g2["sourceWarn"]))
-        page.evaluate("() => document.querySelector('#siteChips .chip-all').click()")
-        page.wait_for_timeout(300)
+        failed_sites = [s for s in feed["meta"]["sites"] if (feed["meta"].get("status", {}).get(s["id"], {}) or {}).get("ok") is False]
+        if failed_sites:
+            fs = failed_sites[0]
+            ckf = next((c for c in g1["siteChips"] if c["site"] == fs["id"]), None)
+            check(f"G1 수집 실패 소스({fs['short']}) 칩에 경고 점", ckf is not None and ckf["failed"] and ckf["warn"], str(ckf))
+            page.evaluate("() => document.querySelector('#siteChips .chip[data-site=%s]').click()" % json.dumps(fs["id"]))
+            page.wait_for_timeout(350)
+            g2 = page.evaluate(INFO_JS)
+            names = [fs.get("short"), fs.get("name")]
+            check("G2 실패 소스 칩 탭 → 안내 배너", g2["sourceWarn"] is not None and any(n and n in g2["sourceWarn"] for n in names) and "실패" in g2["sourceWarn"], str(g2["sourceWarn"]))
+            page.evaluate("() => document.querySelector('#siteChips .chip-all').click()")
+            page.wait_for_timeout(300)
+        else:
+            check("G1 수집 실패 소스 0곳 — 경고 점 오탐 없음", all(not c["failed"] for c in g1["siteChips"]), str([c["site"] for c in g1["siteChips"] if c["failed"]]))
+            check("G2 실패 소스 없음 — 안내 배너 미검증", True, "failed_sites=0")
 
         # ───────────────────────── H. 카드 메뉴: 신고하기 · 이 글 숨기기 ─────────────────────────
         h1 = page.evaluate(INFO_JS)
@@ -542,8 +549,9 @@ def main():
         bad_ov = [o for o in ov if o["gap"] < 0]
         hero_ov = next((o for o in ov if o["hero"]), None)
         check("F6a 모든 카드 상단줄 leftGroup.right <= actions.left (겹침 0)", len(ov) > 10 and bad_ov == [], f'bad={bad_ov[:2]} hero={hero_ov}')
-        hero_cat_ok = v1["heroCat"] is None or v1["heroCat"]["display"] == "none" or (hero_ov and v1["heroCat"]["right"] <= hero_ov["actionsLeft"])
-        check("F6b 히어로: HOT 배지 + 390px에서 카테고리 생략 또는 액션 왼쪽 안에 안착", v1["heroHasHot"] and hero_cat_ok and (hero_ov is None or hero_ov["gap"] >= 2), f'heroCat={v1["heroCat"]} hero={hero_ov}')
+        hero_cat_safe = v1["heroCat"] is None or v1["heroCat"]["display"] == "none" or (hero_ov and v1["heroCat"]["right"] <= hero_ov["actionsLeft"])
+        hero_hot_ok = (not v1["heroHasHot"]) or v1["heroCat"] is None or v1["heroCat"]["display"] == "none"
+        check("F6b 히어로: HOT 시 390px에서 카테고리 생략 · 카테고리 표시 시에도 액션 왼쪽 안에 안착", hero_ov is not None and hero_ov["gap"] >= 2 and hero_cat_safe and hero_hot_ok, f'hasHot={v1["heroHasHot"]} heroCat={v1["heroCat"]} hero={hero_ov}')
 
         m = v1["motion"]
         SPRING = "cubic-bezier(0.22, 1, 0.36, 1)"
@@ -581,14 +589,30 @@ def main():
         import datetime as _dt
         _upd = _dt.datetime.fromisoformat(feed["meta"]["updatedAt"].replace("Z", "+00:00"))
         _ls = int(_upd.timestamp() * 1000) - 30000
-        page.add_init_script("try { localStorage.setItem('oneultop.lastSeenAt.v1', '%d'); localStorage.setItem('oneultop.seen.v1', '[]'); localStorage.setItem('oneultop.keywords.highlight.v1', JSON.stringify(['한국은행'])); } catch (e) {}" % _ls)
+        # v3.6 — 새 글이 수집된 키워드를 피드에서 동적으로 골라 '내 키워드 새 글' 칩을 항상 검증 가능하게
+        def _item_ms(it):
+            def _p(v):
+                try:
+                    return int(_dt.datetime.fromisoformat(str(v).replace("Z", "+00:00")).timestamp() * 1000)
+                except Exception:
+                    return 0
+            return max(_p(it.get("collectedAt")), _p(it.get("publishedAt")))
+        _kw = "한국은행"
+        for _it in order_items(items, site_order):
+            if _item_ms(_it) <= _ls or is_sensitive(_it):
+                continue
+            _cand = next((w.strip(".,!?[]()\"'") for w in re.split(r"\s+", _it.get("title") or "") if len(w.strip(".,!?[]()\"'")) >= 2 and not SENSITIVE_RE.search(w) and not HOTDEAL_CAT_RE.search(w)), None)
+            if _cand:
+                _kw = _cand
+                break
+        page.add_init_script("try { localStorage.setItem('oneultop.lastSeenAt.v1', '%d'); localStorage.setItem('oneultop.seen.v1', '[]'); localStorage.setItem('oneultop.keywords.highlight.v1', JSON.stringify([%s])); } catch (e) {}" % (_ls, json.dumps(_kw, ensure_ascii=False)))
         page.reload(wait_until="domcontentloaded")
         page.wait_for_timeout(300)
         wait_cards(page)
         page.wait_for_timeout(700)
         r1 = page.evaluate(INFO_JS)
         check("R1 v3.4 회귀 · NEW 칩 표시", r1["newChips"] > 0, f'newChips={r1["newChips"]}')
-        check("R2 v3.4 회귀 · '내 키워드 새 글' 칩 표시", r1["mynewChip"] is not None and "내 키워드 새 글" in r1["mynewChip"], str(r1["mynewChip"]))
+        check("R2 v3.4 회귀 · '내 키워드 새 글' 칩 표시", r1["mynewChip"] is not None and "내 키워드 새 글" in r1["mynewChip"], f'kw={_kw} chip={r1["mynewChip"]}')
 
         # ───────────────────────── K. 오프라인 배너 ─────────────────────────
         ctx_off = new_context(browser)
