@@ -4,7 +4,7 @@
 캡처 4컷 (tools/make_play_shots.py 가 1080×1920 으로 합성):
   1) light   기본 홈 (라이트)
   2) dark    매트 다크 홈
-  3) trend   '지금 여러 곳에서 화제' 펼침 + 첫 화제 키워드 필터
+  3) trend   '지금 화제' 펼침 + 첫 화제 키워드 필터
   4) recent  최근 본 글 히스토리 (저장함 > 최근 본 글)
 
 저장: work/oneultop/_tmp/play_raw/shot{1..4}.png
@@ -103,7 +103,7 @@ def main():
         print("shot2 (dark home):", page.evaluate("() => ({theme: document.documentElement.dataset.theme, bg: getComputedStyle(document.body).backgroundColor})"))
         ctx.close()
 
-        # ── 4) 최근 본 글 히스토리 ──────────────────────────────────
+        # ── 4) 최근 본 글 히스토리 (v4.0: 하단 독 저장함 탭 → 최근 본 글 세그먼트) ──
         ctx = new_context(browser)
         page = ctx.new_page()
         page.goto(base, wait_until="domcontentloaded")
@@ -116,7 +116,9 @@ def main():
                 page.wait_for_timeout(250)
         # 토스트가 사라질 때까지 대기
         page.wait_for_timeout(2400)
-        page.evaluate("() => { const b = document.querySelector('.recent-main'); if (b) b.click(); }")
+        page.evaluate("() => document.querySelector('.tab[data-tab=\"saved\"]').click()")
+        page.wait_for_timeout(500)
+        page.evaluate("() => document.querySelector('[data-saved-seg=\"recent\"]').click()")
         page.wait_for_timeout(600)
         page.evaluate("window.scrollTo(0, 0)")
         page.wait_for_timeout(250)

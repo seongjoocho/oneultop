@@ -3,7 +3,7 @@
 
   downloads/oneultop_play_shot1.png  1080×1920  라이트 기본 홈   · '14곳 인기글 한눈에'
   downloads/oneultop_play_shot2.png  1080×1920  매트 다크 홈     · '눈 편한 다크모드'
-  downloads/oneultop_play_shot3.png  1080×1920  여러 곳 화제 펼침 · '지금 여러 곳에서 화제'
+  downloads/oneultop_play_shot3.png  1080×1920  지금 화제 펼침 · '지금 화제'
   downloads/oneultop_play_shot4.png  1080×1920  최근 본 글       · '로그인 없이 바로 보기'
   downloads/oneultop_feature_1024x500.png  피처 그래픽 (오탑 아이콘 + 오늘의탑 + 미니 칩)
 
@@ -274,7 +274,7 @@ SHOTS = [
      "어두운 곳에서도 눈이 편한 매트 다크 테마"),
     ("shot3.png", "oneultop_play_shot3.png", "light",
      "여러 곳에서 함께 뜬 키워드",
-     [("지금 여러 곳에서 ", "main"), ("화제", "accent")],
+     [("지금 ", "main"), ("화제", "accent")],
      "키워드를 누르면 그 이야기만 모아서 보여 줘요"),
     ("shot4.png", "oneultop_play_shot4.png", "light",
      "로그인 · 가입 없이 바로",

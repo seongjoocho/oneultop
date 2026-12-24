@@ -1,15 +1,19 @@
 /* ============================================================
-   오늘의탑 v3.5 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.0 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.0: 애플·토스 미니멀 리디자인(무테두리 리스트 · 틴트 1위 · --accent 1색) · 캡슐형 플로팅 글래스 독 ·
+           첫 화면 노이즈 다이어트(숨기기 스위치→설정, 최근 본 글→저장함) · ⋮ 1개 + 길게 누르기 액션 시트 ·
+           '전체' 칩 맨 앞 복귀 + ∨ 3열 커뮤니티 시트 · 화제 스트립 라벨 '지금 화제'
+   - v3.5: 앱 로직 (순수 ES 모듈, 의존성 없음)
    - v3.6: 14곳 라인업(다모앙·알구몬 제외) · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
            0.8초 오탑 스플래시 인트로 · 상단 '최근 본 글' 1줄 바(탭 → 저장함>최근 본 글) ·
            저장함 세그먼트(북마크 | 최근 본 글 최대 50건) · 다크모드 3단(시스템/라이트/다크) ·
            원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 ·
            카드 메뉴(이 글 숨기기·신고하기) · 욕설·선정 표현 숨기기 확장 · 핫딜 탭 판정 엄격화 ·
-           배지/스트립 문구 'N곳 화제'·'지금 여러 곳에서 화제'
+           배지/스트립 문구 'N곳 화제'·'지금 화제'
    - v3.4: 새 글 리텐션 — lastSeenAt(이전 열람 시각) 이후 수집/게시된 글에 NEW 칩 ·
            관심 키워드와 맞는 새 글은 상단 '내 키워드 새 글 N개' 칩으로 모아 보기 ·
            3시간 이상 지난 소스는 칩·카드 메타에 '이전 데이터' 표시/톤 다운 ·
-           ⚡ 지금 여러 곳에서 화제 펼치기/접기 · 핫딜·저장함 탭은 커뮤니티 칩과 무관하게 전체 기준 진입
+           ⚡ 지금 화제 펼치기/접기 · 핫딜·저장함 탭은 커뮤니티 칩과 무관하게 전체 기준 진입
    - v3.1~v3.3: ⚡ 화제 배지 · 동시 화제 칩 필터 · 다음 글 플로팅 바 · 60fps 모션 5종 ·
              관심 키워드 하이라이트 · 차단 키워드 · 읽은 글 흐리게 · 이어보기 · 글씨 크기 3단계
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
@@ -178,13 +182,14 @@ const state = {
   lastSeenAt: null,    // 이전 열람 시각(ms) — 이 값보다 뒤에 수집/게시된 글이 NEW
   prevSeen: new Set(), // 이전 방문까지 봤던 글 id — 재수집된 옛 글에는 NEW 를 붙이지 않는다
   kwNewOnly: false,    // '내 키워드 새 글' 필터 켜짐
-  trendExpanded: false, // ⚡ 지금 여러 곳에서 화제 펼침 상태
+  trendExpanded: false, // ⚡ 지금 화제 펼침 상태
   /* v3.5 */
   hiddenIds: new Set(), // 사용자가 '이 글 숨기기' 한 글 id
   recent: [],           // 최근 본 글 (최신순 · 최대 50건)
   recentBarClosed: false, // 홈 상단 최근 본 글 바 닫음
   savedSeg: 'bookmark', // 저장함 세그먼트: 'bookmark' | 'recent'
-  menuId: null,         // 카드 메뉴(⋮) 열린 카드 id
+  menuId: null,         // 카드 액션 시트가 열린 카드 id
+  siteSheetOpen: false, // ∨ 커뮤니티 3열 선택 시트 열림
   themeMode: THEME_DEFAULT, // 'system' | 'light' | 'dark'
 };
 
@@ -199,6 +204,15 @@ const $ = (id) => document.getElementById(id);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const fmt = (n) => (n == null ? '' : Number(n).toLocaleString('ko-KR'));
+/* v4.0 — 조회수 컴팩트 표기: 15,230 → 1.5만 · 8,400 → 8,400 */
+const fmtCompact = (n) => {
+  if (n == null) return '';
+  const v = Number(n);
+  if (!Number.isFinite(v)) return '';
+  if (v >= 100000000) return `${Math.round(v / 10000000) / 10}`.replace(/\.0$/, '') + '억';
+  if (v >= 10000) return `${Math.round(v / 1000) / 10}`.replace(/\.0$/, '') + '만';
+  return v.toLocaleString('ko-KR');
+};
 
 function haptic(ms = 10) {
   try { navigator.vibrate?.(ms); } catch { /* 미지원 기기 무시 */ }
@@ -535,7 +549,8 @@ function formatItemTime(raw) {
       return formatKst(s).replace(/ 갱신$/, '');
     }
   }
-  return s;
+  /* v4.0 — '3 시간 전' → '3시간 전' 표기 정리 */
+  return s.replace(/(\d)\s+(시간|분|초|일)\s+전/, '$1$2 전');
 }
 
 function toast(msg) {
@@ -704,7 +719,6 @@ function renderChips() {
     if (!enabled.has(s.id)) continue;
     if (hotdealSites && !hotdealSites.has(s.id)) continue;
     const active = state.site === s.id;
-    const color = SITE_COLORS[s.id] || '#8B95A1';
     /* v3.4 — 3시간 이상 지난 소스는 톤 다운 + '이전' 미니 라벨 */
     const old = isOldSite(s.id);
     const oldTag = old ? '<span class="chip-old">이전</span>' : '';
@@ -715,7 +729,7 @@ function renderChips() {
     const tip = failed
       ? `${s.name} · 수집 실패: ${st.error || '오류'}${st.carriedOver ? ` (이전 ${st.carriedOver}건 표시)` : ''}`
       : old ? `${s.name} · 이전 데이터 (${relTime(siteUpdatedIso(s.id))})` : s.name;
-    chips.push(`<button class="chip${active ? ' is-active' : ''}${old ? ' is-old' : ''}${failed ? ' is-failed' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}" title="${esc(tip)}"><i class="chip-dot" style="--c:${color}"></i>${esc(s.short || s.name)}${oldTag}${warnTag}</button>`);
+    chips.push(`<button class="chip${active ? ' is-active' : ''}${old ? ' is-old' : ''}${failed ? ' is-failed' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}" title="${esc(tip)}">${esc(s.short || s.name)}${oldTag}${warnTag}</button>`);
   }
   el.siteChips.innerHTML = chips.join('');
   el.siteChips.scrollLeft = prevLeft;
@@ -732,116 +746,79 @@ function scrollActiveChip(smooth = true) {
 }
 
 function cardHTML(item, rank, saved, staggerIdx = -1) {
-  const color = SITE_COLORS[item.site] || '#8B95A1';
-  const tone = SITE_TONES[item.site] || { bg: '#EEF1F5', fg: '#374151' };
   const sites = siteList();
   const siteMeta = sites.find((s) => s.id === item.site);
   const short = item.short || siteMeta?.short || item.siteName || item.site;
   const isHero = rank === 1;
   const hot = (item.comments ?? 0) >= HOT_COMMENTS || (item.views ?? 0) >= HOT_VIEWS;
-  /* v3.2 — 관심 키워드 강조 · 읽은 글 흐리게 */
+  /* v3.2 — 관심 키워드 강조 · 읽은 글 흐림 */
   const kwHit = titleHasKeyword(item.title, state.hlKeywords);
   const isRead = state.readSet.has(item.id);
   const titleHTML = kwHit ? highlightTitleHTML(item.title, state.hlKeywords) : esc(item.title);
   /* v3.4 — 이전 열람 시각 이후 새 글 · 3시간 넘은 소스 */
   const isNew = isNewItem(item);
   const oldSource = item.stale === true || isOldSite(item.site);
-
-  const cat = item.category && item.category !== '핫딜' && item.category !== '인기' ? `<span class="cat">${esc(item.category)}</span>` : '';
-  const popularTag = item.category === '인기' ? '<span class="cat">인기</span>' : '';
-  const hotChip = hot ? `<span class="hot-chip" title="댓글 300+ 또는 조회 50,000+">${ICON.flameSm}HOT</span>` : '';
-
-  /* v3.1 — ⚡ N곳 화제 교차 급상승 배지 (v3.5 문구: 'N곳 동시' → 'N곳 화제') */
-  let crossChip = '';
   const cross = item.crossHot && item.crossHot.count >= 2 ? item.crossHot : null;
+
+  /* v4.0 — 메타 한 줄: 에펨 · 3시간 전 · 댓글 244 · 조회 1.5만 (12.5px --sub tabular-nums) */
+  const parts = [`<span class="meta-site">${esc(short)}</span>`];
+  if (item.category === '인기') parts.push('<span>인기</span>');
+  else if (item.category && item.category !== '핫딜') parts.push(`<span>${esc(item.category)}</span>`);
+  if (item.time) parts.push(`<span>${esc(formatItemTime(item.time))}</span>`);
+  if (item.comments != null) parts.push(`<span class="meta-num${hot ? ' is-hot' : ''}" title="댓글">댓글 ${fmt(item.comments)}</span>`);
+  if (item.views != null) parts.push(`<span class="meta-num${hot ? ' is-hot' : ''}" title="조회">조회 ${fmtCompact(item.views)}</span>`);
+  if (item.comments == null && item.views == null && item.votes != null) parts.push(`<span class="meta-num">추천 ${fmt(item.votes)}</span>`);
   if (cross) {
     const names = (cross.sites || []).map((id) => { const m = sites.find((s) => s.id === id); return m?.short || m?.name || id; });
     const tip = `${names.join(' · ')} ${cross.count}곳에서 함께 화제인 키워드: ${cross.keyword}`;
-    crossChip = `<span class="cross-chip" title="${esc(tip)}"><i class="cross-bolt" aria-hidden="true">⚡</i>${esc(cross.count)}곳 화제</span>`;
+    parts.push(`<span class="meta-cross" title="${esc(tip)}">⚡ ${esc(cross.count)}곳 화제</span>`);
   }
+  if (oldSource) parts.push('<span class="meta-old" title="3시간 이상 지난 소스 데이터">이전</span>');
+  const metaHTML = parts.join(' <i class="dot" aria-hidden="true">·</i> ');
+  const newTag = isNew ? '<span class="new-chip" title="이전에 본 뒤 새로 올라온 글">NEW</span>' : '';
 
-  const siteBadge = `<span class="site-badge${oldSource ? ' is-old' : ''}" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"${oldSource ? ' title="3시간 이상 지난 소스 데이터"' : ''}><i class="site-dot"></i>${esc(short)}</span>`;
-  /* v3.4 — NEW 칩 (이전에 보지 못한 새 글) */
-  const newChip = isNew ? '<span class="new-chip" title="이전에 본 뒤 새로 올라온 글">NEW</span>' : '';
-  /* v3.5 — 카드 메뉴(⋮): 이 글 숨기기 · 신고하기 (Google Play 심사 대응) */
-  const menuOpen = state.menuId === item.id;
+  /* v4.0 — 액션은 ⋮ 1개만 (공유 · 저장 · 이 글 숨기기 · 신고하기는 액션 시트 안에 보존) */
   const actions = `<div class="card-actions">
-      <button class="act-btn share-btn" type="button" data-action="share" aria-label="링크 공유" title="공유">${ICON.share}</button>
-      <button class="act-btn bm-btn${saved ? ' is-saved' : ''}${state.popBookmarkId === item.id ? ' pop' : ''}" type="button" data-action="bookmark" aria-label="${saved ? '저장 취소' : '저장함에 저장'}" aria-pressed="${saved}">${saved ? ICON.bookmarkFill : ICON.bookmark}</button>
-      <button class="act-btn more-btn${menuOpen ? ' is-open' : ''}" type="button" data-action="menu" aria-label="더보기 메뉴" aria-haspopup="menu" aria-expanded="${menuOpen}" title="더보기">${ICON.more}</button>
+      <button class="act-btn more-btn${state.menuId === item.id ? ' is-open' : ''}" type="button" data-action="menu" aria-label="더보기" aria-haspopup="dialog" aria-expanded="${state.menuId === item.id}" title="더보기">${ICON.more}</button>
     </div>`;
-  const cardMenu = menuOpen ? `<div class="card-menu" role="menu" aria-label="글 메뉴">
-      <button class="card-menu-item" type="button" role="menuitem" data-action="hide-post">이 글 숨기기</button>
-      <button class="card-menu-item is-report" type="button" role="menuitem" data-action="report-post">신고하기</button>
-    </div>` : '';
 
   /* v3.3 — 첫 화면 카드 스태거 페이드 업 (index 0~9만) */
   const staggerCls = staggerIdx >= 0 ? ' stagger-in' : '';
   const staggerStyle = staggerIdx >= 0 ? ` style="--stagger-i:${staggerIdx}"` : '';
-
-  const metas = [];
-  if (isRead) metas.push('<span class="read-tag" title="읽은 글">읽음</span>');
-  if (oldSource) metas.push('<span class="old-tag" title="3시간 이상 지난 소스 데이터">이전 데이터</span>');
-  const hotCls = hot ? ' hot' : '';
-  if (item.comments != null) metas.push(`<span class="meta${hotCls}" title="댓글">${ICON.comment}${fmt(item.comments)}</span>`);
-  if (item.views != null) metas.push(`<span class="meta${hotCls}" title="조회">${ICON.eye}${fmt(item.views)}</span>`);
-  if (item.votes != null) metas.push(`<span class="meta" title="추천">${ICON.thumb}${fmt(item.votes)}</span>`);
-  if (item.time) metas.push(`<span class="meta time">${esc(formatItemTime(item.time))}</span>`);
-
   const hit = `<a class="card-hit" href="${esc(cleanUrl(item.url) || '#')}" target="_blank" rel="noopener noreferrer" data-action="open" aria-label="${esc(item.title)} 원문 열기"></a>`;
+  const stateCls = `${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}${staggerCls}`;
 
-  /* 1위 — 딥 차콜→로열블루 다크 히어로 카드 (v3: 20%+ 압축) */
+  /* 1위 — 은은한 틴트 첫 행 (라이트 #ECEFF5 · 다크 #161A24 · 라운드 14px) */
   if (isHero) {
-    return `<article class="card hero${hot ? ' has-hot' : ''}${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}${staggerCls}" data-id="${esc(item.id)}"${staggerStyle}>
+    return `<article class="card hero${stateCls}" data-id="${esc(item.id)}"${staggerStyle}>
     ${hit}
     <div class="hero-top">
       <div class="hero-top-left">
-        <span class="hero-rank" aria-label="1위">1</span>
         <span class="hero-live"><i class="live-pip" aria-hidden="true"></i>지금 1위</span>
-        ${siteBadge}
-        ${newChip}
-        ${hotChip}
-        ${popularTag}${cat}
-        ${crossChip}
+        ${newTag}
       </div>
       ${actions}
     </div>
     <h2 class="card-title">${titleHTML}</h2>
-    <div class="card-meta">${metas.join('')}</div>
-    ${cardMenu}
+    <div class="card-meta">${metaHTML}</div>
   </article>`;
   }
 
-  /* 2위 이하 — 좌측 에디토리얼 순위 컬럼 + 본문 */
+  /* 2위 이하 — 무테두리 행 · 순위 숫자(1~3위 --accent) + 제목 + 메타 한 줄 */
   let rankCol = '';
-  let cls = '';
   if (rank != null) {
-    const rCls = rank === 2 ? ' r2' : rank === 3 ? ' r3' : '';
+    const rCls = rank <= 3 ? ' r-top' : '';
     rankCol = `<div class="rank-col"><span class="rank${rCls}" aria-label="${rank}위">${rank}</span></div>`;
-    if (rank === 2) cls = ' accent-2';
-    if (rank === 3) cls = ' accent-3';
-  } else {
-    cls = ' no-rank';
   }
-
-  return `<article class="card${cls}${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}${staggerCls}" data-id="${esc(item.id)}"${staggerStyle}>
+  const noRank = rank == null ? ' no-rank' : '';
+  return `<article class="card${noRank}${stateCls}" data-id="${esc(item.id)}"${staggerStyle}>
     ${hit}
     ${rankCol}
     <div class="card-body">
-      <div class="card-top">
-        <div class="card-top-left">
-          ${siteBadge}
-          ${newChip}
-          ${crossChip}
-          ${hotChip}
-          ${popularTag}${cat}
-        </div>
-        ${actions}
-      </div>
       <h2 class="card-title">${titleHTML}</h2>
-      <div class="card-meta">${metas.join('')}</div>
+      <div class="card-meta">${metaHTML}</div>
     </div>
-    ${cardMenu}
+    ${actions}
   </article>`;
 }
 
@@ -857,7 +834,7 @@ const NOTICE_HTML = `<footer class="notice">
     <p class="notice-sub">저작권은 각 원작자와 커뮤니티에 있습니다.</p>
   </footer>`;
 
-/** v3.2.1 — '지금 여러 곳에서 화제' 칩 줄: 칩을 탭하면 해당 키워드 글만 모아 보는 필터 (교차 키워드가 없으면 빈 문자열)
+/** v3.2.1 — '지금 화제' 칩 줄: 칩을 탭하면 해당 키워드 글만 모아 보는 필터 (교차 키워드가 없으면 빈 문자열)
  *  v3.4 — 기본은 1줄(가로 스크롤 없이 overflow hidden + 우측 '전체 N개 ⌄' 버튼),
  *         버튼을 누르면 flex-wrap 으로 모든 칩을 2~3줄에 펼쳐 보여 주고 '접기 ⌃' 로 바뀐다. */
 function trendRowHTML(items, activeTopic) {
@@ -899,12 +876,12 @@ function trendRowHTML(items, activeTopic) {
     ? `<button class="trend-clear" type="button" data-topic-clear aria-label="화제 키워드 필터 해제" title="전체 목록으로 복귀">해제 ×</button>`
     : '';
   const guide = activeTopic
-    ? `<p class="trend-guide"><b>제목 매칭 기준</b> · ‘${esc(activeTopic)}’${josa(activeTopic, '이', '가')} 제목에 있거나 ⚡ 여러 곳에서 화제로 엮인 글만 모았어요</p>`
+    ? `<p class="trend-guide"><b>제목 매칭 기준</b> · ‘${esc(activeTopic)}’${josa(activeTopic, '이', '가')} 제목에 있거나 ⚡ 지금 화제로 엮인 글만 모았어요</p>`
     : '';
-  const toggle = `<button class="trend-toggle" type="button" data-trend-toggle data-count="${topics.length}" aria-expanded="${expanded}" aria-label="${expanded ? '지금 여러 곳에서 화제 접기' : `지금 여러 곳에서 화제 전체 ${topics.length}개 펼치기`}" title="${expanded ? '접기' : '여러 곳에서 화제 전체 펼쳐 보기'}"><span class="trend-toggle-label">${expanded ? '접기' : `전체 ${topics.length}개`}</span><svg class="trend-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
-  return `<section class="trend-block${expanded ? ' is-expanded' : ''}" aria-label="지금 여러 곳에서 화제">
+  const toggle = `<button class="trend-toggle" type="button" data-trend-toggle data-count="${topics.length}" aria-expanded="${expanded}" aria-label="${expanded ? '지금 화제 접기' : `지금 화제 전체 ${topics.length}개 펼치기`}" title="${expanded ? '접기' : '지금 화제 전체 펼쳐 보기'}"><span class="trend-toggle-label">${expanded ? '접기' : `전체 ${topics.length}개`}</span><svg class="trend-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
+  return `<section class="trend-block${expanded ? ' is-expanded' : ''}" aria-label="지금 화제">
     <div class="trend-row">
-      <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 여러 곳에서 화제</span>
+      <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 화제</span>
       ${clear}
       <div class="trend-chips">${chips}</div>
       ${toggle}
@@ -958,18 +935,9 @@ function emptyHTML(tab) {
   return `<div class="empty">${ICON.emptyFeed}<strong>표시할 글이 없어요</strong><span>${hint}</span></div>${NOTICE_HTML}`;
 }
 
-/** v3.5 — 홈 상단 '최근 본 글' 1줄 슬림 바. 탭하면 저장함 > 최근 본 글로 이동, × 로 닫기 */
+/** v4.0 — 홈 상단 '최근 본 글' 1줄 바는 저장함 > 최근 본 글 안으로 이동했다 (첫 화면 클린) */
 function recentBarHTML() {
-  if (state.recentBarClosed || !state.recent.length) return '';
-  const r = state.recent[0];
-  return `<div class="recent-bar" role="region" aria-label="최근 본 글">
-    <button class="recent-main" type="button" data-recent-open="${esc(r.id)}" title="저장함에서 최근 본 글 전체 보기">
-      <span class="recent-kicker">${ICON.history}최근 본 글</span>
-      <span class="recent-title">${esc(r.title)}</span>
-      <span class="recent-arrow" aria-hidden="true">→</span>
-    </button>
-    <button class="recent-x" type="button" data-recent-close aria-label="최근 본 글 바 닫기" title="닫기">×</button>
-  </div>`;
+  return '';
 }
 
 /** v3.5 — 저장함 상단 세그먼트: 북마크 | 최근 본 글 */
@@ -988,15 +956,13 @@ function recentHistoryHTML() {
   }
   const sites = siteList();
   const rows = state.recent.map((r) => {
-    const color = SITE_COLORS[r.site] || '#8B95A1';
-    const tone = SITE_TONES[r.site] || { bg: '#EEF1F5', fg: '#374151' };
     const meta = sites.find((s) => s.id === r.site);
     const short = r.short || meta?.short || meta?.name || r.site;
     return `<li class="recent-item" data-id="${esc(r.id)}">
       <a class="recent-hit" href="${esc(cleanUrl(r.url) || '#')}" target="_blank" rel="noopener noreferrer" data-action="open" data-recent-id="${esc(r.id)}" aria-label="${esc(r.title)} 원문 열기"></a>
       <div class="recent-item-body">
         <div class="recent-item-top">
-          <span class="site-badge" style="--c:${color};--tbg:${tone.bg};--tfg:${tone.fg}"><i class="site-dot"></i>${esc(short)}</span>
+          <span class="site-badge">${esc(short)}</span>
           <span class="recent-when">${esc(recentTimeLabel(r.at))}</span>
         </div>
         <span class="recent-item-title">${esc(r.title)}</span>
@@ -1058,7 +1024,7 @@ function renderFeed(items, tab, trendBase) {
     if (ranked) shown += 1;
     const rank = ranked ? shown : null;
     html.push(cardHTML(item, rank, state.saved.has(item.id), i < staggerCount ? i : -1));
-    if (ranked && shown === 6) html.push(adNativeHTML()); // 피드 중간 네이티브 광고 자리 (6번째 뒤)
+    if (ranked && shown === 10) html.push(adNativeHTML()); // 피드 중간 네이티브 광고 자리 (10번째 뒤 · 하단 배너 슬롯과 겹침 방지)
   }
   html.push(NOTICE_HTML);
   el.feed.innerHTML = html.join('');
@@ -1164,6 +1130,7 @@ function render() {
         : `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
   }
   el.clearSavedBtn.hidden = !(state.tab === 'saved' && state.savedSeg === 'bookmark' && state.saved.size > 0);
+  if (el.savedTools) el.savedTools.hidden = !(state.tab === 'saved' && state.savedSeg === 'bookmark');
 
   renderChips();
   renderTabs();
@@ -1635,6 +1602,86 @@ function openReport(item) {
   toast('신고 메일을 열었어요');
 }
 
+/* ─────────────────────────── v4.0 카드 액션 시트 · 커뮤니티 3열 시트 ─────────────────────────── */
+
+/** ⋮ 또는 길게 누르기(500ms): 공유 · 저장 · 이 글 숨기기 · 신고하기 */
+function openActionSheet(id) {
+  const item = findItem(id);
+  if (!item || !el.actionSheet) return;
+  state.menuId = id;
+  const sites = siteList();
+  const meta = sites.find((s) => s.id === item.site);
+  el.actionSite.textContent = item.short || meta?.short || meta?.name || item.site || '';
+  el.actionTitle.textContent = item.title || '';
+  const bm = el.actionSheet.querySelector('[data-sheet-action="bookmark"]');
+  if (bm) bm.textContent = state.saved.has(id) ? '저장 취소' : '저장';
+  el.actionSheet.hidden = false;
+  document.body.classList.add('sheet-open');
+  requestAnimationFrame(() => {
+    el.actionSheet.classList.add('is-open');
+    el.actionSheet.querySelector('.sheet')?.focus({ preventScroll: true });
+  });
+}
+
+function closeActionSheet() {
+  if (!el.actionSheet || el.actionSheet.hidden) return;
+  state.menuId = null;
+  el.actionSheet.classList.remove('is-open');
+  document.body.classList.remove('sheet-open');
+  setTimeout(() => {
+    if (!el.actionSheet.classList.contains('is-open')) el.actionSheet.hidden = true;
+  }, 240);
+}
+
+/** ∨ 칩 바 끝 버튼: 14곳 커뮤니티 3열 그리드 */
+function renderSiteGrid() {
+  if (!el.siteGrid) return;
+  const enabled = new Set(enabledSiteIds());
+  const cells = [`<button class="site-cell${state.site === 'all' ? ' is-on' : ''}" type="button" data-site-pick="all" aria-pressed="${state.site === 'all'}">전체</button>`];
+  for (const s of siteList()) {
+    if (!enabled.has(s.id)) continue;
+    const on = state.site === s.id;
+    cells.push(`<button class="site-cell${on ? ' is-on' : ''}" type="button" data-site-pick="${esc(s.id)}" aria-pressed="${on}">${esc(s.short || s.name)}</button>`);
+  }
+  el.siteGrid.innerHTML = cells.join('');
+}
+
+function openSiteSheet() {
+  if (!el.siteSheet) return;
+  state.siteSheetOpen = true;
+  renderSiteGrid();
+  el.siteSheet.hidden = false;
+  document.body.classList.add('sheet-open');
+  requestAnimationFrame(() => {
+    el.siteSheet.classList.add('is-open');
+    el.siteSheet.querySelector('.sheet')?.focus({ preventScroll: true });
+  });
+  haptic(8);
+}
+
+function closeSiteSheet() {
+  if (!el.siteSheet || el.siteSheet.hidden) return;
+  state.siteSheetOpen = false;
+  el.siteSheet.classList.remove('is-open');
+  document.body.classList.remove('sheet-open');
+  setTimeout(() => {
+    if (!state.siteSheetOpen) el.siteSheet.hidden = true;
+  }, 240);
+}
+
+/** 시트에서 커뮤니티 선택 → 필터 적용 · 시트 닫힘 · 칩 자동 중앙 스크롤(전체는 맨 앞) */
+function pickSiteFromSheet(site) {
+  closeSiteSheet();
+  const target = site || 'all';
+  if (state.site !== target) setSite(target);
+  haptic(8);
+  if (target === 'all') {
+    el.siteChips?.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+  } else {
+    requestAnimationFrame(() => scrollActiveChip(true));
+  }
+}
+
 /* v3.2.1 — '지금 동시 화제' 칩 필터 켜기/끄기 (같은 칩을 한 번 더 누르면 해제) */
 function setTopic(kw) {
   const next = kw && state.topic !== kw ? kw : null;
@@ -1679,8 +1726,8 @@ function toggleTrendExpanded() {
   const btn = block.querySelector('[data-trend-toggle]');
   if (btn) {
     btn.setAttribute('aria-expanded', state.trendExpanded ? 'true' : 'false');
-    btn.setAttribute('aria-label', state.trendExpanded ? '지금 여러 곳에서 화제 접기' : `지금 여러 곳에서 화제 전체 ${btn.dataset.count || ''}개 펼치기`);
-    btn.title = state.trendExpanded ? '접기' : '여러 곳에서 화제 전체 펼쳐 보기';
+    btn.setAttribute('aria-label', state.trendExpanded ? '지금 화제 접기' : `지금 화제 전체 ${btn.dataset.count || ''}개 펼치기`);
+    btn.title = state.trendExpanded ? '접기' : '지금 화제 전체 펼쳐 보기';
     const lbl = btn.querySelector('.trend-toggle-label');
     if (lbl) lbl.textContent = state.trendExpanded ? '접기' : `전체 ${btn.dataset.count || ''}개`;
   }
@@ -2035,6 +2082,7 @@ function openOnboarding(mode = 'settings') {
   const all = siteList().map((s) => s.id);
   state.onbSelected = new Set(fresh ? all : enabledSiteIds());
   el.onbHideSensitive.checked = fresh ? true : state.hideSensitive;
+  if (el.hideSensitive) el.hideSensitive.checked = state.hideSensitive;
 
   el.onbTitle.textContent = isFirst ? '보고 싶은 커뮤니티를 골라 주세요' : '설정';
   el.onbDesc.innerHTML = isFirst
@@ -2044,6 +2092,9 @@ function openOnboarding(mode = 'settings') {
   el.onbSkip.hidden = !isFirst;
   el.onbSkip.textContent = mode === 'test' ? '닫기' : '기본 설정으로 시작';
   el.onbHint.hidden = true;
+  /* v4.0 — 설정 시트에서는 숨기기 스위치가 맨 위(setExtras)에 있으므로 아래쪽 중복 행은 숨긴다 */
+  const onbHideRow = el.onbHideSensitive?.closest('.onb-row');
+  if (onbHideRow) onbHideRow.hidden = !isFirst;
 
   /* v3.2 — 글씨 크기·키워드·읽음 초기화는 설정 시트에서만, 커뮤니티 선택 위에 보여 준다 */
   if (el.setExtras) {
@@ -2099,11 +2150,13 @@ function applyOnboarding({ skip = false } = {}) {
       el.onbHint.hidden = false;
       return;
     }
-    state.hideSensitive = el.onbHideSensitive.checked;
+    /* v4.0 — 설정 시트의 스위치(#hideSensitive)가 기준 · 첫 실행 모드는 기존 행 기준 */
+    state.hideSensitive = state.onboardingMode === 'settings' ? (el.hideSensitive?.checked ?? state.hideSensitive) : el.onbHideSensitive.checked;
   }
 
   state.enabled = ids.length === allIds.length ? null : ids;
   el.hideSensitive.checked = state.hideSensitive;
+  el.onbHideSensitive.checked = state.hideSensitive;
   if (state.site !== 'all' && !enabledSiteIds().includes(state.site)) state.site = 'all';
   persistPrefs();
   storageSet(ONBOARD_KEY, { done: true, at: Date.now() });
@@ -2235,20 +2288,57 @@ function bindEvents() {
 
   el.siteChips.addEventListener('click', (e) => {
     const chip = e.target.closest('.chip');
-    if (chip) setSite(chip.dataset.site);
+    if (!chip) return;
+    const site = chip.dataset.site;
+    /* v4.0 — '전체' 칩: 필터를 전체로 바꾸면서 칩 바도 맨 앞으로 자동 복귀 */
+    if (site === 'all') {
+      if (state.site !== 'all') setSite('all');
+      el.siteChips.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      haptic(6);
+      return;
+    }
+    setSite(site);
+  });
+
+  /* v4.0 — 칩 바 오른쪽 끝 ∨: 14곳 커뮤니티 3열 선택 시트 / 카드 액션 시트 */
+  el.siteSheetBtn?.addEventListener('click', openSiteSheet);
+  el.siteGrid?.addEventListener('click', (e) => {
+    const cell = e.target.closest('[data-site-pick]');
+    if (cell) pickSiteFromSheet(cell.dataset.sitePick);
+  });
+  el.siteSheet?.addEventListener('click', (e) => {
+    if (e.target === el.siteSheet) closeSiteSheet();
+  });
+  el.actionCancel?.addEventListener('click', closeActionSheet);
+  el.actionSheet?.addEventListener('click', (e) => {
+    if (e.target === el.actionSheet) { closeActionSheet(); return; }
+    const btn = e.target.closest('[data-sheet-action]');
+    if (!btn) return;
+    const id = state.menuId;
+    const item = id ? findItem(id) : null;
+    const kind = btn.dataset.sheetAction;
+    if (kind === 'share') { closeActionSheet(); if (id) shareItem(id); return; }
+    if (kind === 'bookmark') { closeActionSheet(); if (id) toggleBookmark(id); return; }
+    if (kind === 'hide') { closeActionSheet(); if (id) hideItem(id); return; }
+    if (kind === 'report') {
+      closeActionSheet();
+      const target = id ? findItem(id) : item;
+      if (target) openReport(target);
+      return;
+    }
   });
 
   /* v3.5 — 좌상단 '오탑 오늘의탑' 로고 탭 → 전체 · 맨 위로 */
   el.brandHome?.addEventListener('click', goHome);
 
-  /* ── v3.2.1 '지금 여러 곳에서 화제' 칩 필터 (칩은 피드 안에 렌더됨) ── */
+  /* ── v3.2.1 '지금 화제' 칩 필터 (칩은 피드 안에 렌더됨) ── */
   el.feed.addEventListener('click', (e) => {
     if (Date.now() < (state.suppressClickUntil || 0)) return;
     const clear = e.target.closest('[data-topic-clear]');
     if (clear) { e.preventDefault(); haptic(8); setTopic(null); return; }
     const tchip = e.target.closest('.trend-chip[data-topic]');
     if (tchip) { e.preventDefault(); setTopic(tchip.dataset.topic); return; }
-    /* v3.4 — ⚡ 지금 여러 곳에서 화제 펼치기/접기 · 내 키워드 새 글 필터 */
+    /* v3.4 — ⚡ 지금 화제 펼치기/접기 · 내 키워드 새 글 필터 */
     const trendToggle = e.target.closest('[data-trend-toggle]');
     if (trendToggle) { e.preventDefault(); toggleTrendExpanded(); return; }
     const mynewToggle = e.target.closest('[data-mynew-toggle]');
@@ -2302,20 +2392,16 @@ function bindEvents() {
     if (rid) touchRecent(rid);
   }, true);
 
-  /* v3.5 — 카드 메뉴 바깥을 누르면 메뉴를 닫는다 */
+  /* v3.5 — 카드 메뉴 바깥을 누르면 메뉴를 닫는다 (v4.0: 액션 시트) */
   document.addEventListener('click', (e) => {
     if (!state.menuId) return;
-    if (e.target instanceof Element && (e.target.closest('.card-menu') || e.target.closest('[data-action="menu"]'))) return;
-    state.menuId = null;
-    for (const m of document.querySelectorAll('.card-menu')) m.remove();
-    for (const b of document.querySelectorAll('.more-btn.is-open')) { b.classList.remove('is-open'); b.setAttribute('aria-expanded', 'false'); }
+    if (Date.now() < (state.suppressClickUntil || 0)) return; // 길게 누르기 직후 click 이 시트를 닫지 않게
+    if (e.target instanceof Element && (e.target.closest('#actionSheet') || e.target.closest('[data-action="menu"]'))) return;
+    closeActionSheet();
   });
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && state.menuId) {
-      state.menuId = null;
-      for (const m of document.querySelectorAll('.card-menu')) m.remove();
-      for (const b of document.querySelectorAll('.more-btn.is-open')) { b.classList.remove('is-open'); b.setAttribute('aria-expanded', 'false'); }
-    }
+    if (e.key === 'Escape' && state.menuId) closeActionSheet();
+    if (e.key === 'Escape' && state.siteSheetOpen) closeSiteSheet();
   });
 
   el.openSavedBtn.addEventListener('click', () => setTab('saved'));
@@ -2347,21 +2433,53 @@ function bindEvents() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
+  /* v4.0 — 카드 액션 시트(⋮) · 길게 누르기(500ms) */
+  let lpTimer = null;
+  let lpStart = null;
+  const cancelLp = () => { clearTimeout(lpTimer); lpTimer = null; lpStart = null; };
+  el.feed.addEventListener('pointerdown', (e) => {
+    if (e.button != null && e.button !== 0) return;
+    if (e.target instanceof Element && e.target.closest('button, .act-btn')) return;
+    if (Date.now() < (state.suppressClickUntil || 0)) return;
+    const card = e.target instanceof Element ? e.target.closest('.card') : null;
+    if (!card?.dataset.id) return;
+    cancelLp();
+    lpStart = { x: e.clientX, y: e.clientY, id: card.dataset.id };
+    lpTimer = setTimeout(() => {
+      if (!lpStart) return;
+      const id = lpStart.id;
+      lpStart = null;
+      lpTimer = null;
+      state.suppressClickUntil = Date.now() + 450; // 길게 누르기 뒤 카드 링크 클릭 차단
+      haptic(14);
+      openActionSheet(id);
+    }, 500);
+  });
+  el.feed.addEventListener('pointermove', (e) => {
+    if (!lpStart) return;
+    if (Math.abs(e.clientX - lpStart.x) > 10 || Math.abs(e.clientY - lpStart.y) > 10) cancelLp();
+  });
+  el.feed.addEventListener('pointerup', cancelLp);
+  el.feed.addEventListener('pointercancel', cancelLp);
+  el.feed.addEventListener('contextmenu', (e) => {
+    if (e.target instanceof Element && e.target.closest('.card')) e.preventDefault();
+  });
+  window.addEventListener('scroll', cancelLp, { passive: true });
+
   el.feed.addEventListener('click', (e) => {
     if (Date.now() < (state.suppressClickUntil || 0)) {
       e.preventDefault();
       e.stopPropagation();
       return;
     }
-    /* v3.5 — 카드 메뉴(⋮): 이 글 숨기기 · 신고하기 */
+    /* v4.0 — 카드 ⋮: 액션 시트(공유·저장·숨기기·신고) */
     const menuBtn = e.target.closest('[data-action="menu"]');
     if (menuBtn) {
       e.preventDefault();
       const card = menuBtn.closest('.card');
       if (!card) return;
-      state.menuId = state.menuId === card.dataset.id ? null : card.dataset.id;
-      haptic(6);
-      renderPreservingScroll();
+      if (state.menuId === card.dataset.id) closeActionSheet();
+      else openActionSheet(card.dataset.id);
       return;
     }
     const hideBtn = e.target.closest('[data-action="hide-post"]');
@@ -2524,6 +2642,8 @@ async function init() {
     'tabIndicator',
     /* v3.5 */
     'splash', 'offlineBanner', 'brandHome', 'themeSeg', 'hiddenFoot', 'hiddenResetBtn', 'hiddenCount',
+    /* v4.0 */
+    'siteSheetBtn', 'siteSheet', 'siteGrid', 'actionSheet', 'actionTitle', 'actionSite', 'actionCancel', 'savedTools',
   ]) {
     el[id] = $(id);
   }

@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#F5F7FA">
+  <meta name="theme-color" content="#F6F7F9">
   <meta name="description" content="에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 14곳의 오늘 인기글을 한 화면에 모아 보는 오늘의탑">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -75,24 +75,20 @@
         <span class="stale-badge" id="staleBadge" hidden>이전 목록 표시 중</span>
       </div>
 
+      <!-- v4.0 — 칩 바 + 오른쪽 끝 ∨ (14곳 3열 선택 시트) -->
       <div class="chips-wrap">
         <nav class="chips" id="siteChips" aria-label="커뮤니티 필터"></nav>
-      </div>
-
-      <div class="filter-row">
-        <label class="switch-row" for="hideSensitive">
-          <span class="switch">
-            <input type="checkbox" id="hideSensitive" checked>
-            <span class="switch-track" aria-hidden="true"></span>
-          </span>
-          <span class="switch-label">정치·민감·욕설 글 숨기기</span>
-        </label>
-        <div class="filter-right">
-          <span class="filter-count" id="filterCount"></span>
-          <button class="text-btn" id="clearSavedBtn" type="button" hidden>전체 삭제</button>
-        </div>
+        <button class="chips-more" id="siteSheetBtn" type="button" aria-label="커뮤니티 전체 선택" title="커뮤니티 전체 선택">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+        </button>
       </div>
     </header>
+
+    <!-- v4.0 — 저장함 탭에서만 보이는 도구 줄 (첫 화면 클린) -->
+    <div class="saved-tools" id="savedTools" hidden>
+      <span class="filter-count" id="filterCount"></span>
+      <button class="text-btn" id="clearSavedBtn" type="button" hidden>전체 삭제</button>
+    </div>
 
     <!-- ───────── v3.5 오프라인 배터 ───────── -->
     <div class="offline-banner" id="offlineBanner" role="status" hidden>
@@ -114,19 +110,17 @@
     <!-- ───────── 피드 ───────── -->
     <main class="feed" id="feed" aria-live="polite"></main>
 
-    <!-- ───────── 하단 독(Dock): 배너 광고 슬롯 + 탭바 (불투명 · 겹침 0) ───────── -->
-    <div class="dock" id="dock">
-      <!-- 하단 고정 배너 광고 자리 (네이티브 앱에서는 AdMob 배너가 이 자리에 표시) -->
-      <div class="ad-banner" id="adBanner" data-ad-slot="banner" role="complementary" aria-label="광고">
-        <div class="ad-banner-inner">
-          <span class="ad-chip">AD</span>
-          <span class="ad-label">광고</span>
-        </div>
+    <!-- ───────── v4.0 하단 광고 자리 (플로팅 글래스 독 위 · 겹침 0) ───────── -->
+    <div class="ad-banner" id="adBanner" data-ad-slot="banner" role="complementary" aria-label="광고">
+      <div class="ad-banner-inner">
+        <span class="ad-chip">AD</span>
+        <span class="ad-label">광고</span>
       </div>
+    </div>
 
-      <!-- 하단 탭바 (단일 라인 SVG 아이콘) -->
+    <!-- ───────── v4.0 캡슐형 플로팅 글래스 독 (초미니멀 아이콘 4개) ───────── -->
+    <div class="dock" id="dock">
       <nav class="tabbar" id="tabbar" aria-label="메인 탭">
-        <span class="tab-indicator" id="tabIndicator" aria-hidden="true"></span>
         <button class="tab is-active" type="button" data-tab="all" aria-current="page">
           <span class="tab-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
@@ -166,6 +160,33 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
+    <!-- ───────── v4.0 커뮤니티 3열 선택 시트 (칩 바 ∨) ───────── -->
+    <div class="sheet-backdrop" id="siteSheet" hidden>
+      <div class="sheet site-sheet" role="dialog" aria-modal="true" aria-labelledby="siteSheetTitle" tabindex="-1">
+        <div class="sheet-grab" aria-hidden="true"></div>
+        <span class="sheet-kicker">커뮤니티</span>
+        <h2 class="sheet-title" id="siteSheetTitle">어디를 볼까요?</h2>
+        <p class="sheet-desc">보고 싶은 커뮤니티를 한 번에 고를 수 있어요.</p>
+        <div class="site-grid" id="siteGrid" role="group" aria-label="커뮤니티 선택"></div>
+      </div>
+    </div>
+
+    <!-- ───────── v4.0 카드 액션 시트 (⋮ 또는 길게 누르기) ───────── -->
+    <div class="sheet-backdrop" id="actionSheet" hidden>
+      <div class="sheet action-sheet" role="dialog" aria-modal="true" aria-labelledby="actionTitle" tabindex="-1">
+        <div class="sheet-grab" aria-hidden="true"></div>
+        <span class="sheet-kicker" id="actionSite"></span>
+        <h2 class="sheet-title action-title" id="actionTitle"></h2>
+        <div class="action-list">
+          <button class="action-item" type="button" data-sheet-action="share">공유</button>
+          <button class="action-item" type="button" data-sheet-action="bookmark">저장</button>
+          <button class="action-item" type="button" data-sheet-action="hide">이 글 숨기기</button>
+          <button class="action-item is-quiet" type="button" data-sheet-action="report">신고하기</button>
+        </div>
+        <button class="action-cancel" id="actionCancel" type="button">취소</button>
+      </div>
+    </div>
+
     <!-- ───────── 첫 실행 온보딩 / 설정 시트 ───────── -->
     <div class="sheet-backdrop" id="onboarding" hidden>
       <div class="sheet" id="onbSheet" role="dialog" aria-modal="true" aria-labelledby="onbTitle" tabindex="-1">
@@ -191,6 +212,20 @@
 
         <!-- v3.2 — 설정 시트 전용: 화면 모드 · 글씨 크기 · 관심/차단 키워드 · 읽음 기록 초기화 -->
         <div class="set-extras" id="setExtras" hidden>
+          <!-- v4.0 — 첫 화면에서 설정 시트로 이동한 정치·민감·욕설 글 숨기기 (기본 On 유지) -->
+          <section class="set-sec" aria-label="정치·민감·욕설 글 숨기기">
+            <label class="set-switch-row" for="hideSensitive">
+              <span class="set-switch-text">
+                <strong>정치·민감·욕설 글 숨기기</strong>
+                <span>정치·사고 이슈와 욕설·선정 표현은 기본으로 가려요</span>
+              </span>
+              <span class="switch">
+                <input type="checkbox" id="hideSensitive" checked>
+                <span class="switch-track" aria-hidden="true"></span>
+              </span>
+            </label>
+          </section>
+
           <section class="set-sec" aria-label="화면 모드">
             <h3 class="set-h">화면 모드 <span class="set-h-sub">앱 전체 밝기</span></h3>
             <div class="seg seg-3" id="themeSeg" role="group" aria-label="화면 모드 선택">

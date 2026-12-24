@@ -364,15 +364,6 @@
           "posts": 2
         },
         {
-          "keyword": "대한민국",
-          "count": 2,
-          "sites": [
-            "dogdrip",
-            "slrclub"
-          ],
-          "posts": 3
-        },
-        {
           "keyword": "시국선언",
           "count": 2,
           "sites": [
@@ -526,15 +517,6 @@
           "posts": 2
         },
         {
-          "keyword": "싫어하",
-          "count": 2,
-          "sites": [
-            "82cook",
-            "humoruniv"
-          ],
-          "posts": 2
-        },
-        {
           "keyword": "아버지",
           "count": 2,
           "sites": [
@@ -558,24 +540,6 @@
           "sites": [
             "natepann",
             "humoruniv"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "여자가",
-          "count": 2,
-          "sites": [
-            "natepann",
-            "humoruniv"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "역사에",
-          "count": 2,
-          "sites": [
-            "clien",
-            "82cook"
           ],
           "posts": 2
         },
@@ -1178,15 +1142,7 @@
       "short": "개드립",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "dogdrip",
-          "slrclub"
-        ],
-        "keyword": "대한민국"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "dogdrip-741269264",
@@ -2558,15 +2514,7 @@
       "short": "네이트판",
       "group": "humor",
       "rank": 13,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "natepann",
-          "humoruniv"
-        ],
-        "keyword": "여자가"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "natepann-375788967",
@@ -3429,15 +3377,7 @@
       "short": "클리앙",
       "group": "humor",
       "rank": 17,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "clien",
-          "82cook"
-        ],
-        "keyword": "역사에"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "clien-19314333",
@@ -5664,15 +5604,7 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 8,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "clien",
-          "82cook"
-        ],
-        "keyword": "역사에"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "82cook-4272843",
@@ -5986,15 +5918,7 @@
       "short": "82쿡",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "82cook",
-          "humoruniv"
-        ],
-        "keyword": "싫어하"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "slrclub-1476070",
@@ -6026,15 +5950,7 @@
       "short": "SLR",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "dogdrip",
-          "slrclub"
-        ],
-        "keyword": "대한민국"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "slrclub-1476068",
@@ -6456,15 +6372,7 @@
       "short": "SLR",
       "group": "humor",
       "rank": 25,
-      "collectedAt": "2026-12-24T11:53:36.526Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "dogdrip",
-          "slrclub"
-        ],
-        "keyword": "대한민국"
-      }
+      "collectedAt": "2026-12-24T11:53:36.526Z"
     },
     {
       "id": "slrclub-1476045",
@@ -6584,15 +6492,7 @@
       "short": "웃대",
       "group": "humor",
       "rank": 2,
-      "collectedAt": "2026-12-24T11:55:27.045Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "natepann",
-          "humoruniv"
-        ],
-        "keyword": "여자가"
-      }
+      "collectedAt": "2026-12-24T11:55:27.045Z"
     },
     {
       "id": "humoruniv-1437443",
@@ -6822,15 +6722,7 @@
       "short": "웃대",
       "group": "humor",
       "rank": 15,
-      "collectedAt": "2026-12-24T11:55:27.045Z",
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "82cook",
-          "humoruniv"
-        ],
-        "keyword": "싫어하"
-      }
+      "collectedAt": "2026-12-24T11:55:27.045Z"
     },
     {
       "id": "humoruniv-1437430",
