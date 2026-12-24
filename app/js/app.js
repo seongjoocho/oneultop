@@ -1,5 +1,8 @@
 /* ============================================================
-   오늘의탑 v4.2.2 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.3 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.3: 다음 글 바 ↔ 하단 배너 겹침 0(배너 부드럽게 숨김) · 글씨 크기 3단계 체감 확대 ·
+           새로고침 새 글 N개 토스트 + 새 글 왼쪽 파란 점 ● · 사람 말투 통일 · 오프닝 탭 스킵 ·
+           상태줄 인기순 | 최신순 정렬 토글 · 캐시 버스터(?v=430)
    - v4.2.2: 오프닝 스플래시 「14점 수렴 → 오탑」 1.4초로 여유 있게(로고 또렷하게 ~0.4초 머문 뒤 페이드/스케일 아웃) · 캐시 버스터(?v=422)
    - v4.2.1: 캐시 버스터(?v=421) · '지금 화제' 불용어 제거(남을·내가·모든) · ↑/↓ 스크롤 버튼 1개 전환(맨 위로/맨 아래로)
    - v4.2: 인터럽트 가능한 rAF 물리 스프링(탭 연타에도 x0·v0 이어받기) · 스크롤 연동(--sy·독 미세 반응·유리 ↑ 버튼) ·
@@ -55,6 +58,10 @@ const KW_MUTE_MAX = 30;
 const READ_MAX = 500;
 const FONT_SCALES = ['sm', 'md', 'lg'];
 const FONT_DEFAULT = 'md';
+/* v4.3 — 정렬 방식 (기본 인기순 = 14곳 라운드로빈 · 최신순 = 새 글 먼저 + 작성 시각 최신순) */
+const SORT_KEY = 'oneultop.sort.v1';
+const SORT_MODES = ['rank', 'latest'];
+const SORT_DEFAULT = 'rank';
 
 /* v4.2 — 애니메이션 (스태거: 행당 24ms · 최대 8행) */
 const STAGGER_MAX = 8;
@@ -199,6 +206,10 @@ const state = {
   menuId: null,         // 카드 액션 시트가 열린 카드 id
   siteSheetOpen: false, // ∨ 커뮤니티 3열 선택 시트 열림
   themeMode: THEME_DEFAULT, // 'system' | 'light' | 'dark'
+  /* v4.3 */
+  sortMode: SORT_DEFAULT,     // 'rank' (인기순) | 'latest' (최신순)
+  refreshNewIds: new Set(),   // 마지막 새로고침에서 새로 들어온 글 id (다음 새로고침 전까지 파란 점 유지)
+  lastReturnToastAt: 0,       // '마지막 위치로 돌아왔어요' 토스트 중복 방지
 };
 
 /* 좌우 스와이프·당겨서 새로고침이 공유하는 터치 축 잠금 상태 (v3.3.1 Axis Lock) */
@@ -561,6 +572,53 @@ function formatItemTime(raw) {
   return s.replace(/(\d)\s+(시간|분|초|일)\s+전/, '$1$2 전');
 }
 
+/* ─────────────────────────── v4.3 최신순 정렬 ─────────────────────────── */
+
+/** 글의 작성 시각 문자열을 ms로 해석한다 (한국 시간 기준). 못 읽으면 null. */
+function parseItemTimeMs(raw) {
+  const s = String(raw ?? '').trim();
+  if (!s) return null;
+  if (/^방금/.test(s)) return Date.now();
+  let m = s.match(/^(\d+)\s*(초|분|시간|일)\s*전$/);
+  if (m) {
+    const unit = { '초': 1000, '분': 60000, '시간': 3600000, '일': 86400000 }[m[2]];
+    return Date.now() - Number(m[1]) * unit;
+  }
+  const kstNow = new Date(Date.now() + 9 * 3600 * 1000);
+  /* 오늘 시각 'HH:MM' — 지금보다 뒤면 어제로 본다 */
+  m = s.match(/^(\d{1,2}):(\d{2})$/);
+  if (m) {
+    let ms = Date.UTC(kstNow.getUTCFullYear(), kstNow.getUTCMonth(), kstNow.getUTCDate(), Number(m[1]), Number(m[2])) - 9 * 3600 * 1000;
+    if (ms > Date.now() + 60000) ms -= 86400000;
+    return ms;
+  }
+  /* '2026-12-24 22:13' · '2026.12.24 22:13' · '12.24 22:13' · '12.24' */
+  m = s.match(/^(?:(\d{4})[.\-])?(\d{1,2})[.\-](\d{1,2})(?:[ T]+(\d{1,2}):(\d{2}))?$/);
+  if (m) {
+    const y = m[1] ? Number(m[1]) : kstNow.getUTCFullYear();
+    return Date.UTC(y, Number(m[2]) - 1, Number(m[3]), m[4] ? Number(m[4]) : 0, m[5] ? Number(m[5]) : 0) - 9 * 3600 * 1000;
+  }
+  if (/\d{4}-\d{2}-\d{2}T/.test(s)) {
+    const t = Date.parse(s);
+    return Number.isFinite(t) ? t : null;
+  }
+  return null;
+}
+
+/** v4.3 — 최신순: 방금 새로고침으로 들어온 새 글(파란 점 ●) 최상단 → 작성 시각 최신순 → 시각 없는 글은 기존 순서(rank)로 하단 */
+function sortLatestList(items) {
+  const keyed = items.map((it, i) => ({ it, i, t: parseItemTimeMs(it.time), fresh: state.refreshNewIds.has(it.id) ? 0 : 1 }));
+  keyed.sort((a, b) => {
+    if (a.fresh !== b.fresh) return a.fresh - b.fresh;
+    if (a.t == null && b.t == null) return a.i - b.i;
+    if (a.t == null) return 1;
+    if (b.t == null) return -1;
+    if (a.t !== b.t) return b.t - a.t;
+    return a.i - b.i;
+  });
+  return keyed.map((k) => k.it);
+}
+
 function toast(msg) {
   el.toast.textContent = msg;
   el.toast.classList.add('show');
@@ -790,6 +848,9 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   const titleHTML = kwHit ? highlightTitleHTML(item.title, state.hlKeywords) : esc(item.title);
   /* v3.4 — 이전 열람 시각 이후 새 글 · 3시간 넘은 소스 */
   const isNew = isNewItem(item);
+  /* v4.3 — 마지막 새로고침에서 새로 들어온 글: 왼쪽 파란 점 ● */
+  const isFresh = state.refreshNewIds.has(item.id);
+  const freshDot = isFresh ? '<i class="fresh-dot" aria-hidden="true"></i>' : '';
   const oldSource = item.stale === true || isOldSite(item.site);
   const cross = item.crossHot && item.crossHot.count >= 2 ? item.crossHot : null;
 
@@ -820,13 +881,13 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   const staggerStyle = staggerIdx >= 0 ? ` style="--stagger-i:${staggerIdx}"` : '';
   const hit = `<a class="card-hit" href="${esc(cleanUrl(item.url) || '#')}" target="_blank" rel="noopener noreferrer" data-action="open" aria-label="${esc(item.title)} 원문 열기"></a>`;
   const stateCls = `${saved ? ' is-saved' : ''}${kwHit ? ' has-kw' : ''}${isRead ? ' is-read' : ''}${staggerCls}`;
-
   /* 1위 — 은은한 틴트 첫 행 (라이트 #ECEFF5 · 다크 #161A24 · 라운드 14px) */
   if (isHero) {
     return `<article class="card hero${stateCls}" data-id="${esc(item.id)}"${staggerStyle}>
     ${hit}
     <div class="hero-top">
       <div class="hero-top-left">
+        ${freshDot}
         <span class="hero-live"><i class="live-pip" aria-hidden="true"></i>지금 1위</span>
         ${newTag}
       </div>
@@ -846,6 +907,7 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   const noRank = rank == null ? ' no-rank' : '';
   return `<article class="card${noRank}${stateCls}" data-id="${esc(item.id)}"${staggerStyle}>
     ${hit}
+    ${freshDot}
     ${rankCol}
     <div class="card-body">
       <h2 class="card-title">${titleHTML}</h2>
@@ -1048,8 +1110,8 @@ function renderFeed(items, tab, trendBase) {
   if (srcWarn) html.push(srcWarn);
   if (mynew) html.push(mynew);
   if (trend) html.push(trend);
-  // 화제·내 키워드 새 글 필터 중에는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
-  const ranked = tab !== 'saved' && !state.topic && !state.kwNewOnly;
+  // 화제·내 키워드 새 글 필터·최신순에서는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
+  const ranked = tab !== 'saved' && !state.topic && !state.kwNewOnly && state.sortMode !== 'latest';
   let shown = 0;
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
@@ -1223,6 +1285,8 @@ function render() {
       res = buildFeedScope(enabled);
     }
     list = res.list;
+    /* v4.3 — 최신순: 새 글(파란 점 ●) 최상단 → 작성 시각 최신순 → 시각 없는 글은 기존 순서로 하단 */
+    if (state.sortMode === 'latest' && list.length > 1) list = sortLatestList(list);
     trendBase = res.trendBase;
     hiddenCount = res.hiddenCount;
     el.filterCount.textContent = state.kwNewOnly
@@ -1237,6 +1301,7 @@ function render() {
   renderChips();
   renderTabs();
   renderSavedBadge();
+  renderSortSeg();
   renderFeed(list, state.tab, trendBase);
   scrollActiveChip();
   updateNewPill();
@@ -1385,7 +1450,7 @@ function acknowledgeNew(silent = false) {
 
 /* 3) 이어보기 — 탭/커뮤니티 칩/동시 화제 필터별 스크롤 위치 */
 function viewKey() {
-  return `${state.tab}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}`;
+  return `${state.tab}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}|${state.sortMode === 'latest' ? 'latest' : 'rank'}`;
 }
 
 function saveScroll() {
@@ -1395,6 +1460,16 @@ function saveScroll() {
 function restoreScroll() {
   const y = state.scrollMem.get(viewKey()) || 0;
   window.scrollTo(0, y);
+}
+
+/** v4.3 — 다른 화면·원문을 보고 돌아와 보던 자리로 복귀했으면 한 줄 (4초 안 중복 방지) */
+function toastReturnedIfRestored() {
+  const y = state.scrollMem.get(viewKey()) || 0;
+  if (y < 40) return;
+  const now = Date.now();
+  if (now - state.lastReturnToastAt < 4000) return;
+  state.lastReturnToastAt = now;
+  toast('마지막 위치로 돌아왔어요');
 }
 
 /** 데이터만 바뀔 때(자동 재조회 등) 보던 위치를 그대로 유지하며 다시 그린다 */
@@ -1420,6 +1495,29 @@ function renderFontSeg() {
     btn.setAttribute('aria-pressed', on ? 'true' : 'false');
     btn.classList.toggle('is-on', on);
   }
+}
+
+/* v4.3 — 상태줄 오른쪽 인기순 | 최신순 토글 */
+function renderSortSeg() {
+  if (!el.sortSeg) return;
+  for (const btn of el.sortSeg.querySelectorAll('[data-sort-opt]')) {
+    const on = btn.dataset.sortOpt === state.sortMode;
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    btn.classList.toggle('is-on', on);
+  }
+}
+
+function applySortMode(mode) {
+  const next = SORT_MODES.includes(mode) ? mode : SORT_DEFAULT;
+  if (state.sortMode === next) return;
+  saveScroll();
+  state.sortMode = next;
+  storageSet(SORT_KEY, next);
+  state.animateNext = true; // 전환 시 카드 스태거 페이드 업
+  haptic(8);
+  render();
+  animateFeedFade();
+  restoreScroll();
 }
 
 /* 1) 관심·차단 키워드 */
@@ -2140,10 +2238,21 @@ async function refresh() {
   if (state.loading) return;
   el.refreshBtn.classList.add('spinning');
   el.refreshBtn.disabled = true;
+  /* v4.3 — 직전에 들고 있던 글 id(prevIds)와 새 feed.json을 비교 → 새 글 N개 · 파란 점 ● */
+  const prevIds = new Set((state.feed?.items || []).map((it) => it.id));
   const res = await loadFeed();
+  let added = [];
+  if (res.ok) {
+    added = (state.feed?.items || []).filter((it) => !prevIds.has(it.id)).map((it) => it.id);
+    state.refreshNewIds = new Set(added); // 다음 새로고침 전까지 유지
+  }
   if (res.ok || res.kept) renderPreservingScroll();
-  if (res.ok) toast('최신 글로 업데이트했어요');
-  else if (res.kept) toast('이전 목록을 표시하고 있어요');
+  if (res.ok) {
+    const places = siteList().length;
+    toast(added.length
+      ? `방금 ${places}곳 다 훑었어요 · 새 글 ${added.length}개`
+      : `방금 ${places}곳 다 훑었어요 · 최신 상태예요`);
+  } else if (res.kept) toast('이전 목록을 표시하고 있어요');
   else toast('피드를 불러오지 못했어요');
   setTimeout(() => {
     el.refreshBtn.classList.remove('spinning');
@@ -2471,6 +2580,7 @@ function bindScrollFx() {
   let hideTimer = 0;
   let shown = false;
   let dir = 'up';            // 버튼 아이콘 방향 — 'up' | 'down' (같은 버튼 1개, 한 번에 하나만)
+  let hdCollapsed = false;   // v4.3 — 헤더 상태줄이 접힌(--sy>0.5) 동안 보이지 않는 정렬 토글 탭 차단
 
   const hide = () => {
     clearTimeout(hideTimer);
@@ -2516,6 +2626,11 @@ function bindScrollFx() {
     /* --sy: 0~60px 구간을 0~1로 보간 (CSS — 헤더 collapse·헤어라인) */
     const sy = Math.min(1, Math.max(0, y / 60));
     root.style.setProperty('--sy', sy.toFixed(3));
+    const collapse = sy > 0.5;
+    if (collapse !== hdCollapsed) {
+      hdCollapsed = collapse;
+      root.classList.toggle('hd-collapsed', collapse);
+    }
     if (dy > 0) {
       upDist = 0;
       downDist += dy;
@@ -2704,6 +2819,7 @@ function bindEvents() {
     state.animateNext = true;
     render();
     animateFeedFade();
+    toast(state.hideSensitive ? '정치 글 숨겼어요' : '정치 글도 다시 보여요');
   });
 
   el.clearSavedBtn.addEventListener('click', () => {
@@ -2827,6 +2943,12 @@ function bindEvents() {
     applyFontScale(btn.dataset.fontOpt);
     haptic(5);
   });
+  /* v4.3 — 상태줄 오른쪽 인기순 | 최신순 */
+  el.sortSeg?.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-sort-opt]');
+    if (!btn) return;
+    applySortMode(btn.dataset.sortOpt);
+  });
   bindKeywordInput(el.kwHighlightInput, el.kwHighlightAdd, 'highlight');
   bindKeywordInput(el.kwMuteInput, el.kwMuteAdd, 'mute');
   for (const wrap of [el.kwHighlightChips, el.kwMuteChips]) {
@@ -2883,6 +3005,7 @@ function bindEvents() {
       restoreScroll();
       state.leaving = false;
       updateNextBar(); // 원문 보고 돌아오면 '다음 글' 바를 다시 보여 준다
+      toastReturnedIfRestored();
     } else {
       state.leaving = true;
       saveScroll();
@@ -2901,6 +3024,7 @@ function bindEvents() {
       restoreScroll();
       state.leaving = false;
       updateNextBar();
+      toastReturnedIfRestored();
     }
   });
   try {
@@ -2910,6 +3034,7 @@ function bindEvents() {
         restoreScroll();
         state.leaving = false;
         updateNextBar();
+        toastReturnedIfRestored();
       } else {
         state.leaving = true;
         saveScroll();
@@ -2936,11 +3061,13 @@ async function init() {
     'siteSheetBtn', 'siteSheet', 'siteGrid', 'actionSheet', 'actionTitle', 'actionSite', 'actionCancel', 'savedTools',
     /* v4.2 */
     'dock', 'backTopBtn',
+    /* v4.3 */
+    'sortSeg',
   ]) {
     el[id] = $(id);
   }
 
-  /* v3.5 — 1.4초 오탑 브랜드 스플래시 (세션당 1회 · prefers-reduced-motion 존중) */
+  /* v3.5 — 1.4초 오탑 브랜드 스플래시 (세션당 1회 · prefers-reduced-motion 존중 · v4.3 탭 스킵) */
   initSplash();
 
   /* v3.5 — 화면 모드 복원 (시스템 / 라이트 / 다크) */
@@ -2993,6 +3120,10 @@ async function init() {
 
   // v3.2 설정 복원: 글씨 크기 · 관심/차단 키워드 · 읽은 글
   applyFontScale(storageGet(FONT_KEY, FONT_DEFAULT), { persist: false });
+  /* v4.3 — 정렬 방식 복원 (기본 인기순 · 최신순 선택은 기억) */
+  const sortRaw = storageGet(SORT_KEY, SORT_DEFAULT);
+  state.sortMode = SORT_MODES.includes(sortRaw) ? sortRaw : SORT_DEFAULT;
+  renderSortSeg();
   const hlRaw = storageGet(KW_HIGHLIGHT_KEY, []);
   const muteRaw = storageGet(KW_MUTE_KEY, []);
   state.hlKeywords = sanitizeKeywords(hlRaw, KW_HIGHLIGHT_MAX);
@@ -3041,7 +3172,8 @@ async function init() {
   if (query === '1') openOnboarding('settings');
 }
 
-/* v3.5 — 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · prefers-reduced-motion 시 점 없이 150ms 페이드) */
+/* v3.5 — 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · prefers-reduced-motion 시 점 없이 150ms 페이드)
+   v4.3 — 오프닝 화면 아무 곳이나 탭/클릭(pointerdown)하면 1.4초를 기다리지 않고 바로 부드럽게 스킵 */
 function initSplash() {
   const sp = el.splash;
   if (!sp) return;
@@ -3049,22 +3181,24 @@ function initSplash() {
   try { seen = sessionStorage.getItem(SPLASH_KEY) === '1'; } catch { /* 무시 */ }
   if (seen) { sp.remove(); return; }
   try { sessionStorage.setItem(SPLASH_KEY, '1'); } catch { /* 무시 */ }
-  if (reducedMotion()) {
-    sp.classList.add('is-reduced');
-    setTimeout(() => sp.classList.add('is-hiding'), 900);
-    setTimeout(() => sp.remove(), 1060);
-    return;
-  }
-  // v4.2.2 — 워드마크가 다 나타난 뒤 또렷하게 0.38초 머물렀다가 0.24초 페이드/스케일 아웃 (총 약 1.4s + 0.24s)
-  // CSS 애니메이션은 「첫 프레임」에 시작하고 부팅이 느린 기기에서는 그 시작이 늦어지므로,
-  // 고정 setTimeout 대신 워드마크 animationend 기준으로 숨김을 건다 (어느 기기에서도 0.4초는 머문다).
   let hiding = false;
   const hide = () => {
     if (hiding) return;
     hiding = true;
     sp.classList.add('is-hiding');
-    setTimeout(() => sp.remove(), 240);
+    setTimeout(() => sp.remove(), reducedMotion() ? 130 : 240);
   };
+  /* v4.3 — 탭/클릭 즉시 스킵 (pointerdown 이 터치·마우스 모두를 가장 빠르게 잡는다) */
+  sp.addEventListener('pointerdown', hide, { once: true });
+  sp.addEventListener('click', hide, { once: true });
+  if (reducedMotion()) {
+    sp.classList.add('is-reduced');
+    setTimeout(hide, 900);
+    return;
+  }
+  // v4.2.2 — 워드마크가 다 나타난 뒤 또렷하게 0.38초 머물렀다가 0.24초 페이드/스케일 아웃 (총 약 1.4s + 0.24s)
+  // CSS 애니메이션은 「첫 프레임」에 시작하고 부팅이 느린 기기에서는 그 시작이 늦어지므로,
+  // 고정 setTimeout 대신 워드마크 animationend 기준으로 숨김을 건다 (어느 기기에서도 0.4초는 머문다).
   const word = sp.querySelector('.splash-word');
   if (word) word.addEventListener('animationend', () => setTimeout(hide, 380), { once: true });
   // 안전망: 애니메이션 이벤트가 오지 않아도(백그라운드 탭 등) 4초 뒤에는 반드시 숨김

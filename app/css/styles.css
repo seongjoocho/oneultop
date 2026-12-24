@@ -48,11 +48,11 @@
   --spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* v3.2 — 글씨 크기 3단계: html[data-font="sm|md|lg"] */
+/* v3.2 — 글씨 크기 3단계: html[data-font="sm|md|lg"] · v4.3 체감 확대 (sm 13.5 / md 16 / lg 19) */
 html[data-font="sm"] {
-  --title-size: 14.5px;
-  --hero-title-size: 18.5px;
-  --meta-size: 11.5px;
+  --title-size: 13.5px;
+  --hero-title-size: 17.5px;
+  --meta-size: 11px;
 }
 html[data-font="md"] {
   --title-size: 16px;
@@ -60,9 +60,9 @@ html[data-font="md"] {
   --meta-size: 12.5px;
 }
 html[data-font="lg"] {
-  --title-size: 18px;
-  --hero-title-size: 22.5px;
-  --meta-size: 13.5px;
+  --title-size: 19px;
+  --hero-title-size: 23.5px;
+  --meta-size: 14px;
 }
 
 * { box-sizing: border-box; }
@@ -3308,5 +3308,79 @@ html[data-theme="dark"] .toast { background: var(--elev-3); color: var(--text); 
 html[data-theme="dark"] .mynew-clear { border-color: var(--line); background: transparent; }
 html[data-theme="dark"] .recent-clear { border-color: var(--line); background: var(--elev-1); }
 
-/* v4.2 — 시트 손잡이: 세로 드래그 전용(터치 스크롤·네이티브 드래그 차단) */
+/* v4.2 — 시트 손잡이: 세로 드래그 전용 (터치 스크롤·네이티브 드래그 차단) */
 .sheet-grab { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-user-drag: none; }
+
+/* ============================================================
+   오늘의탑 v4.3 — 소비자·AI 티 0% 최종 출시판
+   - 다음 글 바가 뜨면 하단 배너 부드럽게 숨김 (겹침 0px · 광고 오탭 0)
+   - 글씨 크기 3단계 체감 확대 (sm 13.5 / md 16 / lg 19 — 상단 html[data-font])
+   - 새로고침 새 글 왼쪽 파란 점 ● (6px) · 상태줄 오른쪽 인기순 | 최신순
+   - 오프닝 화면은 아무 곳이나 탭하면 1.4초를 기다리지 않고 부드럽게 스킵
+   ============================================================ */
+
+/* ── 1) 하단 배너 ↔ 다음 글 바 겹침 0px ── */
+.ad-banner { transition: opacity 160ms ease, transform 160ms ease; }
+body.has-nextbar .ad-banner {
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, 8px);
+}
+
+/* ── 2) 새로고침으로 새로 들어온 글: 왼쪽 파란 점 (6px · 레이아웃 영향 0) ── */
+.fresh-dot {
+  position: absolute;
+  left: 7px;
+  top: calc(14px + (var(--title-size, 16px) * 1.42 - 6px) / 2);
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  pointer-events: none;
+}
+.hero-top-left .fresh-dot { position: static; flex: 0 0 auto; }
+
+/* ── 3) 상태줄 오른쪽 인기순 | 최신순 미니 세그먼트 (높이 26px · 12px Pretendard) ── */
+.header-sub > #updatedAt { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sort-seg {
+  margin-left: auto;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  padding: 2px;
+  border-radius: 9999px;
+  background: var(--accent-tint);
+}
+.sort-btn {
+  display: inline-flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 9px;
+  border: 0;
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  transition: background 140ms ease, color 140ms ease, opacity 120ms ease;
+}
+.sort-btn.is-on {
+  background: var(--card);
+  color: var(--accent);
+  font-weight: 700;
+}
+.sort-btn:active { opacity: 0.72; }
+html[data-theme="dark"] .sort-btn.is-on { background: var(--elev-2); color: var(--accent); }
+/* 헤더 상태줄이 스크롤로 접힌(--sy>0.5) 동안에는 보이지 않는 정렬 토글이 탭을 가로채지 않게 */
+html.hd-collapsed .sort-seg { pointer-events: none; }
+
+/* ── 4) 스플래시: 탭 스킵 가능 ── */
+.splash { cursor: pointer; touch-action: manipulation; }
+
+/* ── 5) 토스트는 한 줄로 넉넉히 (left:50% 요소는 내용 폭이 50vw로 묶여 긴 문구가 두 줄로 꺾이던 것) · 읽음 태그 앞 간격 ── */
+.toast { width: max-content; max-width: min(calc(100vw - 32px), 440px); }
+.card-meta .read-tag { margin-right: 5px; }

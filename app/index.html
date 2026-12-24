@@ -14,10 +14,10 @@
   <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./css/styles.css?v=422">
+  <link rel="stylesheet" href="./css/styles.css?v=430">
 </head>
 <body>
-  <!-- ───────── v3.6 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회) ───────── -->
+  <!-- ───────── v3.6 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · v4.3 탭하면 바로 스킵) ───────── -->
   <div class="splash" id="splash" aria-hidden="true">
     <div class="splash-stage">
       <i class="sp-dot" style="--s:5px;--sx:-43vw;--sy:0vh;--d:0ms"></i>
@@ -73,6 +73,11 @@
         <span class="dot-sep" aria-hidden="true">·</span>
         <span id="updatedAt">불러오는 중…</span>
         <span class="stale-badge" id="staleBadge" hidden>이전 목록이에요</span>
+        <!-- v4.3 — 상태줄 오른쪽 미니멀 정렬 토글 -->
+        <div class="sort-seg" id="sortSeg" role="group" aria-label="정렬 방식">
+          <button class="sort-btn is-on" type="button" data-sort-opt="rank" aria-pressed="true">인기순</button>
+          <button class="sort-btn" type="button" data-sort-opt="latest" aria-pressed="false">최신순</button>
+        </div>
       </div>
 
       <!-- v4.0 — 칩 바 + 오른쪽 끝 ∨ (14곳 3열 선택 시트) -->
@@ -287,6 +292,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=422"></script>
+  <script type="module" src="./js/app.js?v=430"></script>
 </body>
 </html>
