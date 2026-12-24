@@ -1,5 +1,8 @@
 /* ============================================================
-   오늘의탑 v4.4 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.5.3 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.5.3: 정렬/필터 역할 분리('정렬' 라벨 · 지금 화제=주제 필터 · 칩 선택/해제 시 정렬 유지 + 첫 토스트 1회) ·
+           저장함 독 작은 점(savedUnread · 저장함 진입 시 해제) · 마지막 탭·정렬·스크롤 위치 복원(?v=453)
+   - v4.5.2: 공유 바이럴 1줄(오늘의탑에서 모아보기)
    - v4.4: 교차 QA 전수 마감 — 민감 필터 보강 · 지금 화제 불용어 4개 · 상단 건수=보이는 카드 수 ·
            작성 시간 단일 형식(방금/N분 전/N시간 전/N일 전/MM-DD) · 히어로 메타 점 간격 · 칩 페이드 마스크 ·
            웹 빈 광고 자리 숨김 · 저장함/핫딜 UX 정리 · AI 티 0% 문구·시트·스크롤바 · 웃긴글 탭 핫딜 제외 ·
@@ -68,6 +71,12 @@ const SORT_MODES = ['popular', 'rising', 'latest'];
 const SORT_DEFAULT = 'popular';
 const LEGACY_SORT = { rank: 'popular' };
 const normalizeSortMode = (v) => { const s = LEGACY_SORT[v] || v; return SORT_MODES.includes(s) ? s : SORT_DEFAULT; };
+
+/* v4.5.3 — 마지막 탭·스크롤 위치 기억 · 저장함 dot · 지금 화제 첫 토스트 */
+const LAST_VIEW_KEY = 'oneultop.lastView.v1';
+const SAVED_UNREAD_KEY = 'oneultop.savedUnread.v1';
+const TOPIC_TIP_KEY = 'oneultop.topicTipShown.v1';
+const LAST_TABS = ['all', 'humor', 'hotdeal', 'saved'];
 
 /* v4.2 — 애니메이션 (스태거: 행당 24ms · 최대 8행) */
 const STAGGER_MAX = 8;
@@ -224,6 +233,11 @@ const state = {
   sortMode: SORT_DEFAULT,     // 'popular' (인기순) | 'rising' (급상승) | 'latest' (최신순)
   refreshNewIds: new Set(),   // 마지막 새로고침에서 새로 들어온 글 id (다음 새로고침 전까지 파란 점 유지)
   lastReturnToastAt: 0,       // '마지막 위치로 돌아왔어요' 토스트 중복 방지
+  /* v4.5.3 */
+  savedUnread: false,         // 저장함에 새로 담긴 글 있음 → 독 저장함 아이콘 점 표시
+  restoreY: 0,                // 앱 재오픈 시 첫 렌더 뒤 1회 복원할 스크롤 위치
+  lastViewPersistAt: 0,       // 스크롤 중 lastView 저장 쓰로틀
+  topicTipShown: false,       // '지금 화제 = 주제 필터' 첫 토스트 1회 표시 여부
 };
 
 /* 좌우 스와이프·당겨서 새로고침이 공유하는 터치 축 잠금 상태 (v3.3.1 Axis Lock) */
@@ -1201,7 +1215,7 @@ function trendRowHTML(items, activeTopic) {
     ? `<p class="trend-guide"><b>제목 매칭 기준</b> · ‘${esc(activeTopic)}’${josa(activeTopic, '이', '가')} 제목에 있거나 ⚡ 지금 화제로 엮인 글만 모았어요</p>`
     : '';
   const toggle = `<button class="trend-toggle" type="button" data-trend-toggle data-count="${topics.length}" aria-expanded="${expanded}" aria-label="${expanded ? '지금 화제 접기' : `지금 화제 전체 ${topics.length}개 펼치기`}" title="${expanded ? '접기' : '지금 화제 전체 펼쳐 보기'}"><span class="trend-toggle-label">${expanded ? '접기' : `전체 ${topics.length}개`}</span><svg class="trend-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>`;
-  return `<section class="trend-block${expanded ? ' is-expanded' : ''}" aria-label="지금 화제">
+  return `<section class="trend-block${expanded ? ' is-expanded' : ''}" aria-label="지금 화제 주제 필터" data-role="topic-filter">
     <div class="trend-row">
       <span class="trend-label"><i class="trend-bolt" aria-hidden="true">⚡</i>지금 화제</span>
       ${clear}
@@ -1463,6 +1477,23 @@ function renderSavedBadge() {
   el.savedBadge.textContent = n > 99 ? '99+' : String(n);
 }
 
+/* v4.5.3 — 하단 독 저장함 아이콘 우상단 작은 점: 새 북마크가 있을 때만 표시, 저장함 탭 진입 시 해제 */
+function renderSavedDot({ pop = false } = {}) {
+  const dot = el.savedTabDot;
+  if (!dot) return;
+  const show = state.savedUnread && state.tab !== 'saved';
+  dot.hidden = !show;
+  if (!show) {
+    dot.classList.remove('is-pop');
+    return;
+  }
+  if (pop) {
+    dot.classList.remove('is-pop');
+    void dot.offsetWidth; // 애니메이션 재시작
+    dot.classList.add('is-pop');
+  }
+}
+
 function renderUpdatedAt() {
   const iso = state.feed?.meta?.updatedAt;
   if (!iso) {
@@ -1559,6 +1590,7 @@ function render() {
   renderChips();
   renderTabs();
   renderSavedBadge();
+  renderSavedDot();
   renderSortSeg();
   renderFeed(list, state.tab, trendBase);
   scrollActiveChip();
@@ -1628,13 +1660,21 @@ function openExternal(url) {
 
 function toggleBookmark(id) {
   if (!state.feed) return;
-  if (state.saved.has(id)) {
+  const wasSaved = state.saved.has(id);
+  if (wasSaved) {
     state.saved.delete(id);
+    if (!state.saved.size && state.savedUnread) {
+      state.savedUnread = false;
+      storageSet(SAVED_UNREAD_KEY, false);
+    }
     toast('저장함에서 뺐어요');
   } else {
     const item = findItem(id);
     if (!item) return;
     state.saved.set(id, { item, savedAt: Date.now() });
+    /* v4.5.3 — 새로 담은 글이 있으면 독 저장함 아이콘에 작은 점 표시 */
+    state.savedUnread = true;
+    storageSet(SAVED_UNREAD_KEY, true);
     toast('저장함에 담았어요');
   }
   // v3.3 — 북마크 톡! 팝(1 → 1.22 → 1) + 색 채움 + 진동 8
@@ -1647,6 +1687,7 @@ function toggleBookmark(id) {
   haptic(8);
   storageSet(SAVED_KEY, [...state.saved.values()]);
   render();
+  if (!wasSaved && state.tab !== 'saved') renderSavedDot({ pop: true });
 }
 
 async function copyText(text) {
@@ -1720,13 +1761,49 @@ function viewKey() {
   return `${state.tab}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}|${state.sortMode}`;
 }
 
+/* v4.5.3 — 앱 재오픈 복원용: 마지막 탭 · 정렬 · 스크롤 위치를 localStorage 에 저장 */
+function persistLastView(scrollY = window.scrollY || 0) {
+  storageSet(LAST_VIEW_KEY, {
+    tab: LAST_TABS.includes(state.tab) ? state.tab : 'all',
+    sort: state.sortMode,
+    scrollY: Math.max(0, Math.round(Number(scrollY) || 0)),
+  });
+}
+
 function saveScroll() {
-  state.scrollMem.set(viewKey(), Math.max(0, Math.round(window.scrollY || 0)));
+  const y = Math.max(0, Math.round(window.scrollY || 0));
+  state.scrollMem.set(viewKey(), y);
+  persistLastView(y);
 }
 
 function restoreScroll() {
   const y = state.scrollMem.get(viewKey()) || 0;
   window.scrollTo(0, y);
+  persistLastView(y);
+}
+
+/* v4.5.3 — 첫 렌더가 끝난 뒤 requestAnimationFrame 1회로만 복원.
+   그 사이 사용자가 다른 탭·필터로 이동했거나 직접 스크롤했으면 건너뛴다 (0 · 저장함 탭도 안전하게 생략). */
+let initialRestoreRaf = 0;
+function cancelInitialRestore() {
+  if (initialRestoreRaf) cancelAnimationFrame(initialRestoreRaf);
+  initialRestoreRaf = 0;
+  state.restoreY = 0;
+}
+function restoreInitialScroll() {
+  const y = state.restoreY;
+  state.restoreY = 0;
+  if (!(y > 0) || state.tab === 'saved') return;
+  const key = viewKey();
+  if (initialRestoreRaf) cancelAnimationFrame(initialRestoreRaf);
+  initialRestoreRaf = requestAnimationFrame(() => {
+    initialRestoreRaf = 0;
+    if (state.tab === 'saved' || viewKey() !== key) return;
+    if ((window.scrollY || 0) > 8) return;
+    window.scrollTo(0, y);
+    state.scrollMem.set(key, y);
+    persistLastView(y);
+  });
 }
 
 /** v4.3 — 다른 화면·원문을 보고 돌아와 보던 자리로 복귀했으면 한 줄 (4초 안 중복 방지) */
@@ -1778,6 +1855,7 @@ function applySortMode(mode) {
   const next = normalizeSortMode(mode);
   if (state.sortMode === next) return;
   saveScroll();
+  cancelInitialRestore();
   state.sortMode = next;
   storageSet(SORT_KEY, next);
   state.animateNext = true; // 전환 시 카드 스태거 페이드 업
@@ -1953,6 +2031,7 @@ function animateFeedFade() {
 function setTab(tab) {
   if (state.tab === tab) return;
   saveScroll();
+  cancelInitialRestore();
   closeNextBar();
   state.tab = tab;
   /* v4.5 — 탭을 바꿀 때 이전에 골랐던 커뮤니티 필터(state.site)는 항상 리셋 (빈 화면·혼동 0)
@@ -1962,7 +2041,13 @@ function setTab(tab) {
     state.topic = null;
     state.kwNewOnly = false;
   }
-  if (tab === 'saved') state.savedSeg = 'bookmark';
+  if (tab === 'saved') {
+    state.savedSeg = 'bookmark';
+    /* v4.5.3 — 저장함 진입: 새 북마크 점 해제 + 저장함은 항상 맨 위부터 (안전 처리) */
+    state.savedUnread = false;
+    storageSet(SAVED_UNREAD_KEY, false);
+    state.scrollMem.set(viewKey(), 0);
+  }
   state.menuId = null;
   state.animateNext = true;
   haptic(10);
@@ -1974,6 +2059,7 @@ function setTab(tab) {
 function setSite(site) {
   if (state.site === site) return;
   saveScroll();
+  cancelInitialRestore();
   closeNextBar();
   state.site = site;
   state.kwNewOnly = false; // v3.4 — 커뮤니티 칩을 바꾸면 관심 키워드 새 글 필터는 해제
@@ -2002,6 +2088,7 @@ function setSavedSeg(seg) {
 /* v3.5 — 홈 상단 '최근 본 글' 바 탭 → 저장함 > 최근 본 글 로 바로 이동 */
 function openRecentHistory() {
   saveScroll();
+  cancelInitialRestore();
   closeNextBar();
   state.tab = 'saved';
   state.savedSeg = 'recent';
@@ -2010,14 +2097,19 @@ function openRecentHistory() {
   state.kwNewOnly = false;
   state.menuId = null;
   state.animateNext = false;
+  /* v4.5.3 — 저장함 진입이므로 새 북마크 점 해제 */
+  state.savedUnread = false;
+  storageSet(SAVED_UNREAD_KEY, false);
   haptic(10);
   render();
   window.scrollTo(0, 0);
+  persistLastView(0);
 }
 
 /* v3.5 — 좌상단 '오탑 오늘의탑' 로고 탭: 전체 · 맨 위로 복귀 */
 function goHome() {
   saveScroll();
+  cancelInitialRestore();
   closeNextBar();
   state.tab = 'all';
   state.savedSeg = 'bookmark';
@@ -2029,6 +2121,7 @@ function goHome() {
   haptic(10);
   render();
   state.scrollMem.set(viewKey(), 0);
+  persistLastView(0);
   window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   toast('전체 · 맨 위로');
 }
@@ -2152,11 +2245,13 @@ function pickSiteFromSheet(site) {
   }
 }
 
-/* v3.2.1 — '지금 동시 화제' 칩 필터 켜기/끄기 (같은 칩을 한 번 더 누르면 해제) */
+/* v3.2.1 — '지금 동시 화제' 칩 필터 켜기/끄기 (같은 칩을 한 번 더 누르면 해제)
+   v4.5.3 — '지금 화제' 칩은 주제 필터: 선택/해제해도 현재 정렬(state.sortMode)은 절대로 바꾸지 않는다 */
 function setTopic(kw) {
   const next = kw && state.topic !== kw ? kw : null;
   if (next === state.topic) return;
   saveScroll();
+  cancelInitialRestore();
   closeNextBar();
   state.topic = next;
   if (next) state.kwNewOnly = false; // v3.4 — 두 필터를 겹치지 않게
@@ -2165,8 +2260,16 @@ function setTopic(kw) {
   render();
   animateFeedFade();
   restoreScroll();
-  if (state.topic) toast(`‘${state.topic}’ 관련 글 ${state.visibleIds.length}개만 모았어요`);
-  else toast('전체 목록으로 돌아왔어요');
+  if (state.topic) {
+    /* v4.5.3 — 주제 필터를 처음 누를 때만 1회 안내 (정렬은 그대로라는 걸 알려 준다) */
+    if (!state.topicTipShown) {
+      state.topicTipShown = true;
+      storageSet(TOPIC_TIP_KEY, true);
+      toast(`‘${state.topic}’ 글만 필터링했어요 · 정렬 유지`);
+    } else {
+      toast(`‘${state.topic}’ 관련 글 ${state.visibleIds.length}개만 모았어요`);
+    }
+  } else toast('전체 목록으로 돌아왔어요');
 }
 
 /* v3.4 — '내 키워드 새 글 N개' 필터 켜기/끄기 */
@@ -2174,6 +2277,7 @@ function toggleKwNew(force) {
   const next = typeof force === 'boolean' ? force : !state.kwNewOnly;
   if (next === state.kwNewOnly) return;
   saveScroll();
+  cancelInitialRestore();
   closeNextBar();
   state.kwNewOnly = next;
   if (next) state.topic = null;
@@ -2306,6 +2410,8 @@ function openItemFromBar(id) {
   syncRecentBar();
   updateNextBar();
   haptic(10);
+  /* v4.5.3 — 원문을 여는 순간 보던 위치를 저장 (재방문 복원용) */
+  saveScroll();
   const url = item.url ? cleanUrl(item.url) : '';
   if (url && !openExternal(url)) window.open(url, '_blank', 'noopener,noreferrer');
 }
@@ -2332,6 +2438,7 @@ function swipeSite(dir) {
   const next = order[idx + dir];
   if (next == null || next === state.site) return; // 끝 칩에서는 변화 없음
   saveScroll();
+  cancelInitialRestore();
   closeNextBar();
   state.site = next;
   state.animateNext = true;
@@ -3080,7 +3187,7 @@ function bindEvents() {
     const hit = e.target instanceof Element ? e.target.closest('a[data-action="open"]') : null;
     if (!hit) return;
     const card = hit.closest('.card');
-    if (card?.dataset.id) recordCardOpened(card.dataset.id);
+    if (card?.dataset.id) { saveScroll(); recordCardOpened(card.dataset.id); }
     /* v3.5 — 최근 본 글 히스토리에서 다시 열면 그 글이 맨 위로 */
     const rid = hit.dataset?.recentId;
     if (rid) touchRecent(rid);
@@ -3250,9 +3357,16 @@ function bindEvents() {
   el.readResetBtn?.addEventListener('click', resetReadHistory);
 
   // 창을 떠닐 때 보던 위치를 기억 → 돌아오면 그 자리 그대로 (이어보기)
+  // v4.5.3 — 앱을 완전히 닫았다 열어도 복원되도록 마지막 탭·정렬·스크롤을 250ms 간격으로 저장
   window.addEventListener('scroll', () => {
     if (state.leaving) return;
-    state.scrollMem.set(viewKey(), Math.max(0, Math.round(window.scrollY || 0)));
+    const y = Math.max(0, Math.round(window.scrollY || 0));
+    state.scrollMem.set(viewKey(), y);
+    const now = Date.now();
+    if (now - state.lastViewPersistAt >= 250) {
+      state.lastViewPersistAt = now;
+      persistLastView(y);
+    }
   }, { passive: true });
 
   // 온보딩 / 설정 시트
@@ -3341,6 +3455,8 @@ function bindEvents() {
 }
 
 async function init() {
+  /* v4.5.3 — 브라우저 자동 스크롤 복원 대신 저장해 둔 탭·정렬·스크롤 위치로 직접 복원 */
+  try { if ('scrollRestoration' in history) history.scrollRestoration = 'manual'; } catch { /* 무시 */ }
   for (const id of [
     'header', 'feed', 'tabbar', 'siteChips', 'updatedAt', 'totalCount', 'staleBadge', 'filterCount',
     'refreshBtn', 'openSavedBtn', 'settingsBtn', 'savedBadge', 'hideSensitive', 'clearSavedBtn', 'toast',
@@ -3360,6 +3476,8 @@ async function init() {
     'sortSeg',
     /* v4.5.1 */
     'allChip',
+    /* v4.5.3 */
+    'savedTabDot',
   ]) {
     el[id] = $(id);
   }
@@ -3417,11 +3535,26 @@ async function init() {
 
   // v3.2 설정 복원: 글씨 크기 · 관심/차단 키워드 · 읽은 글
   applyFontScale(storageGet(FONT_KEY, FONT_DEFAULT), { persist: false });
+  /* v4.5.3 — 마지막 탭·스크롤 위치·저장함 점·필터 첫 토스트 복원 */
+  state.topicTipShown = !!storageGet(TOPIC_TIP_KEY, false);
+  state.savedUnread = !!storageGet(SAVED_UNREAD_KEY, false);
+  const lastView = storageGet(LAST_VIEW_KEY, null);
+  if (lastView && typeof lastView === 'object') {
+    if (LAST_TABS.includes(lastView.tab)) state.tab = lastView.tab;
+    const lastY = Number(lastView.scrollY);
+    if (state.tab !== 'saved' && Number.isFinite(lastY) && lastY > 0) state.restoreY = Math.round(lastY);
+  }
+  if (state.tab === 'saved') {
+    state.savedSeg = 'bookmark';
+    state.savedUnread = false;
+    storageSet(SAVED_UNREAD_KEY, false);
+  }
   /* v4.5 — 정렬 방식 복원 (기본 인기순 · 급상승·최신순 선택은 기억 · 옛 'rank' → 'popular') */
-  const sortRaw = storageGet(SORT_KEY, SORT_DEFAULT);
+  const sortRaw = storageGet(SORT_KEY, (lastView && lastView.sort) || SORT_DEFAULT);
   state.sortMode = normalizeSortMode(sortRaw);
   if (sortRaw !== state.sortMode) storageSet(SORT_KEY, state.sortMode);
   renderSortSeg();
+  renderSavedDot();
   const hlRaw = storageGet(KW_HIGHLIGHT_KEY, []);
   const muteRaw = storageGet(KW_MUTE_KEY, []);
   state.hlKeywords = sanitizeKeywords(hlRaw, KW_HIGHLIGHT_MAX);
@@ -3454,8 +3587,10 @@ async function init() {
 
   const res = await loadFeed();
   state.animateNext = true; // v3.3 — 첫 화면 카드 스태거 페이드 업(첫 10장)
-  if (res.ok || res.kept) render();
-  else renderLoadError();
+  if (res.ok || res.kept) {
+    render();
+    restoreInitialScroll(); // v4.5.3 — 첫 렌더 완료 후 rAF 1회로 마지막 스크롤 위치 복원
+  } else renderLoadError();
   // 웹폰트가 준비되면 칩 너비가 바뀔 수 있어 화제 토글 버튼 노출을 다시 맞춘다
   document.fonts?.ready?.then(() => syncTrendToggle()).catch(() => {});
   // 탭 선택 바는 첫 위치를 잡은 뒤에야 transition을 켠다 (초기 슬라이드 방지)
