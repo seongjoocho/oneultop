@@ -116,6 +116,9 @@ INFO_JS = """() => {
     sheetOpen: document.getElementById('onboarding').classList.contains('is-open'),
     docW: document.documentElement.scrollWidth, winW: window.innerWidth,
     scrollY: Math.round(window.scrollY),
+    newChips: document.querySelectorAll('.feed .new-chip').length,
+    mynewChip: (() => { const e = document.querySelector('.mynew-chip'); return e ? e.textContent.trim() : null; })(),
+    oldTags: document.querySelectorAll('.feed .old-tag').length,
   };
 }"""
 
@@ -436,6 +439,20 @@ def main():
             check("J5 접기 복귀", "is-expanded" not in (j3["blockCls"] or ""))
         else:
             check("J4 지금 여러 곳에서 화제 펼치기", False, "trend toggle 없음")
+
+        # ───────────────────────── R. v3.1~v3.4 회귀: NEW 칩 · 내 키워드 새 글 ─────────────────────────
+        # 주의: reload 직전 pagehide 가 lastSeenAt 을 덮어쓰므로 init script 로 문서 시작 시점에 심는다
+        import datetime as _dt
+        _upd = _dt.datetime.fromisoformat(feed["meta"]["updatedAt"].replace("Z", "+00:00"))
+        _ls = int(_upd.timestamp() * 1000) - 30000
+        page.add_init_script("try { localStorage.setItem('oneultop.lastSeenAt.v1', '%d'); localStorage.setItem('oneultop.seen.v1', '[]'); localStorage.setItem('oneultop.keywords.highlight.v1', JSON.stringify(['한국은행'])); } catch (e) {}" % _ls)
+        page.reload(wait_until="domcontentloaded")
+        page.wait_for_timeout(300)
+        wait_cards(page)
+        page.wait_for_timeout(700)
+        r1 = page.evaluate(INFO_JS)
+        check("R1 v3.4 회귀 · NEW 칩 표시", r1["newChips"] > 0, f'newChips={r1["newChips"]}')
+        check("R2 v3.4 회귀 · '내 키워드 새 글' 칩 표시", r1["mynewChip"] is not None and "내 키워드 새 글" in r1["mynewChip"], str(r1["mynewChip"]))
 
         # ───────────────────────── K. 오프라인 배너 ─────────────────────────
         ctx_off = new_context(browser)
