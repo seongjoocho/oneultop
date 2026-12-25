@@ -1,0 +1,75 @@
+name: 오늘의탑 Android 릴리스 AAB 빌드 (서명)
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: versionCode (정수, 올릴 때마다 +1)
+        required: true
+        default: '1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oneultop-android-release
+  cancel-in-progress: false
+
+jobs:
+  build-aab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm ci
+      - run: npm test
+      - name: versionCode 반영
+        run: |
+          node -e "
+            const fs = require('fs');
+            const p = 'app.config.json';
+            const c = JSON.parse(fs.readFileSync(p, 'utf8'));
+            c.version.build = Number('${{ inputs.build_number }}');
+            fs.writeFileSync(p, JSON.stringify(c, null, 2) + '\n');
+          "
+      - run: npm run sync:android
+      - name: 업로드 키스토어 디코딩 및 keystore.properties 생성
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PW: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PW: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_B64" || { echo "Missing secret: ANDROID_KEYSTORE_BASE64"; exit 1; }
+          printf '%s' "$KEYSTORE_B64" | base64 -d > android/app/upload-keystore.jks
+          cat > android/keystore.properties <<EOF
+          storeFile=app/upload-keystore.jks
+          storePassword=${STORE_PW}
+          keyAlias=${KEY_ALIAS}
+          keyPassword=${KEY_PW}
+          EOF
+      - name: 서명된 릴리스 AAB 빌드
+        working-directory: mobile/android
+        run: sh ./gradlew --no-daemon bundleRelease
+      - name: 업로드 키 임시 파일 삭제
+        if: always()
+        run: rm -f android/app/upload-keystore.jks android/keystore.properties
+      - uses: actions/upload-artifact@v4
+        with:
+          name: oneultop-signed-aab-b${{ inputs.build_number }}
+          if-no-files-found: error
+          retention-days: 14
+          path: mobile/android/app/build/outputs/bundle/release/app-release.aab
