@@ -1,5 +1,7 @@
 /* ============================================================
-   오늘의탑 v4.5.4 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.5.5 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.5.5: 60분 안전 간격 쿨다운(meta.status[site].cooldown && blockedStreak 0)을 정상 수집 상태로 표시 —
+           칩 경고 점·'이전' 표시와 '연결이 잠시 지연되고 있어요' 배너 숨김 · ?v=455
    - v4.5.4: 정치·민감·욕설 필터 보강(우회 욕설·성인 · 김민석·암살·약물 투여·전라도·경상도·페미니스트) ·
            '지금 화제' 불용어 추가(가장·현재·명예회장·지역인재) · 저장함 탭 정렬 토글 숨김 · ?v=454
    - v4.5.3: 정렬/필터 역할 분리('정렬' 라벨 · 지금 화제=주제 필터 · 칩 선택/해제 시 정렬 유지 + 첫 토스트 1회) ·
@@ -546,6 +548,11 @@ function siteStatus(siteId) {
   return state.feed?.meta?.status?.[siteId] || null;
 }
 
+/** v4.5.5 — 60분 안전 간격 쿨다운(직전 성공 후 차단 없이 쉬는 중)은 정상 수집 상태로 본다 */
+function isHealthyCooldown(st) {
+  return !!(st && st.cooldown === true && Number(st.blockedStreak || 0) === 0);
+}
+
 /** 소스별 마지막 수집 시각(ISO) — status.updatedAt 우선, 없으면 checkedAt */
 function siteUpdatedIso(siteId) {
   const st = siteStatus(siteId);
@@ -556,6 +563,7 @@ function siteUpdatedIso(siteId) {
 function isOldSite(siteId) {
   const st = siteStatus(siteId);
   if (!st) return false;
+  if (isHealthyCooldown(st)) return false; // v4.5.5 — 정상 쿨다운은 '이전'으로 보지 않는다
   if (st.stale === true) return true;
   const t = Date.parse(siteUpdatedIso(siteId) || '');
   if (!Number.isFinite(t)) return false;
@@ -1027,12 +1035,15 @@ function renderChips() {
     /* v3.4 — 3시간 이상 지난 소스는 톤 다운 + '이전' 미니 라벨 */
     const old = isOldSite(s.id);
     const oldTag = old ? '<span class="chip-old">이전</span>' : '';
-    /* v3.5 — 소스별 수집 실패 점 (meta.status[id].ok === false) — v4.5 사람 말투 툴팁 */
+    /* v3.5 — 소스별 수집 실패 점 (meta.status[id].ok === false) — v4.5 사람 말투 툴팁
+       v4.5.5 — 60분 안전 간격 쿨다운(blockedStreak 0)은 정상 상태라 경고 점을 띄우지 않는다 */
     const st = siteStatus(s.id);
-    const failed = !!(st && st.ok === false);
+    const cooldownOk = isHealthyCooldown(st);
+    const failed = !!(st && st.ok === false && !cooldownOk);
     const warnTag = failed ? '<span class="chip-warn" aria-hidden="true"></span>' : '';
     const tip = failed
       ? `${s.name} · 연결이 잠시 지연되고 있어요`
+      : cooldownOk ? `${s.name} · 60분 간격 안전 수집 중`
       : old ? `${s.name} · 이전 데이터 (${relTime(siteUpdatedIso(s.id))})` : s.name;
     chips.push(`<button class="chip${active ? ' is-active' : ''}${old ? ' is-old' : ''}${failed ? ' is-failed' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}" title="${esc(tip)}">${esc(s.short || s.name)}${oldTag}${warnTag}</button>`);
   }
@@ -1081,7 +1092,8 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   /* v4.3 — 마지막 새로고침에서 새로 들어온 글: 왼쪽 파란 점 ● */
   const isFresh = state.refreshNewIds.has(item.id);
   const freshDot = isFresh ? '<i class="fresh-dot" aria-hidden="true"></i>' : '';
-  const oldSource = item.stale === true || isOldSite(item.site);
+  /* v4.5.5 — 정상 쿨다운으로 유지 중인 글은 '이전' 메타를 붙이지 않는다 */
+  const oldSource = (item.stale === true && !isHealthyCooldown(siteStatus(item.site))) || isOldSite(item.site);
   const cross = item.crossHot && item.crossHot.count >= 2 ? item.crossHot : null;
 
   /* v4.0 — 메타 한 줄: 에펨 · 3시간 전 · 댓글 244 · 조회 1.5만 (12.5px --sub tabular-nums)
@@ -1326,7 +1338,7 @@ function recentHistoryHTML() {
 function sourceWarnHTML() {
   if (state.tab === 'saved' || state.site === 'all') return '';
   const st = siteStatus(state.site);
-  if (!st || st.ok !== false) return '';
+  if (!st || st.ok !== false || isHealthyCooldown(st)) return ''; // v4.5.5 — 정상 쿨다운은 안내 배너 숨김
   const name = st.name || state.site;
   if (st.error) console.warn(`[오늘의탑] ${name} 수집 실패:`, st.error);
   return `<div class="source-warn" role="status">${esc(name)} 연결이 잠시 지연되고 있어요. 이전 글을 보여 드려요.</div>`;
@@ -1530,7 +1542,8 @@ function render() {
   if (state.site !== 'all' && !enabled.has(state.site)) state.site = 'all';
 
   renderUpdatedAt();
-  el.staleBadge.hidden = !(state.usingStale || items.some((it) => it.stale));
+  /* v4.5.5 — 정상 쿨다운으로 유지 중인 소스의 글은 '이전 목록' 배지에 반영하지 않는다 */
+  el.staleBadge.hidden = !(state.usingStale || items.some((it) => it.stale && !isHealthyCooldown(siteStatus(it.site))));
 
   /* v4.4 — 헤더 aria-label·title 안의 커뮤니티 필터명을 현재 선택에 맞춰 실시간 갱신 */
   const filterMeta = state.site === 'all' ? null : siteList().find((s) => s.id === state.site);
@@ -2077,7 +2090,7 @@ function setSite(site) {
   restoreScroll();
   /* v3.5 — 수집 실패한 소스 칩을 골랐으면 안내 (v4.5 — 사람 말투) */
   const st = site !== 'all' ? siteStatus(site) : null;
-  if (st && st.ok === false) toast(`${st.name || site} 연결이 잠시 지연되고 있어요`);
+  if (st && st.ok === false && !isHealthyCooldown(st)) toast(`${st.name || site} 연결이 잠시 지연되고 있어요`);
 }
 
 /* v3.5 — 저장함 세그먼트 전환: 북마크 | 최근 본 글 */
