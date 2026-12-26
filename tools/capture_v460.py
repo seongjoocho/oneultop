@@ -136,12 +136,11 @@ def main():
     st = feed["meta"]["status"]
     new_status_ok = all(
         st.get(sid, {}).get("ok") is True
-        and st.get(sid, {}).get("count") == len([i for i in feed["items"] if i["site"] == sid])
-        and len([i for i in feed["items"] if i["site"] == sid]) > 0
+        and st.get(sid, {}).get("count", 0) >= len([i for i in feed["items"] if i["site"] == sid]) > 0
         for sid in NEW_SITES
     )
-    check("신규 5곳 status ok=true · count = items 수 · items 존재",
-          new_status_ok, " · ".join(f"{sid} {st.get(sid, {}).get('count')}" for sid in NEW_SITES))
+    check("신규 5곳 status ok=true · count ≥ items 수 (교차 중복 병합으로 빠진 항목 반영) · items 존재",
+          new_status_ok, " · ".join(f"{sid} {st.get(sid, {}).get('count')}/{len([i for i in feed['items'] if i['site'] == sid])}" for sid in NEW_SITES))
     new_items = [i for i in feed["items"] if i["site"] in NEW_SITES]
     nsfw_hits = [i["title"] for i in new_items if NSFW_RE.search(f"{i['title']} {i.get('category') or ''}")]
     check("feed.json 신규 5곳 제목·태그에 성인·NSFW 표시어 0건 (App Store 1.2)",
