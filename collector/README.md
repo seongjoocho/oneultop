@@ -1,6 +1,6 @@
-# 오늘의탑 — 14곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v3.6)
+# 오늘의탑 — 17곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.5.9)
 
-`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학` 14개 커뮤니티의 인기글을 순차 수집해서
+`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드` 17개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
@@ -119,13 +119,16 @@ oneultop/
 | **82쿡**(v3.5) | `https://www.82cook.com/entiz/enti.php?bn=15` | `<div id="bbs"><table>` · `td.title > a[read.php?bn=15&num=…]`, `<em>N</em>` 댓글, `td.regdate`, 마지막 `td.numbers` 조회 (공지 `tr.noticeList` 제외) | ⚠️ 이 환경 연결 타임아웃(19:37 실측 HTML로 파서 검증 완료) | ✅ 수집 기대 |
 | **SLR클럽**(v3.5) | `https://www.slrclub.com/bbs/zboard.php?id=hot_article` | `td.list_ctgry` 행 · `td.sbj > a[vx2.php…no=]`, 링크 뒤 `[N]` 댓글, `td.list_date`/`list_vote`/`list_click` (정치게시판 → `sensitive` 플래그) | ✅ **성공 30건** | ✅ 그대로 성공 |
 | **웃긴대학**(v3.5 · 국내) | `https://web.humoruniv.com/board/humor/list.html?table=pds` | `tr#li_chk_pds-<번호>` 행 · `span#title_chk_*` 제목, `span.list_comment_num [N]`, `td.li_date`, 첫 `td.li_und` 조회, `span.o` 추천 | ⚠️ WAF 빈 페이지(해외 IP) — 브라우저 렌더 HTML로 파서 검증 | ✅ 국내 IP 수집 기대 |
+| **와이고수**(v4.5) | `https://ygosu.com/board/real_article` | `tr` 행 · `td.tit` 의 `span.category [말머리]` + `a(/board/<게시판>/<번호>/)`, `span.reply_cnt`, `td.read`/`td.date`/`td.vote` (공지·광고·엮게는 `adult` 플래그) | ✅ **성공 25건** | ✅ 그대로 성공 |
+| **블라인드**(v4.5.9) | `https://www.teamblind.com/kr/` | 홈 SSR `div.article` → `span.topic_tit` · `a.tit(/kr/post/<슬러그>)` · `span.like` · `a.cmt` · `a.pv`(24K→24000) · 광고 행 제외 · 중복 글 지표 병합 · 이미지 라벨 제거 · 인기 공식 H 순(상한 30건) · `time:null` | ✅ **성공 30건** (228건 중 상한) | ✅ 그대로 성공 |
+| **이토랜드 HIT**(v4.5.9) | `https://etoland.co.kr/hit/list` | 본문 `<ul>` `li` → `a(/hit/<게시판>/view/<슬러그>-<번호>)`, `span.truncate.font-semibold`, `span.comment-s (N)`, caption `|` 칸(상대시각·조회·추천·[태그], 핫딜 행은 하트/눈 아이콘 숫자 → `핫딜`) · **★ 제목·태그 성인·NSFW(`약후`·`그라비아`·`G컵`·`자위`·`섹시`·`골반` …) 하드 제외** | ✅ **성공 26건** (36건 중 NSFW 10건 제외) | ✅ 그대로 성공 |
 | **다모앙**(v3.5 · 국내 · **보류**) | `https://damoang.net/free` | `a.post-row` 행 · `.post-title(.post-title-read-dimmed)` · `[N]` 댓글 · `.mobile-meta`(조회/공감/시각) | ⚠️ Cloudflare 403 (해외 IP) | ⛔ **14곳 라인업에서 제외** (Cloudflare 차단 지속 · 파서만 코드에 보존) |
 | **알구몬**(v3.5 · 국내 · **보류**) | `https://www.algumon.com/n/deal` | `/n/deal/<번호>` 앵커 카드 · `title` 속성/앵커 텍스트 제목 · `댓글 N` · `N분 전` · 분류 `핫딜`(`hotdeal: true`) | ⚠️ 자체 차단 E001 (해외 IP) | ⛔ **14곳 라인업에서 제외** (봇 차단 지속 · 파서만 코드에 보존) |
 
 ### 동작 메모
 - **더쿠 curl 폴백**: 더쿠는 Node(undici) TLS 지문에만 `403 보안 검사중`을 줄 때가 있어, `403/430 + 챌린지 페이지`일 때 **같은 공개 페이지를 curl로 딱 1회** 더 요청합니다(우회·위조 아님). curl이 없거나 실패하면 원래 오류를 그대로 기록합니다.
 - **인코딩 자동 판별(`decodeBody`)**: BOM > XML 선언 > `<meta charset>` > Content-Type charset 순으로 선언을 보고, UTF-8·EUC-KR(EUC-KR/CP949) 후보를 모두 읽어 품질 점수(한글 +, U+FFFD·호환용 한자·제어문자 −)가 가장 높은 결과를 씁니다. 선언이 틀려도(헤더 euc-kr + 본문 UTF-8) 깨지지 않습니다. 깨진 문자가 남은 제목(`looksGarbled`)은 버립니다.
-- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 14곳 파서(＋보류 파서 2곳)와 중복 병합·`crosshot.mjs` 토큰화·샘플 기본값·fmkorea 쿨다운을 검증합니다(30개 테스트).
+- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 17곳 파서(＋보류 파서 2곳)와 중복 병합·`crosshot.mjs` 토큰화·샘플 기본값·fmkorea 쿨다운·★성인·NSFW 하드 필터를 검증합니다(35개 테스트).
 - **v3.5 중복 병합**: 서로 다른 사이트의 글이며 ① 정규화 URL(추적 파라미터 제거) 동일 또는 ② 정규화 제목 2-gram Dice 유사도 80%↑ → 댓글→조회→추천 순으로 높은 1개만 남기고 `alsoSites`에 다른 출처 사이트를 기록합니다. `applyCrossHot`은 `alsoSites`도 사이트 수에 세므로 병합돼도 'N곳 화제'가 유지됩니다.
 - **v3.5 불용어**: `고아원`·`메리크리스마스`·`남편이`·`선택적`·`싶어요`·`인체의`·`지급`·`드디어`·`아니다`·`업로드` 등 명사 우연 일치 제거 + **3자 이하 순수 영문 토큰(pop 등) 제외**(4자 이상만 인정).
 - **v3.1 클리앙**: `https://www.clien.net/service/board/park?od=T33`(공감순) → `div.list_item.symph_row[data-role=list-row]` 행, 제목 `span.subject_fixed`, 공감 `list_symph span`, 댓글 `data-comment-count`, 조회 `span.hit`("34.1 k" 표기 처리), 시각 `span.time`. 공지·홍보(`notice`·`hongbo`) 행 제외. 정치·민감 글은 `sensitive: true, sensitiveKind` 플래그.

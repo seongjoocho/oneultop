@@ -3,9 +3,10 @@ setlocal EnableExtensions
 cd /d "%~dp0.."
 
 rem ============================================================
-rem  Oneultop - ALL 15 sites collection + GitHub push (feed branch)
+rem  Oneultop - ALL 17 sites collection + GitHub push (feed branch)
 rem  Sites: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien,
-rem         bobaedream, instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu
+rem         bobaedream, instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu,
+rem         teamblind, etoland
 rem  1) git pull --ff-only origin main   (code only - main is never pushed)
 rem  2) git fetch origin feed + restore origin/feed:app/data/feed.json as seed
 rem  3) node collector/collect.mjs --delay=0 --no-samples   (all sites, default/all mode)
@@ -61,7 +62,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [3/4] Collect ALL 15 sites: collect.mjs --delay=0 --no-samples
+echo [3/4] Collect ALL 17 sites: collect.mjs --delay=0 --no-samples
 node collector/collect.mjs --delay=0 --no-samples
 set "RC=%ERRORLEVEL%"
 echo.
@@ -100,7 +101,7 @@ if not errorlevel 1 (
   echo No changes - skip commit and push.
   goto :cleanup
 )
-git -C "%WT%" commit -m "feed: auto collect - all 15 sites [galaxybook]"
+git -C "%WT%" commit -m "feed: auto collect - all 17 sites [galaxybook]"
 if errorlevel 1 (
   echo [oneultop] ERROR: git commit failed in the feed worktree.
   set "EXITCODE=1"
@@ -131,7 +132,7 @@ if not errorlevel 1 (
   echo Feed on origin/feed already matches - nothing left to push.
   goto :cleanup
 )
-git -C "%WT%" commit -m "feed: auto collect - all 15 sites [galaxybook]"
+git -C "%WT%" commit -m "feed: auto collect - all 17 sites [galaxybook]"
 if errorlevel 1 (
   echo [oneultop] ERROR: git commit failed on retry.
   set "EXITCODE=1"

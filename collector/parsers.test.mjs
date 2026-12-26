@@ -23,6 +23,11 @@ import {
   parseSlrclub,
   parseHumoruniv,
   parseYgosu,
+  parseTeamblind,
+  parseEtoland,
+  isAdultNsfw,
+  NSFW_ADULT_RE,
+  NSFW_ADULT_WORDS,
   parseDamoang,
   parseAlgumon,
   mergeCrossSiteDuplicates,
@@ -572,4 +577,91 @@ test('v4.5.6 curl 응답 파싱: 마지막 __HTTP_STATUS__:200 마커로 상태�
   // 본문에 같은 문자열이 있어도 마지막 마커를 쓴다 · 마커가 없으면 null
   assert.equal(parseCurlOutput(Buffer.from('a__HTTP_STATUS__:999 b\n__HTTP_STATUS__:200')).status, 200);
   assert.equal(parseCurlOutput(Buffer.from('<html>200</html>')), null);
+});
+
+/* ─────────────────────────── v4.5.9 신규 2곳 파서 (블라인드 · 이토랜드 HIT) ─────────────────────────── */
+
+test('v4.5.9 블라인드: div.article 에서 광고 행 제외, 토픽·제목·좋아요·댓글·조회수(24K) 병합, 이미지 라벨 제거', () => {
+  const items = parseTeamblind(fixture('teamblind-home.html'));
+  assert.equal(items.length, 12); // 16개 article − 광고 1 − 중복 2쌍 − NSFW 1
+  assert.ok(items.every((it) => /^teamblind-[a-z0-9]+$/.test(it.id)));
+  assert.ok(items.every((it) => it.url.startsWith('https://www.teamblind.com/kr/post/')));
+  assert.ok(items.every((it) => !/광고|coupang|이미지 첨부글/.test(it.title)), '광고 행·아이콘 라벨이 남음');
+  assert.ok(items.every((it) => it.time === null), '목록에 작성 시각이 없어 time 은 null');
+  // 인기순 1위: 토픽 베스트의 좋아요·댓글 + 주제 목록의 조회수를 합친 글
+  const top = items[0];
+  assert.equal(top.id, 'teamblind-zck6x0gz');
+  assert.equal(top.title, '데이트비용 반반하는 남자는');
+  assert.equal(top.category, '썸·연애');
+  assert.equal(top.comments, 172);
+  assert.equal(top.votes, 95);
+  assert.equal(top.views, 6675);
+  // 24K → 24000 · 19K → 19000
+  assert.equal(items.find((it) => it.id === 'teamblind-mfm5dqys').views, 24000);
+  assert.equal(items.find((it) => it.id === 'teamblind-zqpis3ly').views, 19000);
+  // 제목 안 아이콘 라벨(<i class="ico ico-img"><em class="blind">이미지 첨부글</em></i>) 제거
+  assert.equal(items.find((it) => it.id === 'teamblind-tuh8xr0m').title, '어깨완 멜크크🎄🎄');
+  assert.equal(items.find((it) => it.id === 'teamblind-tuh8xr0m').comments, 197);
+  // Blind Alter(지표 없음) + 주제 목록(조회수) 중복 → 조회수만 채워 합침
+  assert.equal(items.find((it) => it.id === 'teamblind-gi7a8cfw').views, 53);
+  // 지표가 없는 글은 맨 뒤
+  assert.equal(items[items.length - 1].id, 'teamblind-6pivgjo1');
+  assert.equal(items[items.length - 1].comments, null);
+  // 하드 필터: 성인 표시 제목('나 섹시한 남자 좋아하네') 제외
+  assert.ok(!items.some((it) => /섹시한 남자/.test(it.title)));
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category)));
+});
+
+test('v4.5.9 이토랜드 HIT: 목록 li 파싱 + ★성인·약후 하드 필터(제목·태그) — 7건 제외 6건 유지', () => {
+  const items = parseEtoland(fixture('etoland-hit.html'));
+  assert.equal(items.length, 6); // 13개 글 − NSFW 7건 (스켈레톤 li 는 글 0건으로 무시)
+  assert.deepEqual(items.map((it) => it.id), [
+    'etoland-9689197', // 핫딜 행 (태그 없음 · 하트/눈 아이콘 숫자)
+    'etoland-9690938', // 게임
+    'etoland-9690760', // 유머
+    'etoland-9688543', // 유머
+    'etoland-9689211', // 핫딜 [핫딜] 태그
+    'etoland-9690619', // 유머
+  ]);
+  // 핫딜 행: 태그 없이 하트(추천)·눈(조회) 아이콘 숫자 → category '핫딜', 22시간전
+  const hot = items[0];
+  assert.equal(hot.title, '선착순특가) 윔지스 밸류백 천연덴탈껌 강아지, 악어 S, 360g, 1개');
+  assert.equal(hot.category, '핫딜');
+  assert.equal(hot.comments, 35);
+  assert.equal(hot.votes, 31);
+  assert.equal(hot.views, 358);
+  assert.equal(hot.time, '22시간 전');
+  // 일반 행: 제목·댓글·조회·추천·상대시각·[태그]
+  const poe = items[1];
+  assert.equal(poe.title, 'POE2 시작 했는데, 엄청 어렵네요.');
+  assert.equal(poe.url, 'https://etoland.co.kr/hit/freebbs/view/poe2-%EC%8B%9C%EC%9E%91-%ED%96%88%EB%8A%94%EB%8D%B0-%EC%97%84%EC%B2%AD-%EC%96%B4%EB%A0%B5%EB%84%A4%EC%9A%94-9690938');
+  assert.equal(poe.category, '게임');
+  assert.equal(poe.comments, 12);
+  assert.equal(poe.views, 622);
+  assert.equal(poe.votes, 5);
+  assert.equal(poe.time, '1분 전');
+  // [약후] 태그 글(제목에 성인 단어가 없어도)과 성인성 제목 모두 완전히 빠진다
+  const joined = items.map((it) => `${it.title} ${it.category}`).join('\n');
+  for (const bad of [/약후/, /그라비아/, /G컵/, /자위/, /섹시/, /골반/, /슴으로/]) {
+    assert.ok(!bad.test(joined), `성인 글 잔존: ${bad}`);
+  }
+  for (const droppedId of ['etoland-9689754', 'etoland-9689912', 'etoland-9687712', 'etoland-9690459', 'etoland-9687272', 'etoland-9690600']) {
+    assert.ok(!items.some((it) => it.id === droppedId), `필터돼야 할 글: ${droppedId}`);
+  }
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category)));
+});
+
+test('v4.5.9 성인·NSFW 필터: 표시어 19개(꼴은 꼴림·꼴려 활용형만) 모두 잡고, 일반 제목은 통과 (App Store 1.2)', () => {
+  const words = ['약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G컵', '노출', '야짤', '야동', '몸매', '비키니', '가슴', '골반', '란제리', '속옷'];
+  assert.equal(NSFW_ADULT_WORDS.length, 19);
+  assert.ok(NSFW_ADULT_RE instanceof RegExp);
+  for (const w of words) assert.equal(isAdultNsfw(`오늘의 글 ${w} 입니다`), true, `필터 누락: ${w}`);
+  assert.equal(isAdultNsfw('G 컵 산타'), true); // 띄어쓰기 변형
+  // '꼴' 은 꼴리다 활용형만 잡는다 ('닮은 꼴'·'꼴찌' 같은 일상어 오탐 방지)
+  for (const bad of ['꼴림 주의', '꼴려서 미치겠다', '꼴린다 진짜']) assert.equal(isAdultNsfw(bad), true, `필터 누락: ${bad}`);
+  for (const ok of ['떠오르는 한가인 닮은 꼴 아이돌', '꼴찌 탈출기', '꼴값 하지마']) assert.equal(isAdultNsfw(ok), false, `오탐: ${ok}`);
+  assert.equal(isAdultNsfw('평범한 제목', '약후'), true); // 태그만 성인 표시인 글
+  for (const ok of ['POE2 시작 했는데, 엄청 어렵네요.', '인도 사원의 신자들을 위한 목욕장소', '선착순특가) 완도산 파래김, 100매, 1팩', '요즘 고기집에 손님이 없는 이유가..', '집에서 신발 벗는 문화 때문에 싸우고 있다는 미국.']) {
+    assert.equal(isAdultNsfw(ok, '유머'), false, `오탐: ${ok}`);
+  }
 });

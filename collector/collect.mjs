@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 15개 커뮤니티 통합 수집기 (v4.5)
+ * 오늘의탑 — 17개 커뮤니티 통합 수집기 (v4.5.9)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
+ *        · 블라인드(v4.5.9) · 이토랜드 HIT(v4.5.9 · 성인·약후 하드 필터)
  *        (보류: 다모앙·알구몬 — Cloudflare/봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
- * 출력 : ../app/data/feed.json  (+ 15곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
+ * 출력 : ../app/data/feed.json  (+ 17곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (15곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (17곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500
  *
@@ -55,7 +56,7 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      15개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      17개 사이트 전체 수집 → ../app/data/feed.json
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
@@ -63,7 +64,7 @@ if (OPTS.help) {
   node collect.mjs --force               fmkorea 쿨다운(성공 후 60분 · 차단 백오프) 무시하고 바로 요청
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
-           instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu
+           instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland
   (보류: damoang, algumon — Cloudflare/봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)`);
   process.exit(0);
 }
@@ -1303,6 +1304,191 @@ function parseYgosu(html) {
   return dedupe(items);
 }
 
+/* ─────────────────────────── v4.5.9 신규: 블라인드 · 이토랜드 HIT ─────────────────────────── */
+
+/* ★ App Store 1.2 성인·NSFW 하드 필터 — 이토랜드 [약후] 태그·성인성 제목은 앱의 '숨기기' 토글과 무관하게
+   수집 단계에서 완전히 제외한다. 목록을 유지보수하기 쉽게 단어 배열로 두고 정규식은 한 번만 만든다.
+   정규식 조각은 2개만: 'G\\s?컵'(G컵·G 컵) · '꼴(?:림|리|려…)' — '닮은 꼴·꼴찌' 같은 일상어와 겹쳐 꼴리다 활용형만 잡는다.
+   검사 대상: 제목 + 태그(분류). */
+const NSFW_ADULT_WORDS = [
+  '약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G\\s?컵',
+  '노출', '야짤', '야동', '꼴(?:림|리|려|린다|리네|리겠|리지)', '몸매', '비키니', '가슴', '골반', '란제리', '속옷',
+];
+const NSFW_ADULT_RE = new RegExp(NSFW_ADULT_WORDS.join('|'), 'i');
+function isAdultNsfw(...parts) {
+  return parts.some((p) => p != null && NSFW_ADULT_RE.test(String(p)));
+}
+
+/**
+ * 블라인드 (www.teamblind.com/kr/) — 홈 피드 SSR HTML
+ * - div.article 블록마다: span.topic_tit(토픽) · a.tit(/kr/post/<슬러그>) 제목 · span.like(좋아요) · a.cmt(댓글) · a.pv(조회수)
+ * - 토픽 베스트(좋아요·댓글) · Blind Alter 최신 글 · 주제별 목록(조회수)에 같은 글이 겹쳐 나오므로
+ *   슬러그 꼬리 ID 로 합치고 비어 있는 지표(좋아요·댓글·조회수)를 서로 채운다.
+ * - '광고' 행(쿠팡 링크)은 제외 · 제목 안 아이콘 라벨(<i class="ico ico-img"><em class="blind">이미지 첨부글</em></i>)은 지운다.
+ * - 목록 HTML 에 작성 시각이 없어 time 은 null. 인기순 정렬은 앱 인기 공식과 같은
+ *   H = ln(1+댓글) + 0.6·ln(1+좋아요) + 0.25·ln(1+조회) (상한 30건은 withRank 가 자른다).
+ * - 성인 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseTeamblind(html) {
+  const src = String(html);
+  const tokenRe = /<div class="(topic-list[^"]*)"|<div\b[^>]*class="article"[^>]*>/gi;
+  const tokens = [];
+  let m;
+  while ((m = tokenRe.exec(src))) tokens.push({ idx: m.index, end: tokenRe.lastIndex, section: m[1] });
+
+  const byKey = new Map();
+  const order = [];
+  let section = null;
+  const numFrom = (mm) => (mm ? parseCountText(cleanText(mm[1].replace(/<i\b[^>]*>[\s\S]*?<\/i>/gi, ' '))) : null);
+
+  for (let i = 0; i < tokens.length; i++) {
+    const t = tokens[i];
+    if (t.section !== undefined) {
+      const head = src.slice(t.idx, t.idx + 500);
+      const hm = head.match(/<span class="topic-name">([\s\S]*?)<\/span>/);
+      section = hm ? cleanText(hm[1]) || null : null;
+      continue;
+    }
+    const nextIdx = i + 1 < tokens.length ? tokens[i + 1].idx : src.length;
+    const block = src.slice(t.end, Math.min(nextIdx, t.end + 6000));
+    const aM = block.match(/<a\b([^>]*href="\/kr\/post\/[^"]+"[^>]*)>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const href = decodeEntities((aM[1].match(/href="([^"]+)"/) || [])[1] || '');
+    let slug = href.split('/kr/post/')[1] || '';
+    try { slug = decodeURIComponent(slug); } catch { /* 인코딩이 깨져도 꼬리 ID 로 계속 */ }
+    slug = slug.split(/[?#]/)[0];
+    const key = slug.includes('-') ? slug.slice(slug.lastIndexOf('-') + 1) : slug;
+    if (!key) continue;
+
+    const title = cleanText(aM[2].replace(/<i\b[^>]*>[\s\S]*?<\/i>/gi, ' ')).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const topicM = block.match(/<span class="topic_tit">([\s\S]*?)<\/span>/);
+    const category = topicM ? cleanText(topicM[1]) || null : section;
+    if (category === '광고') continue; // 쿠팡 광고 행
+
+    const comments = numFrom(block.match(/<a\b[^>]*class="[^"]*\bcmt\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i));
+    const votes = numFrom(block.match(/<span\b[^>]*class="[^"]*\blike\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i));
+    const views = numFrom(block.match(/<a\b[^>]*class="[^"]*\bpv\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i));
+
+    const prev = byKey.get(key);
+    if (prev) {
+      if (prev.comments == null && comments != null) prev.comments = comments;
+      if (prev.votes == null && votes != null) prev.votes = votes;
+      if (prev.views == null && views != null) prev.views = views;
+      if (!prev.category && category) prev.category = category;
+      continue;
+    }
+    if (isAdultNsfw(title, category)) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+    const item = {
+      id: `teamblind-${key}`,
+      site: 'teamblind',
+      title,
+      url: `https://www.teamblind.com${href}`,
+      comments,
+      views,
+      votes,
+      time: null,
+      category: category || null,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    };
+    byKey.set(key, item);
+    order.push(item);
+  }
+
+  const heat = (it) => 1.0 * Math.log1p(it.comments || 0) + 0.6 * Math.log1p(it.votes || 0) + 0.25 * Math.log1p(it.views || 0);
+  return order.map((it, i) => ({ it, i, h: heat(it) }))
+    .sort((a, b) => b.h - a.h || a.i - b.i)
+    .map((x) => x.it);
+}
+
+/**
+ * 이토랜드 HIT (etoland.co.kr/hit/list) — Next.js SSR 목록
+ * - 본문 목록 <ul class=""> 안 <li> 중 <a href="/hit/<게시판>/view/<슬러그>-<번호>"> 행만 읽는다.
+ *   (스켈레톤 자리표시 <li>, 하단 '오늘의 HIT 10'·푸터 목록은 범위 밖)
+ * - 제목 span.truncate.font-semibold · 댓글 span.comment-s (N) · caption-m 의 | 구분 칸:
+ *   상대시각(1분전·22시간전) · 작성자 · 조회 N · 추천 N · [태그(유머·게임·약후…)]
+ *   핫딜 행은 라벨 없이 하트(추천)·눈(조회) 아이콘 뒤 숫자로 온다.
+ * - ★ App Store 1.2: 제목·태그에 성인/NSFW 표시(약후·그라비아·G컵·자위·섹시·골반 …)가 있으면 수집 단계에서 완전히 뺀다.
+ * - category = caption 의 [태그] (태그가 없는 핫딜 게시판 글은 '핫딜').
+ */
+function parseEtoland(html) {
+  const src = String(html);
+  // 본문 HIT 목록 ul 찾기: /hit/.../view/ 링크가 5개 이상인 첫 <ul> (없으면 링크가 있는 첫 <ul>, 그래도 없으면 전체)
+  let listInner = '';
+  const ulRe = /<ul\b[^>]*>([\s\S]*?)<\/ul>/gi;
+  let um;
+  while ((um = ulRe.exec(src))) {
+    const n = (um[1].match(/href="\/hit\/[a-z0-9_]+\/view\//g) || []).length;
+    if (n >= 5) { listInner = um[1]; break; }
+    if (n > 0 && !listInner) listInner = um[1];
+  }
+  if (!listInner) listInner = src;
+
+  const items = [];
+  const seen = new Set();
+  const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+  let m;
+  while ((m = liRe.exec(listInner))) {
+    const block = m[1];
+    const aM = block.match(/<a\b[^>]*href="(\/hit\/([a-z0-9_]+)\/view\/([^"]+))"/i);
+    if (!aM) continue; // 스켈레톤 자리표시
+    const href = decodeEntities(aM[1]);
+    const board = aM[2].toLowerCase();
+    const slugPart = aM[3];
+    const numM = slugPart.match(/-(\d+)(?:$|[?#])/);
+    const docId = numM ? numM[1] : slugPart.slice(-24);
+    if (seen.has(docId)) continue;
+
+    const tM = block.match(/<span\b[^>]*class="[^"]*\btruncate\b[^"]*\bfont-semibold\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    if (!tM) continue;
+    const title = cleanText(tM[1]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+
+    const cM = block.match(/<span\b[^>]*class="[^"]*\bcomment-s\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const comments = cM ? toInt(cleanText(cM[1])) : null;
+
+    let time = null;
+    let views = null;
+    let votes = null;
+    let tag = null;
+    const capM = block.match(/<div\b[^>]*class="[^"]*\bcaption-m\b[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+    if (capM) {
+      const segs = capM[1].split(/<span\b[^>]*>\s*\|\s*<\/span>/);
+      for (const seg of segs) {
+        const plain = cleanText(seg.replace(/<script[\s\S]*?<\/script>/gi, ' '));
+        if (/lucide-heart/.test(seg)) { votes = toInt(plain); continue; }
+        if (/lucide-eye/.test(seg)) { views = toInt(plain); continue; }
+        const vM = plain.match(/^조회\s*([\d,]+)$/);
+        if (vM) { views = toInt(vM[1]); continue; }
+        const rM = plain.match(/^추천\s*([\d,]+)$/);
+        if (rM) { votes = toInt(rM[1]); continue; }
+        const gM = plain.match(/^\[\s*(.+?)\s*\]$/);
+        if (gM) { tag = gM[1]; continue; }
+        if (/^(?:방금|\d+\s*(?:초|분|시간|일)\s*전)$/.test(plain)) time = plain.replace(/\s*전$/, ' 전');
+      }
+    }
+
+    if (isAdultNsfw(title, tag || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const category = tag || (board === 'hotdeal' ? '핫딜' : null);
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(docId);
+    items.push({
+      id: `etoland-${docId}`,
+      site: 'etoland',
+      title,
+      url: `https://etoland.co.kr${href}`,
+      comments,
+      views,
+      votes,
+      time,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
 /**
  * 다모앙 자유게시판 (damoang.net/free) — 해외 IP는 Cloudflare 챌린지로 막혀
  * 한국 IP(갤럭시북)에서만 수집된다. 마크업이 바뀌어도 동작하도록
@@ -1787,6 +1973,30 @@ function buildSites() {
         return { items: parseYgosu(text), httpStatus: status, bytes, ms };
       },
     },
+    /* ── v4.5.9 신규: 블라인드 (teamblind.com/kr) — 해외 IP에서도 200 · 로그인 없는 SSR 목록 ── */
+    {
+      id: 'teamblind',
+      name: '블라인드',
+      short: '블라인드',
+      group: 'humor',
+      url: 'https://www.teamblind.com/kr/',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseTeamblind(text), httpStatus: status, bytes, ms };
+      },
+    },
+    /* ── v4.5.9 신규: 이토랜드 HIT (etoland.co.kr/hit/list) — 성인·약후 글 하드 필터 ── */
+    {
+      id: 'etoland',
+      name: '이토랜드',
+      short: '이토랜드',
+      group: 'humor',
+      url: 'https://etoland.co.kr/hit/list',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseEtoland(text), httpStatus: status, bytes, ms };
+      },
+    },
   ];
 }
 
@@ -2119,6 +2329,11 @@ export {
   parseSlrclub,
   parseHumoruniv,
   parseYgosu,
+  parseTeamblind,
+  parseEtoland,
+  isAdultNsfw,
+  NSFW_ADULT_RE,
+  NSFW_ADULT_WORDS,
   parseDamoang,
   parseAlgumon,
   mergeCrossSiteDuplicates,
