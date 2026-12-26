@@ -1,5 +1,8 @@
 /* ============================================================
-   오늘의탑 v4.5.7 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.5.8 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.5.8: 교차 프로모 필(🛍️ 오늘의쇼핑 22곳 특가 → https://oneulshopping-app.vercel.app/?utm_source=oneultop&utm_medium=cross_ribbon · 앱 ot-app 에서는 숨김) ·
+           딥링크 ?tab=(all·humor·hotdeal) · ?sort=(popular·rising·latest) · 해시(#tab=…&sort=…) 초기 로드 적용(?onboarding=1 유지 · 저장 설정 미덮어쓰기) ·
+           OpenGraph/Twitter 카드 메타(index.html) · ?v=458
    - v4.5.7: 피드 라이브 읽기 — 배포본은 GitHub feed 브랜치 raw 와 main 브랜치 raw 를 함께 받아 meta.updatedAt 이 더 최신인 쪽 사용 ·
            실패/3초 타임아웃/오프라인/localhost·file:/네이티브 앱(ot-app)은 ./data/feed.json 폴백 · ?v=457
    - v4.5.6: 전·현직 대통령 정치 키워드 필터 보강(노무현·문재인·박근혜·이명박·김대중·김영삼·전두환·노태우·박정희·윤통 등) ·
@@ -85,6 +88,28 @@ const LAST_VIEW_KEY = 'oneultop.lastView.v1';
 const SAVED_UNREAD_KEY = 'oneultop.savedUnread.v1';
 const TOPIC_TIP_KEY = 'oneultop.topicTipShown.v1';
 const LAST_TABS = ['all', 'humor', 'hotdeal', 'saved'];
+
+/* v4.5.8 — 링크 딥링크: ?tab=(all·humor·hotdeal) · ?sort=(popular·rising·latest) · 해시(#tab=…&sort=…)도 동일 */
+const LINK_TABS = ['all', 'humor', 'hotdeal'];
+function readDeepLink() {
+  const out = { tab: '', sort: '' };
+  const parts = [location.search || '', (location.hash || '').replace(/^#/, '')];
+  for (const part of parts) {
+    if (!part) continue;
+    let q;
+    try { q = new URLSearchParams(part); } catch { continue; }
+    if (!out.tab) {
+      const tab = String(q.get('tab') || '').trim().toLowerCase();
+      if (LINK_TABS.includes(tab)) out.tab = tab;
+    }
+    if (!out.sort) {
+      const sort = String(q.get('sort') || '').trim().toLowerCase();
+      const norm = LEGACY_SORT[sort] || sort;
+      if (SORT_MODES.includes(norm)) out.sort = norm;
+    }
+  }
+  return out;
+}
 
 /* v4.2 — 애니메이션 (스태거: 행당 24ms · 최대 8행) */
 const STAGGER_MAX = 8;
@@ -3639,6 +3664,13 @@ async function init() {
   const sortRaw = storageGet(SORT_KEY, (lastView && lastView.sort) || SORT_DEFAULT);
   state.sortMode = normalizeSortMode(sortRaw);
   if (sortRaw !== state.sortMode) storageSet(SORT_KEY, state.sortMode);
+  /* v4.5.8 — 링크로 들어온 ?tab=·?sort= (또는 #tab=·#sort=) 는 마지막 보기·저장 설정보다 우선 (설정은 덮어쓰지 않음 · ?onboarding=1 은 그대로) */
+  const link = readDeepLink();
+  if (link.tab) {
+    state.tab = link.tab;
+    state.restoreY = 0; // 링크로 열면 이전 스크롤 위치를 되살리지 않는다
+  }
+  if (link.sort) state.sortMode = link.sort;
   renderSortSeg();
   renderSavedDot();
   const hlRaw = storageGet(KW_HIGHLIGHT_KEY, []);

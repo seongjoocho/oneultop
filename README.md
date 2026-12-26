@@ -1,6 +1,8 @@
 # 오늘의탑 (가칭) — 오늘의 인기글 TOP
 
 > 저장소: <https://github.com/seongjoocho/oneultop> (private) · 자동 수집: GitHub Actions(해외 10곳: 개드립·더쿠·네이트판·클리앙·보배드림·82쿡·인벤·MLB파크·인스티즈·SLR클럽, 30분마다) + 갤럭시북(국내 4곳: 에펨·루리웹·뽐뿌·웃긴대학, `collector/run_domestic.bat`)
+> **v4.5.8 (2026-12-26)**: **교차 프로모 필 + OG 카드 + 딥링크** — 헤더 바로 아래 얇은 Apple·토스 톤 필 `🛍️ 오늘의쇼핑 22곳 특가 →`(https://oneulshopping-app.vercel.app/?utm_source=oneultop&utm_medium=cross_ribbon · 새 창 · `html.ot-app` 앱에서는 CSS로 숨김 · 데스크톱 ≥460px에서는 부제 `무신사 · 29CM · 다이소몰 등` 노출) · `index.html`에 OpenGraph(`og:title`·`og:description`·`og:url`=`https://oneultop.vercel.app/`·`og:image`=`https://oneultop.vercel.app/icons/icon-512.png` 512×512·`og:type`) + `twitter:card=summary` · **딥링크** `?tab=`(`all`·`humor`·`hotdeal`) · `?sort=`(`popular`·`rising`·`latest`) · 해시(`#tab=humor&sort=rising`)도 동일 · 초기 로드에서 마지막 보기(`lastView`)보다 우선하지만 저장 설정은 덮어쓰지 않음 · `?onboarding=1` 그대로 · `?v=458`.
+> **v4.5.7 (2026-12-26)**: 피드 라이브 읽기(feed·main raw 중 최신 · 로컬/실패 폴백) · `collector/run_domestic.bat` 피드 푸시를 `feed` 브랜치로 전환.
 
 에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 **14개 커뮤니티**의 인기글을 한 화면에 모아 보는 모바일 퍼스트 앱과 14곳 통합 수집기입니다.
 **v4.4 교차 QA 전수 마감판**: 정치·민감·욕설 필터 보강(지지율·공화당·국힘·시신·살해·긴급체포·사체·글레·ㅅㅅ·좃창·강간·시국선언·성매매·약혐·정치인명 + 문맥 가드) · `지금 화제` 불용어(아니라·자신의·논란중인·있는거·나홀로·이렇게·올라온·거리로·이브에 + 조사·관형어)와 정치·민감 필터 통과 목록에서만 칩 생성 · 상단 `• N건` = 실제 보이는 카드 수 실시간 · 작성 시간 단일 형식(방금/N시간 전/N분 전/N일 전/MM-DD) · 히어로 메타 점 간격 · 칩 줄 페이드 마스크 · 웹 빈 `광고` 자리 숨김(앱 `ot-app.ot-banner`·`data-demo-ad` 만) · 저장함/핫딜 UX(칩 줄 숨김·`저장한 글 N` 중복 0·푸터 하단 정렬·핫딜 ∨ 숨김) · AI 티 0% 문구("읽기 편하게 취향대로 맞춰 두세요."·키워드 중복 설명 0·placeholder "예: 삼성, 특가, 할인"·"커뮤니티 선택"+× · 다크 슬림 스크롤바) · 웃긴글 탭 핫딜 제외 · ↑/↓ 44×44 히트박스 · 다크 세그먼트 `#93C5FD`(9.24:1) · 헤더 aria-label 실시간 · 커뮤니티명 정식명 통일 · `?v=440`.
@@ -34,6 +36,8 @@ work/oneultop/
 ├─ tools/capture_preview_v34.py  v3.4 검증 + 미리보기·스토어용 화면 캡처 (390×844 @2x)
 ├─ tools/capture_preview.py      390×844 @2x 미리보기 캡처 (임시 서버 기동 → 캡처 → 종료)
 ├─ tools/capture_preview_v3.py   v3 캡처(TOP·온보딩) + 동작 자동 검증
+├─ tools/capture_qa_v456.py     v4.5.6 QA — 정치 키워드 필터·지금 화제 불용어·콘솔/페이지 에러 0 (390×844)
+├─ tools/capture_v458.py        v4.5.8 검증 19항목 (OG 메타 · 교차 프로모 필 390/1280 · ot-app 숨김 · 딥링크 ?tab=·?sort=·# · ?onboarding=1 유지 · lastView 보존) + 스크린샷
 └─ collector/                    ← 14곳 통합 수집기
    ├─ collect.mjs                Node 18+ 무의존성 수집기 (순차 · 1.5~2초 딜레이 · 15초 타임아웃)
    ├─ samples.mjs                "예시" 카드 문구 — 로컬 미리보기(`--samples`) 전용 (라이브 feed.json 에는 절대 안 들어감)
