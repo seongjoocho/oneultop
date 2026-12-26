@@ -2,9 +2,9 @@
   "meta": {
     "app": "오늘의탑",
     "schema": 1,
-    "updatedAt": "2026-12-26T14:15:12.467Z",
-    "updatedAtKst": "2026-12-26 23:15 KST",
-    "collectorMs": 3418,
+    "updatedAt": "2026-12-26T14:18:40.563Z",
+    "updatedAtKst": "2026-12-26 23:18 KST",
+    "collectorMs": 3882,
     "sites": [
       {
         "id": "fmkorea",
@@ -95,14 +95,26 @@
         "name": "와이고수",
         "short": "와고",
         "group": "humor"
+      },
+      {
+        "id": "teamblind",
+        "name": "블라인드",
+        "short": "블라인드",
+        "group": "humor"
+      },
+      {
+        "id": "etoland",
+        "name": "이토랜드",
+        "short": "이토랜드",
+        "group": "humor"
       }
     ],
     "totals": {
-      "all": 370,
-      "real": 348,
+      "all": 425,
+      "real": 403,
       "stale": 22,
       "sample": 0,
-      "merged": 4
+      "merged": 1
     },
     "status": {
       "fmkorea": {
@@ -333,11 +345,53 @@
         "sample": false,
         "stale": false,
         "carriedOver": 0
+      },
+      "teamblind": {
+        "name": "블라인드",
+        "ok": true,
+        "count": 30,
+        "error": null,
+        "hint": null,
+        "httpStatus": 200,
+        "bytes": 781929,
+        "ms": 901,
+        "source": "https://www.teamblind.com/kr/",
+        "checkedAt": "2026-12-26T14:18:36.691Z",
+        "sample": false,
+        "stale": false,
+        "carriedOver": 0
+      },
+      "etoland": {
+        "name": "이토랜드",
+        "ok": true,
+        "count": 26,
+        "error": null,
+        "hint": null,
+        "httpStatus": 200,
+        "bytes": 634603,
+        "ms": 698,
+        "source": "https://etoland.co.kr/hit/list",
+        "checkedAt": "2026-12-26T14:18:39.495Z",
+        "sample": false,
+        "stale": false,
+        "carriedOver": 0
       }
     },
     "crossHot": {
       "minSites": 2,
       "topics": [
+        {
+          "keyword": "해리포터",
+          "count": 5,
+          "sites": [
+            "fmkorea",
+            "ruliweb",
+            "theqoo",
+            "ygosu",
+            "etoland"
+          ],
+          "posts": 5
+        },
         {
           "keyword": "한국은행",
           "count": 4,
@@ -350,13 +404,13 @@
           "posts": 6
         },
         {
-          "keyword": "해리포터",
+          "keyword": "대한항공",
           "count": 4,
           "sites": [
-            "fmkorea",
-            "ruliweb",
-            "theqoo",
-            "ygosu"
+            "instiz",
+            "humoruniv",
+            "teamblind",
+            "etoland"
           ],
           "posts": 4
         },
@@ -372,6 +426,17 @@
           "posts": 3
         },
         {
+          "keyword": "이전",
+          "count": 4,
+          "sites": [
+            "clien",
+            "bobaedream",
+            "mlbpark",
+            "teamblind"
+          ],
+          "posts": 7
+        },
+        {
           "keyword": "선물",
           "count": 4,
           "sites": [
@@ -381,6 +446,17 @@
             "inven"
           ],
           "posts": 5
+        },
+        {
+          "keyword": "계속",
+          "count": 4,
+          "sites": [
+            "natepann",
+            "mlbpark",
+            "slrclub",
+            "etoland"
+          ],
+          "posts": 4
         },
         {
           "keyword": "다른",
@@ -403,6 +479,37 @@
             "82cook"
           ],
           "posts": 4
+        },
+        {
+          "keyword": "인도",
+          "count": 4,
+          "sites": [
+            "dogdrip",
+            "mlbpark",
+            "humoruniv",
+            "etoland"
+          ],
+          "posts": 3
+        },
+        {
+          "keyword": "지방이전에",
+          "count": 3,
+          "sites": [
+            "theqoo",
+            "slrclub",
+            "teamblind"
+          ],
+          "posts": 2
+        },
+        {
+          "keyword": "공공기관",
+          "count": 3,
+          "sites": [
+            "bobaedream",
+            "slrclub",
+            "teamblind"
+          ],
+          "posts": 5
         },
         {
           "keyword": "사람이",
@@ -435,16 +542,6 @@
           "posts": 2
         },
         {
-          "keyword": "이전",
-          "count": 3,
-          "sites": [
-            "clien",
-            "bobaedream",
-            "mlbpark"
-          ],
-          "posts": 5
-        },
-        {
           "keyword": "사러",
           "count": 3,
           "sites": [
@@ -453,16 +550,6 @@
             "slrclub"
           ],
           "posts": 4
-        },
-        {
-          "keyword": "계속",
-          "count": 3,
-          "sites": [
-            "natepann",
-            "mlbpark",
-            "slrclub"
-          ],
-          "posts": 3
         },
         {
           "keyword": "극우",
@@ -475,31 +562,22 @@
           "posts": 3
         },
         {
+          "keyword": "최근",
+          "count": 3,
+          "sites": [
+            "dogdrip",
+            "instiz",
+            "etoland"
+          ],
+          "posts": 3
+        },
+        {
           "keyword": "보면",
           "count": 3,
           "sites": [
             "dogdrip",
             "clien",
             "instiz"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "인도",
-          "count": 3,
-          "sites": [
-            "dogdrip",
-            "mlbpark",
-            "humoruniv"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "지방이전에",
-          "count": 2,
-          "sites": [
-            "theqoo",
-            "slrclub"
           ],
           "posts": 2
         },
@@ -529,24 +607,6 @@
             "slrclub"
           ],
           "posts": 1
-        },
-        {
-          "keyword": "공공기관",
-          "count": 2,
-          "sites": [
-            "bobaedream",
-            "slrclub"
-          ],
-          "posts": 2
-        },
-        {
-          "keyword": "대한항공",
-          "count": 2,
-          "sites": [
-            "instiz",
-            "humoruniv"
-          ],
-          "posts": 2
         },
         {
           "keyword": "분위기를",
@@ -617,6 +677,24 @@
           "sites": [
             "natepann",
             "82cook"
+          ],
+          "posts": 2
+        },
+        {
+          "keyword": "공개된",
+          "count": 2,
+          "sites": [
+            "ygosu",
+            "etoland"
+          ],
+          "posts": 2
+        },
+        {
+          "keyword": "공부하",
+          "count": 2,
+          "sites": [
+            "humoruniv",
+            "etoland"
           ],
           "posts": 2
         },
@@ -693,6 +771,24 @@
           "posts": 2
         },
         {
+          "keyword": "좋아하",
+          "count": 2,
+          "sites": [
+            "ruliweb",
+            "etoland"
+          ],
+          "posts": 2
+        },
+        {
+          "keyword": "출퇴근",
+          "count": 2,
+          "sites": [
+            "inven",
+            "teamblind"
+          ],
+          "posts": 2
+        },
+        {
           "keyword": "탁재훈",
           "count": 2,
           "sites": [
@@ -718,67 +814,31 @@
             "instiz"
           ],
           "posts": 1
+        },
+        {
+          "keyword": "치밀어",
+          "count": 2,
+          "sites": [
+            "theqoo",
+            "teamblind"
+          ],
+          "posts": 1
         }
       ]
     },
     "merged": [
       {
-        "kept": "fmkorea-10693065157",
-        "keptSite": "fmkorea",
+        "kept": "teamblind-7jc3215o",
+        "keptSite": "teamblind",
         "dropped": [
-          "slrclub-1476384"
+          "theqoo-4444555638"
         ],
         "droppedSites": [
-          "slrclub"
+          "theqoo"
         ],
         "sites": [
-          "fmkorea",
-          "slrclub"
-        ],
-        "reason": "title"
-      },
-      {
-        "kept": "dogdrip-741458478",
-        "keptSite": "dogdrip",
-        "dropped": [
-          "humoruniv-1437655"
-        ],
-        "droppedSites": [
-          "humoruniv"
-        ],
-        "sites": [
-          "dogdrip",
-          "humoruniv"
-        ],
-        "reason": "title"
-      },
-      {
-        "kept": "dogdrip-741552506",
-        "keptSite": "dogdrip",
-        "dropped": [
-          "instiz-7940346"
-        ],
-        "droppedSites": [
-          "instiz"
-        ],
-        "sites": [
-          "dogdrip",
-          "instiz"
-        ],
-        "reason": "title"
-      },
-      {
-        "kept": "humoruniv-1437665",
-        "keptSite": "humoruniv",
-        "dropped": [
-          "instiz-7940353"
-        ],
-        "droppedSites": [
-          "instiz"
-        ],
-        "sites": [
-          "instiz",
-          "humoruniv"
+          "theqoo",
+          "teamblind"
         ],
         "reason": "title"
       }
@@ -1365,12 +1425,13 @@
       },
       "stale": true,
       "crossHot": {
-        "count": 4,
+        "count": 5,
         "sites": [
           "fmkorea",
           "ruliweb",
           "theqoo",
-          "ygosu"
+          "ygosu",
+          "etoland"
         ],
         "keyword": "해리포터"
       }
@@ -1525,11 +1586,12 @@
         "minutes": 0
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "dogdrip",
           "mlbpark",
-          "humoruniv"
+          "humoruniv",
+          "etoland"
         ],
         "keyword": "인도"
       }
@@ -1604,6 +1666,15 @@
         "votes": 0,
         "views": 0,
         "minutes": 0
+      },
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "dogdrip",
+          "instiz",
+          "etoland"
+        ],
+        "keyword": "최근"
       }
     },
     {
@@ -2682,12 +2753,13 @@
         "minutes": 0
       },
       "crossHot": {
-        "count": 4,
+        "count": 5,
         "sites": [
           "fmkorea",
           "ruliweb",
           "theqoo",
-          "ygosu"
+          "ygosu",
+          "etoland"
         ],
         "keyword": "해리포터"
       }
@@ -2738,6 +2810,14 @@
         "votes": 0,
         "views": 0,
         "minutes": 0
+      },
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "ruliweb",
+          "etoland"
+        ],
+        "keyword": "좋아하"
       }
     },
     {
@@ -3068,12 +3148,13 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 4,
+        "count": 5,
         "sites": [
           "fmkorea",
           "ruliweb",
           "theqoo",
-          "ygosu"
+          "ygosu",
+          "etoland"
         ],
         "keyword": "해리포터"
       }
@@ -3354,43 +3435,6 @@
           "inven"
         ],
         "keyword": "극우"
-      }
-    },
-    {
-      "id": "theqoo-4444555638",
-      "site": "theqoo",
-      "title": "[블라인드] 교직원공제회입니다. 지방이전에 화가 치밀어 오릅니다.",
-      "url": "https://theqoo.net/hot/4444555638",
-      "comments": 271,
-      "views": 35671,
-      "votes": null,
-      "time": "14:19",
-      "category": "이슈",
-      "siteName": "더쿠",
-      "short": "더쿠",
-      "group": "humor",
-      "rank": 16,
-      "collectedAt": "2026-12-26T14:15:12.467Z",
-      "firstSeen": "2026-12-26T07:45:06.448Z",
-      "prev": {
-        "comments": 267,
-        "votes": null,
-        "views": 33936,
-        "collectedAt": "2026-12-26T13:45:11.928Z"
-      },
-      "delta": {
-        "comments": 4,
-        "votes": 0,
-        "views": 1735,
-        "minutes": 30
-      },
-      "crossHot": {
-        "count": 2,
-        "sites": [
-          "theqoo",
-          "slrclub"
-        ],
-        "keyword": "지방이전에"
       }
     },
     {
@@ -4155,11 +4199,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "natepann",
           "mlbpark",
-          "slrclub"
+          "slrclub",
+          "etoland"
         ],
         "keyword": "계속"
       }
@@ -5868,11 +5913,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "clien",
           "bobaedream",
-          "mlbpark"
+          "mlbpark",
+          "teamblind"
         ],
         "keyword": "이전"
       }
@@ -5937,11 +5983,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "clien",
           "bobaedream",
-          "mlbpark"
+          "mlbpark",
+          "teamblind"
         ],
         "keyword": "이전"
       }
@@ -6773,10 +6820,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 2,
+        "count": 4,
         "sites": [
           "instiz",
-          "humoruniv"
+          "humoruniv",
+          "teamblind",
+          "etoland"
         ],
         "keyword": "대한항공"
       }
@@ -7682,11 +7731,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "natepann",
           "mlbpark",
-          "slrclub"
+          "slrclub",
+          "etoland"
         ],
         "keyword": "계속"
       }
@@ -7720,11 +7770,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "clien",
           "bobaedream",
-          "mlbpark"
+          "mlbpark",
+          "teamblind"
         ],
         "keyword": "이전"
       }
@@ -7961,11 +8012,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "dogdrip",
           "mlbpark",
-          "humoruniv"
+          "humoruniv",
+          "etoland"
         ],
         "keyword": "인도"
       }
@@ -9674,10 +9726,11 @@
         "minutes": 0
       },
       "crossHot": {
-        "count": 2,
+        "count": 3,
         "sites": [
           "bobaedream",
-          "slrclub"
+          "slrclub",
+          "teamblind"
         ],
         "keyword": "공공기관"
       }
@@ -9795,11 +9848,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 3,
+        "count": 4,
         "sites": [
           "natepann",
           "mlbpark",
-          "slrclub"
+          "slrclub",
+          "etoland"
         ],
         "keyword": "계속"
       }
@@ -10189,10 +10243,11 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 2,
+        "count": 3,
         "sites": [
           "theqoo",
-          "slrclub"
+          "slrclub",
+          "teamblind"
         ],
         "keyword": "지방이전에"
       }
@@ -10895,10 +10950,12 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 2,
+        "count": 4,
         "sites": [
           "instiz",
-          "humoruniv"
+          "humoruniv",
+          "teamblind",
+          "etoland"
         ],
         "keyword": "대한항공"
       }
@@ -10988,6 +11045,14 @@
         "votes": 14,
         "views": 1039,
         "minutes": 30
+      },
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "humoruniv",
+          "etoland"
+        ],
+        "keyword": "공부하"
       }
     },
     {
@@ -11190,12 +11255,13 @@
         "minutes": 30
       },
       "crossHot": {
-        "count": 4,
+        "count": 5,
         "sites": [
           "fmkorea",
           "ruliweb",
           "theqoo",
-          "ygosu"
+          "ygosu",
+          "etoland"
         ],
         "keyword": "해리포터"
       }
@@ -11925,6 +11991,1475 @@
         "votes": 0,
         "views": 77,
         "minutes": 30
+      }
+    },
+    {
+      "id": "teamblind-mfm5dqys",
+      "site": "teamblind",
+      "title": "작년 9월, 올 9월에 다 알려줬는데... 결론은 공부임.",
+      "url": "https://www.teamblind.com/kr/post/%EC%9E%91%EB%85%84-9%EC%9B%94-%EC%98%AC-9%EC%9B%94%EC%97%90-%EB%8B%A4-%EC%95%8C%EB%A0%A4%EC%A4%AC%EB%8A%94%EB%8D%B0-%EA%B2%B0%EB%A1%A0%EC%9D%80-%EA%B3%B5%EB%B6%80%EC%9E%84-mfm5dqys",
+      "comments": 616,
+      "views": 24000,
+      "votes": 338,
+      "time": null,
+      "category": "부동산",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 1,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-6rksw7l8",
+      "site": "teamblind",
+      "title": "공공기관 이전 환호하는 사람들 ㅈㄴ 잔인함",
+      "url": "https://www.teamblind.com/kr/post/%EA%B3%B5%EA%B3%B5%EA%B8%B0%EA%B4%80-%EC%9D%B4%EC%A0%84-%ED%99%98%ED%98%B8%ED%95%98%EB%8A%94-%EC%82%AC%EB%9E%8C%EB%93%A4-%E3%85%88%E3%84%B4-%EC%9E%94%EC%9D%B8%ED%95%A8-6rksw7l8",
+      "comments": 599,
+      "views": null,
+      "votes": 854,
+      "time": null,
+      "category": "부동산",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 2,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 4,
+        "sites": [
+          "clien",
+          "bobaedream",
+          "mlbpark",
+          "teamblind"
+        ],
+        "keyword": "이전"
+      }
+    },
+    {
+      "id": "teamblind-7jc3215o",
+      "site": "teamblind",
+      "title": "교직원공제회입니다. 지방이전에 화가 치밀어 오릅니다.",
+      "url": "https://www.teamblind.com/kr/post/%EA%B5%90%EC%A7%81%EC%9B%90%EA%B3%B5%EC%A0%9C%ED%9A%8C%EC%9E%85%EB%8B%88%EB%8B%A4-%EC%A7%80%EB%B0%A9%EC%9D%B4%EC%A0%84%EC%97%90-%ED%99%94%EA%B0%80-%EC%B9%98%EB%B0%80%EC%96%B4-%EC%98%A4%EB%A6%85%EB%8B%88%EB%8B%A4-7jc3215o",
+      "comments": 597,
+      "views": null,
+      "votes": 477,
+      "time": null,
+      "category": "블라블라",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 3,
+      "alsoSites": [
+        "theqoo"
+      ],
+      "alsoUrls": [
+        "https://theqoo.net/hot/4444555638"
+      ],
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "theqoo",
+          "slrclub",
+          "teamblind"
+        ],
+        "keyword": "지방이전에"
+      }
+    },
+    {
+      "id": "teamblind-zu5j81qu",
+      "site": "teamblind",
+      "title": "채식순자 솔직히 안이쁨?",
+      "url": "https://www.teamblind.com/kr/post/%EC%B1%84%EC%8B%9D%EC%88%9C%EC%9E%90-%EC%86%94%EC%A7%81%ED%9E%88-%EC%95%88%EC%9D%B4%EC%81%A8-zu5j81qu",
+      "comments": 92,
+      "views": 14000,
+      "votes": 9,
+      "time": null,
+      "category": "I'm솔로",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 4,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-tg3d18ha",
+      "site": "teamblind",
+      "title": "한은 혼자 내려가는게 문제면",
+      "url": "https://www.teamblind.com/kr/post/%ED%95%9C%EC%9D%80-%ED%98%BC%EC%9E%90-%EB%82%B4%EB%A0%A4%EA%B0%80%EB%8A%94%EA%B2%8C-%EB%AC%B8%EC%A0%9C%EB%A9%B4-tg3d18ha",
+      "comments": 83,
+      "views": null,
+      "votes": 29,
+      "time": null,
+      "category": "부동산",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 5,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-qv7tto4f",
+      "site": "teamblind",
+      "title": "2030 남자 평균 외모 사진이라는데 ㄹㅇ?",
+      "url": "https://www.teamblind.com/kr/post/2030-%EB%82%A8%EC%9E%90-%ED%8F%89%EA%B7%A0-%EC%99%B8%EB%AA%A8-%EC%82%AC%EC%A7%84%EC%9D%B4%EB%9D%BC%EB%8A%94%EB%8D%B0-%E3%84%B9%E3%85%87-qv7tto4f",
+      "comments": 39,
+      "views": 1803,
+      "votes": 2,
+      "time": null,
+      "category": "썸·연애",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 6,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-84xs1srx",
+      "site": "teamblind",
+      "title": "지방 이전 관련해서 어떻게 생각하시나요",
+      "url": "https://www.teamblind.com/kr/post/%EC%A7%80%EB%B0%A9-%EC%9D%B4%EC%A0%84-%EA%B4%80%EB%A0%A8%ED%95%B4%EC%84%9C-%EC%96%B4%EB%96%BB%EA%B2%8C-%EC%83%9D%EA%B0%81%ED%95%98%EC%8B%9C%EB%82%98%EC%9A%94-84xs1srx",
+      "comments": 105,
+      "views": null,
+      "votes": 4,
+      "time": null,
+      "category": "부동산",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 7,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 4,
+        "sites": [
+          "clien",
+          "bobaedream",
+          "mlbpark",
+          "teamblind"
+        ],
+        "keyword": "이전"
+      }
+    },
+    {
+      "id": "teamblind-nl7iwrxa",
+      "site": "teamblind",
+      "title": "신혼 ㅅㅅ 횟수",
+      "url": "https://www.teamblind.com/kr/post/%EC%8B%A0%ED%98%BC-%E3%85%85%E3%85%85-%ED%9A%9F%EC%88%98-nl7iwrxa",
+      "comments": 35,
+      "views": 942,
+      "votes": 0,
+      "time": null,
+      "category": "결혼생활",
+      "sensitive": true,
+      "sensitiveKind": "adult",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 8,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-46zc5v2e",
+      "site": "teamblind",
+      "title": "삼성전자 하청 ㅠㅠ",
+      "url": "https://www.teamblind.com/kr/post/%EC%82%BC%EC%84%B1%EC%A0%84%EC%9E%90-%ED%95%98%EC%B2%AD-%E3%85%A0%E3%85%A0-46zc5v2e",
+      "comments": 57,
+      "views": null,
+      "votes": 1,
+      "time": null,
+      "category": "블라블라",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 9,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-zqpis3ly",
+      "site": "teamblind",
+      "title": "과천에서 광명시(광명역)으로 이사가는거 미친짓인가요? 공공기관 지방이전으로 출퇴근 선택지가 답이 없습니다",
+      "url": "https://www.teamblind.com/kr/post/%EA%B3%BC%EC%B2%9C%EC%97%90%EC%84%9C-%EA%B4%91%EB%AA%85%EC%8B%9C%EA%B4%91%EB%AA%85%EC%97%AD%EC%9C%BC%EB%A1%9C-%EC%9D%B4%EC%82%AC%EA%B0%80%EB%8A%94%EA%B1%B0-%EB%AF%B8%EC%B9%9C%EC%A7%93%EC%9D%B8%EA%B0%80%EC%9A%94-%EA%B3%B5%EA%B3%B5%EA%B8%B0%EA%B4%80-%EC%A7%80%EB%B0%A9%EC%9D%B4%EC%A0%84%EC%9C%BC%EB%A1%9C-%EC%B6%9C%ED%87%B4%EA%B7%BC-%EC%84%A0%ED%83%9D%EC%A7%80%EA%B0%80-%EB%8B%B5%EC%9D%B4-%EC%97%86%EC%8A%B5%EB%8B%88%EB%8B%A4-zqpis3ly",
+      "comments": null,
+      "views": 19000,
+      "votes": null,
+      "time": null,
+      "category": "부동산",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 10,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "bobaedream",
+          "slrclub",
+          "teamblind"
+        ],
+        "keyword": "공공기관"
+      }
+    },
+    {
+      "id": "teamblind-gia1703w",
+      "site": "teamblind",
+      "title": "고학벌 은행원 아내 결국 일반퇴직",
+      "url": "https://www.teamblind.com/kr/post/%EA%B3%A0%ED%95%99%EB%B2%8C-%EC%9D%80%ED%96%89%EC%9B%90-%EC%95%84%EB%82%B4-%EA%B2%B0%EA%B5%AD-%EC%9D%BC%EB%B0%98%ED%87%B4%EC%A7%81-gia1703w",
+      "comments": null,
+      "views": 14000,
+      "votes": null,
+      "time": null,
+      "category": "결혼생활",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 11,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-mj7ooavb",
+      "site": "teamblind",
+      "title": "신혼초 남편이 저에게 정신과 상담 요구하는데...",
+      "url": "https://www.teamblind.com/kr/post/%EC%8B%A0%ED%98%BC%EC%B4%88-%EB%82%A8%ED%8E%B8%EC%9D%B4-%EC%A0%80%EC%97%90%EA%B2%8C-%EC%A0%95%EC%8B%A0%EA%B3%BC-%EC%83%81%EB%8B%B4-%EC%9A%94%EA%B5%AC%ED%95%98%EB%8A%94%EB%8D%B0-mj7ooavb",
+      "comments": null,
+      "views": 12000,
+      "votes": null,
+      "time": null,
+      "category": "결혼생활",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 12,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-mn0iwk72",
+      "site": "teamblind",
+      "title": "Ai 시대에 살아 남을 직업 말해보자",
+      "url": "https://www.teamblind.com/kr/post/Ai-%EC%8B%9C%EB%8C%80%EC%97%90-%EC%82%B4%EC%95%84-%EB%82%A8%EC%9D%84-%EC%A7%81%EC%97%85-%EB%A7%90%ED%95%B4%EB%B3%B4%EC%9E%90-mn0iwk72",
+      "comments": null,
+      "views": 9194,
+      "votes": null,
+      "time": null,
+      "category": "주식·투자",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 13,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-zck6x0gz",
+      "site": "teamblind",
+      "title": "데이트비용 반반하는 남자는",
+      "url": "https://www.teamblind.com/kr/post/%EB%8D%B0%EC%9D%B4%ED%8A%B8%EB%B9%84%EC%9A%A9-%EB%B0%98%EB%B0%98%ED%95%98%EB%8A%94-%EB%82%A8%EC%9E%90%EB%8A%94-zck6x0gz",
+      "comments": null,
+      "views": 6846,
+      "votes": null,
+      "time": null,
+      "category": "썸·연애",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 14,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-7ns7pkhm",
+      "site": "teamblind",
+      "title": "여자 혼자 할 수 있는 어렵지 않은 게임 추천해줘",
+      "url": "https://www.teamblind.com/kr/post/%EC%97%AC%EC%9E%90-%ED%98%BC%EC%9E%90-%ED%95%A0-%EC%88%98-%EC%9E%88%EB%8A%94-%EC%96%B4%EB%A0%B5%EC%A7%80-%EC%95%8A%EC%9D%80-%EA%B2%8C%EC%9E%84-%EC%B6%94%EC%B2%9C%ED%95%B4%EC%A4%98-7ns7pkhm",
+      "comments": null,
+      "views": 3458,
+      "votes": null,
+      "time": null,
+      "category": "게임",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 15,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-fam27lyw",
+      "site": "teamblind",
+      "title": "나이 서른 아홉에 순자산 20억 간당간당하네..",
+      "url": "https://www.teamblind.com/kr/post/%EB%82%98%EC%9D%B4-%EC%84%9C%EB%A5%B8-%EC%95%84%ED%99%89%EC%97%90-%EC%88%9C%EC%9E%90%EC%82%B0-20%EC%96%B5-%EA%B0%84%EB%8B%B9%EA%B0%84%EB%8B%B9%ED%95%98%EB%84%A4-fam27lyw",
+      "comments": null,
+      "views": 2992,
+      "votes": null,
+      "time": null,
+      "category": "경제·자산관리",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 16,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-h2mqt8ke",
+      "site": "teamblind",
+      "title": "회사에 관련 썰 10개 이상 돌아다니는데 일단 정상 아니긴함",
+      "url": "https://www.teamblind.com/kr/post/%ED%9A%8C%EC%82%AC%EC%97%90-%EA%B4%80%EB%A0%A8-%EC%8D%B0-10%EA%B0%9C-%EC%9D%B4%EC%83%81-%EB%8F%8C%EC%95%84%EB%8B%A4%EB%8B%88%EB%8A%94%EB%8D%B0-%EC%9D%BC%EB%8B%A8-%EC%A0%95%EC%83%81-%EC%95%84%EB%8B%88%EA%B8%B4%ED%95%A8-h2mqt8ke",
+      "comments": null,
+      "views": 1778,
+      "votes": null,
+      "time": null,
+      "category": "I'm솔로",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 17,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-u8rbnrln",
+      "site": "teamblind",
+      "title": "0식이는 왜 본인인증 한거지",
+      "url": "https://www.teamblind.com/kr/post/0%EC%8B%9D%EC%9D%B4%EB%8A%94-%EC%99%9C-%EB%B3%B8%EC%9D%B8%EC%9D%B8%EC%A6%9D-%ED%95%9C%EA%B1%B0%EC%A7%80-u8rbnrln",
+      "comments": null,
+      "views": 1327,
+      "votes": null,
+      "time": null,
+      "category": "I'm솔로",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 18,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-hacknutk",
+      "site": "teamblind",
+      "title": "와 현대차 위기인듯?",
+      "url": "https://www.teamblind.com/kr/post/%EC%99%80-%ED%98%84%EB%8C%80%EC%B0%A8-%EC%9C%84%EA%B8%B0%EC%9D%B8%EB%93%AF-hacknutk",
+      "comments": null,
+      "views": 802,
+      "votes": null,
+      "time": null,
+      "category": "주식·투자",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 19,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-2xaxixcs",
+      "site": "teamblind",
+      "title": "드디어 투자하는법을 알게됨",
+      "url": "https://www.teamblind.com/kr/post/%EB%93%9C%EB%94%94%EC%96%B4-%ED%88%AC%EC%9E%90%ED%95%98%EB%8A%94%EB%B2%95%EC%9D%84-%EC%95%8C%EA%B2%8C%EB%90%A8-2xaxixcs",
+      "comments": null,
+      "views": 801,
+      "votes": null,
+      "time": null,
+      "category": "암호화폐",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 20,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-a014dcxv",
+      "site": "teamblind",
+      "title": "Lg엔솔 vs sdi 고민중입니다",
+      "url": "https://www.teamblind.com/kr/post/Lg%EC%97%94%EC%86%94-vs-sdi-%EA%B3%A0%EB%AF%BC%EC%A4%91%EC%9E%85%EB%8B%88%EB%8B%A4-a014dcxv",
+      "comments": null,
+      "views": 706,
+      "votes": null,
+      "time": null,
+      "category": "이직·커리어",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 21,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-77y3s77f",
+      "site": "teamblind",
+      "title": "삼성그룹엔 서성한이 서연고보다 많음?",
+      "url": "https://www.teamblind.com/kr/post/%EC%82%BC%EC%84%B1%EA%B7%B8%EB%A3%B9%EC%97%94-%EC%84%9C%EC%84%B1%ED%95%9C%EC%9D%B4-%EC%84%9C%EC%97%B0%EA%B3%A0%EB%B3%B4%EB%8B%A4-%EB%A7%8E%EC%9D%8C-77y3s77f",
+      "comments": null,
+      "views": 546,
+      "votes": null,
+      "time": null,
+      "category": "자녀교육·입시",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 22,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-bkd5uxzl",
+      "site": "teamblind",
+      "title": "천천히 강렬하게 다 봤다",
+      "url": "https://www.teamblind.com/kr/post/%EC%B2%9C%EC%B2%9C%ED%9E%88-%EA%B0%95%EB%A0%AC%ED%95%98%EA%B2%8C-%EB%8B%A4-%EB%B4%A4%EB%8B%A4-bkd5uxzl",
+      "comments": null,
+      "views": 460,
+      "votes": null,
+      "time": null,
+      "category": "OTT뭐볼까",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 23,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-01zcxui2",
+      "site": "teamblind",
+      "title": "지방이전 예외요건 분석(feat. 공제회, 중앙회)",
+      "url": "https://www.teamblind.com/kr/post/%EC%A7%80%EB%B0%A9%EC%9D%B4%EC%A0%84-%EC%98%88%EC%99%B8%EC%9A%94%EA%B1%B4-%EB%B6%84%EC%84%9Dfeat-%EA%B3%B5%EC%A0%9C%ED%9A%8C-%EC%A4%91%EC%95%99%ED%9A%8C-01zcxui2",
+      "comments": null,
+      "views": 449,
+      "votes": null,
+      "time": null,
+      "category": "군대이야기",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 24,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-tfbep8wx",
+      "site": "teamblind",
+      "title": "성매매 업소",
+      "url": "https://www.teamblind.com/kr/post/%EC%84%B1%EB%A7%A4%EB%A7%A4-%EC%97%85%EC%86%8C-tfbep8wx",
+      "comments": null,
+      "views": 421,
+      "votes": null,
+      "time": null,
+      "category": "결혼생활",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 25,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-h3c3ffuk",
+      "site": "teamblind",
+      "title": "이번 2차 공공기관 지방이전 정책 소신발언합니다.",
+      "url": "https://www.teamblind.com/kr/post/%EC%9D%B4%EB%B2%88-2%EC%B0%A8-%EA%B3%B5%EA%B3%B5%EA%B8%B0%EA%B4%80-%EC%A7%80%EB%B0%A9%EC%9D%B4%EC%A0%84-%EC%A0%95%EC%B1%85-%EC%86%8C%EC%8B%A0%EB%B0%9C%EC%96%B8%ED%95%A9%EB%8B%88%EB%8B%A4-h3c3ffuk",
+      "comments": null,
+      "views": 397,
+      "votes": null,
+      "time": null,
+      "category": "회사생활",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 26,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "bobaedream",
+          "slrclub",
+          "teamblind"
+        ],
+        "keyword": "공공기관"
+      }
+    },
+    {
+      "id": "teamblind-5jqx7rp8",
+      "site": "teamblind",
+      "title": "읏추읏추 오우난",
+      "url": "https://www.teamblind.com/kr/post/%EC%9D%8F%EC%B6%94%EC%9D%8F%EC%B6%94-%EC%98%A4%EC%9A%B0%EB%82%9C-5jqx7rp8",
+      "comments": null,
+      "views": 396,
+      "votes": null,
+      "time": null,
+      "category": "헬스·다이어트",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 27,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-uz73hlz1",
+      "site": "teamblind",
+      "title": "입사 4년차 3억있었는데",
+      "url": "https://www.teamblind.com/kr/post/%EC%9E%85%EC%82%AC-4%EB%85%84%EC%B0%A8-3%EC%96%B5%EC%9E%88%EC%97%88%EB%8A%94%EB%8D%B0-uz73hlz1",
+      "comments": null,
+      "views": 384,
+      "votes": null,
+      "time": null,
+      "category": "주식·투자",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 28,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-cade5j8w",
+      "site": "teamblind",
+      "title": "결국 한 철 유행",
+      "url": "https://www.teamblind.com/kr/post/%EA%B2%B0%EA%B5%AD-%ED%95%9C-%EC%B2%A0-%EC%9C%A0%ED%96%89-cade5j8w",
+      "comments": null,
+      "views": 379,
+      "votes": null,
+      "time": null,
+      "category": "바오패밀리",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 29,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "teamblind-i3mpy1k1",
+      "site": "teamblind",
+      "title": "대한항공 아시아나 요약",
+      "url": "https://www.teamblind.com/kr/post/%EB%8C%80%ED%95%9C%ED%95%AD%EA%B3%B5-%EC%95%84%EC%8B%9C%EC%95%84%EB%82%98-%EC%9A%94%EC%95%BD-i3mpy1k1",
+      "comments": null,
+      "views": 373,
+      "votes": null,
+      "time": null,
+      "category": "군대이야기",
+      "siteName": "블라인드",
+      "short": "블라인드",
+      "group": "humor",
+      "rank": 30,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 4,
+        "sites": [
+          "instiz",
+          "humoruniv",
+          "teamblind",
+          "etoland"
+        ],
+        "keyword": "대한항공"
+      }
+    },
+    {
+      "id": "etoland-9689138",
+      "site": "etoland",
+      "title": "선착순특가) 메디핏 잇몸치약, 120g, 4개",
+      "url": "https://etoland.co.kr/hit/hotdeal/view/%EC%84%A0%EC%B0%A9%EC%88%9C%ED%8A%B9%EA%B0%80-%EB%A9%94%EB%94%94%ED%95%8F-%EC%9E%87%EB%AA%B8%EC%B9%98%EC%95%BD-120g-4%EA%B0%9C-9689138",
+      "comments": 35,
+      "views": 374,
+      "votes": 30,
+      "time": "23시간 전",
+      "category": "핫딜",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 1,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690151",
+      "site": "etoland",
+      "title": "바니걸 마젠타",
+      "url": "https://etoland.co.kr/hit/star02/view/%EB%B0%94%EB%8B%88%EA%B1%B8-%EB%A7%88%EC%A0%A0%ED%83%80-9690151",
+      "comments": 6,
+      "views": 458,
+      "votes": 9,
+      "time": "4분 전",
+      "category": "연예인",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 2,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9689251",
+      "site": "etoland",
+      "title": "엔믹스",
+      "url": "https://etoland.co.kr/hit/star02/view/%EC%97%94%EB%AF%B9%EC%8A%A4-9689251",
+      "comments": 8,
+      "views": 413,
+      "votes": 15,
+      "time": "8분 전",
+      "category": "연예인",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 3,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9687787",
+      "site": "etoland",
+      "title": "적반하장 운전자",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%EC%A0%81%EB%B0%98%ED%95%98%EC%9E%A5%EC%9D%B4%EB%84%A4-9687787",
+      "comments": 8,
+      "views": 1463,
+      "votes": 13,
+      "time": "11분 전",
+      "category": "블박",
+      "sensitive": true,
+      "sensitiveKind": "accident",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 4,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9691186",
+      "site": "etoland",
+      "title": "항덕들이 대한항공을 좋아하는 이유",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%ED%95%AD%EB%8D%95%EB%93%A4%EC%9D%B4-%EB%8C%80%ED%95%9C%ED%95%AD%EA%B3%B5%EC%9D%84-%EC%A2%8B%EC%95%84%ED%95%98%EB%8A%94-%EC%9D%B4%EC%9C%A0-9691186",
+      "comments": 14,
+      "views": 1971,
+      "votes": 17,
+      "time": "16분 전",
+      "category": "유머",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 5,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 4,
+        "sites": [
+          "instiz",
+          "humoruniv",
+          "teamblind",
+          "etoland"
+        ],
+        "keyword": "대한항공"
+      }
+    },
+    {
+      "id": "etoland-9690938",
+      "site": "etoland",
+      "title": "POE2 시작 했는데, 엄청 어렵네요.",
+      "url": "https://etoland.co.kr/hit/freebbs/view/poe2-%EC%8B%9C%EC%9E%91-%ED%96%88%EB%8A%94%EB%8D%B0-%EC%97%84%EC%B2%AD-%EC%96%B4%EB%A0%B5%EB%84%A4%EC%9A%94-9690938",
+      "comments": 16,
+      "views": 952,
+      "votes": 7,
+      "time": "19분 전",
+      "category": "게임",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 6,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690760",
+      "site": "etoland",
+      "title": "교육이 불법인 미국 애들 수준",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%EA%B5%90%EC%9C%A1%EC%9D%B4-%EB%B6%88%EB%B2%95%EC%9D%B8-%EB%AF%B8%EA%B5%AD-%EC%95%A0%EB%93%A4-%EC%88%98%EC%A4%80-9690760",
+      "comments": 11,
+      "views": 2521,
+      "votes": 25,
+      "time": "20분 전",
+      "category": "유머",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 7,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690149",
+      "site": "etoland",
+      "title": "개피곤...",
+      "url": "https://etoland.co.kr/hit/freebbs/view/%EA%B0%9C%ED%94%BC%EA%B3%A4-9690149",
+      "comments": 11,
+      "views": 804,
+      "votes": 14,
+      "time": "33분 전",
+      "category": "자유",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 8,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690034",
+      "site": "etoland",
+      "title": "상대 당황 시키는 역대급 유도기술",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%EC%83%81%EB%8C%80-%EB%8B%B9%ED%99%A9-%EC%8B%9C%ED%82%A4%EB%8A%94-%EC%97%AD%EB%8C%80%EA%B8%89-%EC%9C%A0%EB%8F%84%EA%B8%B0%EC%88%A0-9690034",
+      "comments": 8,
+      "views": 3462,
+      "votes": 20,
+      "time": "35분 전",
+      "category": "유머",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 9,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690179",
+      "site": "etoland",
+      "title": "냉동실에 라벨 붙여 정리했더니 장보기가 편해졌어요",
+      "url": "https://etoland.co.kr/hit/freebbs/view/%EB%83%89%EB%8F%99%EC%8B%A4%EC%97%90-%EB%9D%BC%EB%B2%A8-%EB%B6%99%EC%97%AC-%EC%A0%95%EB%A6%AC%ED%96%88%EB%8D%94%EB%8B%88-%EC%9E%A5%EB%B3%B4%EA%B8%B0%EA%B0%80-%ED%8E%B8%ED%95%B4%EC%A1%8C%EC%96%B4%EC%9A%94-9690179",
+      "comments": 13,
+      "views": 963,
+      "votes": 5,
+      "time": "38분 전",
+      "category": "자유",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 10,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690184",
+      "site": "etoland",
+      "title": "[아이브] 음색이 미쳤다고 난리 났었던 리즈의 킬링보이스",
+      "url": "https://etoland.co.kr/hit/star02/view/%EC%95%84%EC%9D%B4%EB%B8%8C-%EC%9D%8C%EC%83%89%EC%9D%B4-%EB%AF%B8%EC%B3%A4%EB%8B%A4%EA%B3%A0-%EB%82%9C%EB%A6%AC-%EB%82%AC%EC%97%88%EB%8D%98-%EB%A6%AC%EC%A6%88%EC%9D%98-%ED%82%AC%EB%A7%81%EB%B3%B4%EC%9D%B4%EC%8A%A4-9690184",
+      "comments": 7,
+      "views": 881,
+      "votes": 15,
+      "time": "40분 전",
+      "category": "연예인",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 11,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690353",
+      "site": "etoland",
+      "title": "어제 공개된 '해리포터'때문에 해외에서 대논란중.mp4 & jpg",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%EC%96%B4%EC%A0%9C-%EA%B3%B5%EA%B0%9C%EB%90%9C-39%ED%95%B4%EB%A6%AC%ED%8F%AC%ED%84%B039%EB%95%8C%EB%AC%B8%EC%97%90-%ED%95%B4%EC%99%B8%EC%97%90%EC%84%9C-%EB%85%BC%EB%9E%80%EC%A4%91-mp4-amp-jpg-9690353",
+      "comments": 11,
+      "views": 2499,
+      "votes": 19,
+      "time": "47분 전",
+      "category": "유머",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 12,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 5,
+        "sites": [
+          "fmkorea",
+          "ruliweb",
+          "theqoo",
+          "ygosu",
+          "etoland"
+        ],
+        "keyword": "해리포터"
+      }
+    },
+    {
+      "id": "etoland-9688543",
+      "site": "etoland",
+      "title": "인도 사원의 신자들을 위한 목욕장소",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%EC%9D%B8%EB%8F%84-%EC%82%AC%EC%9B%90%EC%9D%98-%EC%8B%A0%EC%9E%90%EB%93%A4%EC%9D%84-%EC%9C%84%ED%95%9C-%EB%AA%A9%EC%9A%95%EC%9E%A5%EC%86%8C-9688543",
+      "comments": 12,
+      "views": 3010,
+      "votes": 18,
+      "time": "1시간 전",
+      "category": "유머",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 13,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 4,
+        "sites": [
+          "dogdrip",
+          "mlbpark",
+          "humoruniv",
+          "etoland"
+        ],
+        "keyword": "인도"
+      }
+    },
+    {
+      "id": "etoland-9678820",
+      "site": "etoland",
+      "title": "모니카 벨루치 (Monica Bellucci)",
+      "url": "https://etoland.co.kr/hit/star_pop/view/%EB%AA%A8%EB%8B%88%EC%B9%B4-%EB%B2%A8%EB%A3%A8%EC%B9%98-monica-bellucci-9678820",
+      "comments": 7,
+      "views": 1423,
+      "votes": 13,
+      "time": "1시간 전",
+      "category": "해외연예인",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 14,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9689698",
+      "site": "etoland",
+      "title": "TWICE (트와이스) 사나",
+      "url": "https://etoland.co.kr/hit/star02/view/twice-%ED%8A%B8%EC%99%80%EC%9D%B4%EC%8A%A4-%EC%82%AC%EB%82%98-9689698",
+      "comments": 11,
+      "views": 741,
+      "votes": 25,
+      "time": "1시간 전",
+      "category": "연예인",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 15,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690485",
+      "site": "etoland",
+      "title": "아저씨들이 젊은 여자들 추근대는것도 문제지만",
+      "url": "https://etoland.co.kr/hit/anony1/view/%EC%95%84%EC%A0%80%EC%94%A8%EB%93%A4%EC%9D%B4-%EC%A0%8A%EC%9D%80-%EC%97%AC%EC%9E%90%EB%93%A4-%EC%B6%94%EA%B7%BC%EB%8C%80%EB%8A%94%EA%B2%83%EB%8F%84-%EB%AC%B8%EC%A0%9C%EC%A7%80%EB%A7%8C-9690485",
+      "comments": 18,
+      "views": 3311,
+      "votes": 22,
+      "time": "1시간 전",
+      "category": "익명",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 16,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9689211",
+      "site": "etoland",
+      "title": "선착순특가) 완도산 파래김, 100매, 1팩",
+      "url": "https://etoland.co.kr/hit/hotdeal/view/%EC%84%A0%EC%B0%A9%EC%88%9C%ED%8A%B9%EA%B0%80-%EC%99%84%EB%8F%84%EC%82%B0-%ED%8C%8C%EB%9E%98%EA%B9%80-100%EB%A7%A4-1%ED%8C%A9-9689211",
+      "comments": 39,
+      "views": 719,
+      "votes": 35,
+      "time": "1시간 전",
+      "category": "핫딜",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 17,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9689753",
+      "site": "etoland",
+      "title": "ITZY 유나 블랙드레스",
+      "url": "https://etoland.co.kr/hit/star02/view/itzy-%EC%9C%A0%EB%82%98-%EB%B8%94%EB%9E%99%EB%93%9C%EB%A0%88%EC%8A%A4-9689753",
+      "comments": 9,
+      "views": 1195,
+      "votes": 14,
+      "time": "1시간 전",
+      "category": "연예인",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 18,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690619",
+      "site": "etoland",
+      "title": "일본 노포 비꼬는 영상에 화난 일본인.mp4 & twt",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%EC%9D%BC%EB%B3%B8-%EB%85%B8%ED%8F%AC-%EB%B9%84%EA%BC%AC%EB%8A%94-%EC%98%81%EC%83%81%EC%97%90-%ED%99%94%EB%82%9C-%EC%9D%BC%EB%B3%B8%EC%9D%B8-mp4-amp-twt-9690619",
+      "comments": 19,
+      "views": 3918,
+      "votes": 26,
+      "time": "1시간 전",
+      "category": "유머",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 19,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9687909",
+      "site": "etoland",
+      "title": "이런 회사 계속 다녀야 할까요? (조언 부탁드립니다)[자필]",
+      "url": "https://etoland.co.kr/hit/anony1/view/%EC%9D%B4%EB%9F%B0-%ED%9A%8C%EC%82%AC-%EA%B3%84%EC%86%8D-%EB%8B%A4%EB%85%80%EC%95%BC-%ED%95%A0%EA%B9%8C%EC%9A%94-%EC%A1%B0%EC%96%B8-%EB%B6%80%ED%83%81%EB%93%9C%EB%A6%BD%EB%8B%88%EB%8B%A4%EC%9E%90%ED%95%84-9687909",
+      "comments": 16,
+      "views": 1696,
+      "votes": 14,
+      "time": "1시간 전",
+      "category": "익명",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 20,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 4,
+        "sites": [
+          "natepann",
+          "mlbpark",
+          "slrclub",
+          "etoland"
+        ],
+        "keyword": "계속"
+      }
+    },
+    {
+      "id": "etoland-9691189",
+      "site": "etoland",
+      "title": "요즘 고기집에 손님이 없는 이유가..",
+      "url": "https://etoland.co.kr/hit/freebbs/view/%EA%B3%A0%EA%B8%B0%EC%A7%91%EC%97%90-%EC%86%90%EB%8B%98%EC%9D%B4-%EC%97%86%EB%8A%94-%EC%9D%B4%EC%9C%A0%EA%B0%80-9691189",
+      "comments": 39,
+      "views": 2861,
+      "votes": 25,
+      "time": "1시간 전",
+      "category": "잡담",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 21,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690672",
+      "site": "etoland",
+      "title": "풀코스 완주 인증했다가 국제 망신당한 러닝냥이.jpg",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%ED%92%80%EC%BD%94%EC%8A%A4-%EC%99%84%EC%A3%BC-%EC%9D%B8%EC%A6%9D%ED%96%88%EB%8B%A4%EA%B0%80-%EA%B5%AD%EC%A0%9C-%EB%A7%9D%EC%8B%A0%EB%8B%B9%ED%95%9C-%EB%9F%AC%EB%8B%9D%EB%83%A5%EC%9D%B4-jpg-9690672",
+      "comments": 23,
+      "views": 4245,
+      "votes": 36,
+      "time": "1시간 전",
+      "category": "기타",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 22,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690546",
+      "site": "etoland",
+      "title": "이해하는데 5주나 걸린 사진.",
+      "url": "https://etoland.co.kr/hit/etohumor07/view/%EC%9D%B4%ED%95%B4%ED%95%98%EB%8A%94%EB%8D%B0-5%EC%A3%BC%EB%82%98-%EA%B1%B8%EB%A6%B0-%EC%82%AC%EC%A7%84-9690546",
+      "comments": 24,
+      "views": 6751,
+      "votes": 19,
+      "time": "1시간 전",
+      "category": "유머",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 23,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9690896",
+      "site": "etoland",
+      "title": "최근 밀주일동안 포멧. 윈도우설치 2번했습니다.",
+      "url": "https://etoland.co.kr/hit/freebbs/view/%EC%B5%9C%EA%B7%BC-%EB%B0%80%EC%A3%BC%EC%9D%BC%EB%8F%99%EC%95%88-%ED%8F%AC%EB%A9%A7-%EC%9C%88%EB%8F%84%EC%9A%B0%EC%84%A4%EC%B9%98-2%EB%B2%88%ED%96%88%EC%8A%B5%EB%8B%88%EB%8B%A4-9690896",
+      "comments": 21,
+      "views": 1144,
+      "votes": 13,
+      "time": "1시간 전",
+      "category": "컴퓨터",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 24,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 3,
+        "sites": [
+          "dogdrip",
+          "instiz",
+          "etoland"
+        ],
+        "keyword": "최근"
+      }
+    },
+    {
+      "id": "etoland-9690297",
+      "site": "etoland",
+      "title": "에스파",
+      "url": "https://etoland.co.kr/hit/star02/view/%EC%97%90%EC%8A%A4%ED%8C%8C-9690297",
+      "comments": 10,
+      "views": 1147,
+      "votes": 17,
+      "time": "1시간 전",
+      "category": "연예인",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 25,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      }
+    },
+    {
+      "id": "etoland-9689505",
+      "site": "etoland",
+      "title": "번역기를 믿는 것보다 ... 외국어 공부하는 게 나음.TXT",
+      "url": "https://etoland.co.kr/hit/freebbs/view/%EB%B2%88%EC%97%AD%EA%B8%B0%EB%A5%BC-%EB%AF%BF%EB%8A%94-%EA%B2%83%EB%B3%B4%EB%8B%A4-%EC%99%B8%EA%B5%AD%EC%96%B4-%EA%B3%B5%EB%B6%80%ED%95%98%EB%8A%94-%EA%B2%8C-%EB%82%98%EC%9D%8C-txt-9689505",
+      "comments": 21,
+      "views": 2127,
+      "votes": 7,
+      "time": "2시간 전",
+      "category": "자유",
+      "siteName": "이토랜드",
+      "short": "이토랜드",
+      "group": "humor",
+      "rank": 26,
+      "collectedAt": "2026-12-26T14:18:40.563Z",
+      "firstSeen": "2026-12-26T14:18:40.563Z",
+      "prev": null,
+      "delta": {
+        "comments": 0,
+        "votes": 0,
+        "views": 0,
+        "minutes": 0
+      },
+      "crossHot": {
+        "count": 2,
+        "sites": [
+          "humoruniv",
+          "etoland"
+        ],
+        "keyword": "공부하"
       }
     }
   ]
