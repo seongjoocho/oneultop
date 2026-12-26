@@ -2054,6 +2054,25 @@ function buildSkipOutcome({ site, err, prevItems = [], checkedAt, prevUpdatedAt 
   };
 }
 
+/**
+ * HTTP 200 응답이 '보안 확인(챌린지) 페이지' 자체인지 — 실제 목록 페이지와 구분한다.
+ * - 실제 목록 페이지(5곳 92~569KB)에는 Cloudflare Turnstile 위젯· 개발 주석이 들어있을 수 있어(=다모앙),
+ *   본문 어디에 'Turnstile' 이 있어도 그 자체로는 챌린지가 아니다.
+ * - 200 응답에서는 ① 문서 title 이 'Just a moment…'·'접속 전에 보안 확인'·'보안 검사/시스템'인 경우,
+ *   또는 ② 문서가 챌린지 페이지처럼 작고(60KB 이하) 챌린지 표시가 있을 때만 챌린지로 본다.
+ */
+const CHALLENGE_TITLE_RE = /just a moment|attention required|접속 전에 보안 확인|보안\s*검사|보안\s*시스템/i;
+const CHALLENGE_BODY_RE = /just a moment|cf-chl|challenge-platform|challenges\.cloudflare\.com|turnstile/i;
+function looksChallengePage(text, bytes = null) {
+  const t = String(text || '');
+  const titleM = t.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+  const title = titleM ? cleanText(titleM[1]) : '';
+  if (CHALLENGE_TITLE_RE.test(title)) return true;
+  const size = bytes != null ? bytes : Buffer.byteLength(t);
+  if (size > 60000) return false;
+  return CHALLENGE_BODY_RE.test(t.slice(0, 6000));
+}
+
 /** 국내 전용 사이트 1회 수집 — fetch 실패·차단·보안 확인 페이지는 err.skip=true 로 던진다 (마크업 0건은 진짜 실패) */
 async function collectDomestic(url, parser) {
   let res;
@@ -2063,7 +2082,7 @@ async function collectDomestic(url, parser) {
     if (isDomesticBlockError(err)) err.skip = true;
     throw err;
   }
-  if (isChallengeText(res.text)) {
+  if (looksChallengePage(res.text, res.bytes)) {
     throw Object.assign(new CollectError('보안 확인 페이지 응답 (Cloudflare challenge)', { httpStatus: res.status, bytes: res.bytes, hint: '해외 IP 차단 — 국내 IP(갤럭시북)에서만 수집' }), { ms: res.ms, skip: true });
   }
   return { items: parser(res.text), httpStatus: res.status, bytes: res.bytes, ms: res.ms };
@@ -2737,6 +2756,7 @@ export {
   parseQuasarCount,
   parseTodayhumor,
   isDomesticBlockError,
+  looksChallengePage,
   buildSkipOutcome,
   buildSites,
   isAdultNsfw,

@@ -32,6 +32,7 @@ import {
   parseQuasarCount,
   parseTodayhumor,
   isDomesticBlockError,
+  looksChallengePage,
   buildSkipOutcome,
   buildSites,
   isAdultNsfw,
@@ -884,4 +885,19 @@ test('v4.6.0 건너뜀(skipped): 직전 수집분이 있으면 ok:true · stale 
   assert.equal(none.status.count, 0);
   assert.ok(String(none.status.error).includes('403'));
   assert.equal(none.carried.length, 0);
+});
+
+test('v4.6.0 보안 확인(챌린지) 페이지 판정: 실제 목록 페이지의 Turnstile 위젯·주석은 챌린지가 아니다 (다모앙 244KB 오탐 방지)', () => {
+  // 200 응답 챌린지 페이지 (Cloudflare 'Just a moment...' · 퀘이사존 보안 확인 페이지)
+  assert.equal(looksChallengePage('<html><head><title>Just a moment...</title></head><body><script src="https://challenges.cloudflare.com/cdn-cgi/challenge-platform/x.js"></script></body></html>', 300), true);
+  assert.equal(looksChallengePage('<html><head><title>접속 전에 보안 확인이 필요합니다 | 퀘이사존</title></head><body>…</body></html>', 51000), true);
+  assert.equal(looksChallengePage('<html><head><title>오늘의유머 -</title></head><body>Just a moment... cf-chl</body></html>', 2000), true);
+  // 실제 목록 페이지: 244KB 다모앙 HTML 은 head 주석에 'Turnstile' 이 있어도 챌린지 페이지가 아니다
+  const big = `<html><head><title>2026년 51주 인기글 - 다모앙</title><!-- 반드시 Turnstile · 광고 로더 보다 먼저 와야 한다 --></head><body>${'x'.repeat(3000)}</body></html>`;
+  assert.equal(looksChallengePage(big, 244493), false);
+  // 픽스처(실제 목록 페이지 마크업) 도 전부 챌린지가 아니다
+  for (const f of ['coolenjoy-jirum.html', 'damoang-best.html', 'eomisae-fe.html', 'quasarzone-saleinfo.html', 'todayhumor-bestofbest.html']) {
+    const html = fixture(f);
+    assert.equal(looksChallengePage(html, Buffer.byteLength(html)), false, `오탐: ${f}`);
+  }
 });
