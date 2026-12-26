@@ -1,15 +1,16 @@
-# 오늘의탑 — 17곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.5.9)
+# 오늘의탑 — 22곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.6.0)
 
-`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드` 17개 커뮤니티의 인기글을 순차 수집해서
+`에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드 · 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머` 22개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
 - **GitHub Actions가 30분마다 자동 수집(해외 IP OK, v3.5 10곳)**: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 82쿡 · 인벤 · MLB파크 · 인스티즈 · SLR클럽
   → 새 워크플로 `downloads/collect_v35.yml`을 `.github/workflows/`에 올리면 `node collector/collect.mjs --only=dogdrip,theqoo,natepann,clien,bobaedream,82cook,inven,mlbpark,instiz,slrclub` 후 `feed.json` 자동 커밋·푸시
   (기존 `collect.yml`·`collect-2.yml`은 그대로 두어도 됨)
-- **집 갤럭시북(국내 IP)이 수동/예약 수집(v3.6 4곳)**: 에펨코리아 · 루리웹 · 뽐뿌 · **웃긴대학**
-  → `run_domestic.bat` 더블클릭(또는 아래 세 줄) → `run_collect.bat`은 14곳 전부 수집용
-- **다모앙 · 알구몬**은 Cloudflare 챌린지·봇 차단으로 **수집 목록에서 제외(보류)** 했습니다. 재개 대비해 파서 함수(`parseDamoang`·`parseAlgumon`)와 테스트만 코드에 남겨 둡니다.
+- **집 갤럭시북(국내 IP)이 30분마다 전 사이트 수집**: `OneulTop_Domestic_30m` 작업 스케줄러 → `run_domestic.bat` → `node collector/collect.mjs --delay=0 --no-samples` (22곳 전부: 국내 IP에서만 열리는 에펨·루리웹·뽐뿌·웃긴대학 + **v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머** 포함)
+  → `run_domestic.bat` 더블클릭(또는 아래 세 줄) → `run_collect.bat`은 22곳 전부 수집용
+- **알구몬**은 봇 차단으로 **수집 목록에서 제외(보류)** 했습니다. 재개 대비해 파서 함수(`parseAlgumon`)와 테스트만 코드에 남겨 둡니다.
+- **v4.6.0 신규 5곳(국내 IP 전용)**: 쿨엔조이(핫딜) · 다모앙(`damoang.net/best` 주간 인기글) · 어미새 · 퀘이사존(핫딜) · 오늘의유머 — 5곳 모두 **해외 IP에서는 차단(403·타임아웃·0B)** 이라 `skipped: true` 로 건너뛰고 직전 수집분을 유지합니다(예전 `damoang.net/free` 파서 `parseDamoang` 도 재개 대비로 코드에 보존).
 - 서로 `--only` 로 자기 담당만 다시 수집하므로 **상대가 채운 사이트의 데이터는 덮어쓰지 않고 그대로 보존**됩니다.
 - **v3.5 수집 규칙**: 사이트별 상한 **30건** · 교차 사이트 중복·재탕 병합(정규화 제목 유사도 80%↑ 또는 정규화 URL 동일 → 댓글/조회 높은 1개만 남기고 `alsoSites` 로 출처 병합).
 
@@ -92,7 +93,7 @@ oneultop/
    ├─ collect.mjs       14곳 수집기 본체 (Node 18+, 외부 패키지 없음)
    ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (로컬 `--samples` 미리보기 전용, 라이브 피드엔 안 들어감)
    ├─ run_collect.bat   14곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
-   ├─ run_domestic.bat  국내 4곳(에펨·루리웹·뽐뿌·웃긴대학)만 수집 + git pull/commit/push 까지 한 번에 (갤럭시북용)
+   ├─ run_domestic.bat  22곳 전부 수집(국내 IP 갤럭시북) + git pull/commit/push(feed 브랜치) 까지 한 번에
    ├─ crosshot.mjs      「N곳 동시 HOT」 교차 급상승 키워드 클러스터러 (feed.json 의 crossHot·지금 화제 계산)
    ├─ threads_draft.mjs Threads(@oneultop.kr) 글 초안 생성기 — feed.json 만 읽는 로컬 로직, 기본 드라이런
    ├─ threads_draft.test.mjs  위 생성기 단위 테스트 (node --test collector/threads_draft.test.mjs)
@@ -122,13 +123,19 @@ oneultop/
 | **와이고수**(v4.5) | `https://ygosu.com/board/real_article` | `tr` 행 · `td.tit` 의 `span.category [말머리]` + `a(/board/<게시판>/<번호>/)`, `span.reply_cnt`, `td.read`/`td.date`/`td.vote` (공지·광고·엮게는 `adult` 플래그) | ✅ **성공 25건** | ✅ 그대로 성공 |
 | **블라인드**(v4.5.9) | `https://www.teamblind.com/kr/` | 홈 SSR `div.article` → `span.topic_tit` · `a.tit(/kr/post/<슬러그>)` · `span.like` · `a.cmt` · `a.pv`(24K→24000) · 광고 행 제외 · 중복 글 지표 병합 · 이미지 라벨 제거 · 인기 공식 H 순(상한 30건) · `time:null` | ✅ **성공 30건** (228건 중 상한) | ✅ 그대로 성공 |
 | **이토랜드 HIT**(v4.5.9) | `https://etoland.co.kr/hit/list` | 본문 `<ul>` `li` → `a(/hit/<게시판>/view/<슬러그>-<번호>)`, `span.truncate.font-semibold`, `span.comment-s (N)`, caption `|` 칸(상대시각·조회·추천·[태그], 핫딜 행은 하트/눈 아이콘 숫자 → `핫딜`) · **★ 제목·태그 성인·NSFW(`약후`·`그라비아`·`G컵`·`자위`·`섹시`·`골반` …) 하드 제외** | ✅ **성공 26건** (36건 중 NSFW 10건 제외) | ✅ 그대로 성공 |
-| **다모앙**(v3.5 · 국내 · **보류**) | `https://damoang.net/free` | `a.post-row` 행 · `.post-title(.post-title-read-dimmed)` · `[N]` 댓글 · `.mobile-meta`(조회/공감/시각) | ⚠️ Cloudflare 403 (해외 IP) | ⛔ **14곳 라인업에서 제외** (Cloudflare 차단 지속 · 파서만 코드에 보존) |
+| **쿨엔조이**(v4.6.0 · 국내 · **hotdeal**) | `https://coolenjoy.net/bbs/jirum` | `ul.na-table > li` 행 · 분류 `div#abcd` · `a.na-subject`(제목, 구매처 말머리 `[네이버]`·`[지마켓]` 유지) · `span.count-plus [N]`(댓글 링크 `<a>` 감싼 행 포함) · `sr-only` 등록일/조회 · `span.rank-icon_vote` 추천 | ⚠️ **타임아웃**(해외 IP TCP 차단) → **↷ 건너뜀(`skipped: true`)** | ✅ 국내 실측 HTML 28건 파서 검증 완료 (`fixtures/coolenjoy-jirum.html`) |
+| **다모앙**(v4.6.0 · 국내) | `https://damoang.net/best` | 주간 인기글 `ol.divide-border > li` → `a(/free/<번호>)` 제목 · `span.text-xs` 게시판(free→`자유`) · 지표·시각 없음(`null`) · 정치 글 `sensitive` · (예전 `/free` 파서 `parseDamoang` 도 보존) | ⚠️ **Cloudflare 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 30건 파서 검증 완료 (`fixtures/damoang-best.html`) |
+| **어미새**(v4.6.0 · 국내) | `https://eomisae.co.kr/fe` | `table._listA > tr`(공지·고정 인기글 `tr.notice` · AD 행 제외) · `span.cate` 말머리 · `a.pjax(/fe/<번호>)` · `a.tt_cm` 댓글 · 날짜 td(12.26) · `td.m_no` 2개 = [조회, 추천] | ⚠️ **nginx 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 18건 파서 검증 완료 (`fixtures/eomisae-fe.html`) |
+| **퀘이사존**(v4.6.0 · 국내 · **hotdeal**) | `https://quasarzone.com/bbs/qb_saleinfo` | `div.v2-list-row[data-qc-id]`(파트너 핫딜 `v2-partner-row` 광고 제외 · `is-done` 종료 거래 포함) · `span.v2-badge` · `a.subject-link` · `qc-count-comment`/`qc-count-good`(추천)/`qc-count-hit`(조회, `1.3천`→1300) · `v2-list-row__time` | ⚠️ **Cloudflare 보안 확인 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 30건 파서 검증 완료 (`fixtures/quasarzone-saleinfo.html`) |
+| **오늘의유머**(v4.6.0 · 국내) | `https://www.todayhumor.co.kr/board/list.php?table=bestofbest` | `table.table_list > tr.view` · `div.board_icon_mini` 게시판 → 안내표 한글 이름(유머자료·시사) · `td.subject a(/board/view.php?…)` · `span.list_memo_count_span [N]` · `td.date`(26/12/26 03:16)·`td.hits`·`td.oknok` | ⚠️ **Cloudflare 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 30건 파서 검증 완료 (`fixtures/todayhumor-bestofbest.html`) |
+| **다모앙 자유게시판**(v3.5 · 국내 · **보류 파서**) | `https://damoang.net/free` | `a.post-row` 행 · `.post-title(.post-title-read-dimmed)` · `[N]` 댓글 · `.mobile-meta`(조회/공감/시각) — `parseDamoang` 코드 보존 (v4.6.0 라인업은 `damoang.net/best`) | ⚠️ Cloudflare 403 (해외 IP) | 파서만 보존 |
 | **알구몬**(v3.5 · 국내 · **보류**) | `https://www.algumon.com/n/deal` | `/n/deal/<번호>` 앵커 카드 · `title` 속성/앵커 텍스트 제목 · `댓글 N` · `N분 전` · 분류 `핫딜`(`hotdeal: true`) | ⚠️ 자체 차단 E001 (해외 IP) | ⛔ **14곳 라인업에서 제외** (봇 차단 지속 · 파서만 코드에 보존) |
 
 ### 동작 메모
 - **더쿠 curl 폴백**: 더쿠는 Node(undici) TLS 지문에만 `403 보안 검사중`을 줄 때가 있어, `403/430 + 챌린지 페이지`일 때 **같은 공개 페이지를 curl로 딱 1회** 더 요청합니다(우회·위조 아님). curl이 없거나 실패하면 원래 오류를 그대로 기록합니다.
 - **인코딩 자동 판별(`decodeBody`)**: BOM > XML 선언 > `<meta charset>` > Content-Type charset 순으로 선언을 보고, UTF-8·EUC-KR(EUC-KR/CP949) 후보를 모두 읽어 품질 점수(한글 +, U+FFFD·호환용 한자·제어문자 −)가 가장 높은 결과를 씁니다. 선언이 틀려도(헤더 euc-kr + 본문 UTF-8) 깨지지 않습니다. 깨진 문자가 남은 제목(`looksGarbled`)은 버립니다.
-- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 17곳 파서(＋보류 파서 2곳)와 중복 병합·`crosshot.mjs` 토큰화·샘플 기본값·fmkorea 쿨다운·★성인·NSFW 하드 필터를 검증합니다(35개 테스트).
+- **파서 회귀 테스트**: `node --test collector/parsers.test.mjs` — 실제 페이지 마크업 조각(`collector/fixtures/`)으로 22곳 파서(＋보류 파서 2곳: `parseDamoang`(free)·`parseAlgumon`)와 중복 병합·`crosshot.mjs` 토큰화·샘플 기본값·fmkorea 쿨다운·★성인·NSFW 하드 필터·**v4.6.0 국내 전용 5곳 skipped(건너뜀) 유지**를 검증합니다(43개 테스트).
+- **v4.6.0 국내 IP 전용 5곳 건너뜀(`skipped`)**: 해외 IP에서 403(Cloudflare·nginx)·타임아웃(쿨엔조이)·0B·네트워크 오류로 막히면 실패로 세지 않고 `meta.status[site].skipped: true` 로 기록합니다. 직전 수집분이 있으면 `ok: true · stale: true · carriedOver: N` 으로 그대로 유지하고, 없으면 `ok: false`(건너뜀)입니다. 200 응답인데 게시글 0건(마크업 변경)은 진짜 실패로 기록합니다.
 - **v3.5 중복 병합**: 서로 다른 사이트의 글이며 ① 정규화 URL(추적 파라미터 제거) 동일 또는 ② 정규화 제목 2-gram Dice 유사도 80%↑ → 댓글→조회→추천 순으로 높은 1개만 남기고 `alsoSites`에 다른 출처 사이트를 기록합니다. `applyCrossHot`은 `alsoSites`도 사이트 수에 세므로 병합돼도 'N곳 화제'가 유지됩니다.
 - **v3.5 불용어**: `고아원`·`메리크리스마스`·`남편이`·`선택적`·`싶어요`·`인체의`·`지급`·`드디어`·`아니다`·`업로드` 등 명사 우연 일치 제거 + **3자 이하 순수 영문 토큰(pop 등) 제외**(4자 이상만 인정).
 - **v3.1 클리앙**: `https://www.clien.net/service/board/park?od=T33`(공감순) → `div.list_item.symph_row[data-role=list-row]` 행, 제목 `span.subject_fixed`, 공감 `list_symph span`, 댓글 `data-comment-count`, 조회 `span.hit`("34.1 k" 표기 처리), 시각 `span.time`. 공지·홍보(`notice`·`hongbo`) 행 제외. 정치·민감 글은 `sensitive: true, sensitiveKind` 플래그.

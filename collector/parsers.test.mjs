@@ -25,6 +25,15 @@ import {
   parseYgosu,
   parseTeamblind,
   parseEtoland,
+  parseCoolenjoy,
+  parseDamoangBest,
+  parseEomisae,
+  parseQuasarzone,
+  parseQuasarCount,
+  parseTodayhumor,
+  isDomesticBlockError,
+  buildSkipOutcome,
+  buildSites,
   isAdultNsfw,
   NSFW_ADULT_RE,
   NSFW_ADULT_WORDS,
@@ -664,4 +673,215 @@ test('v4.5.9 성인·NSFW 필터: 표시어 19개(꼴은 꼴림·꼴려 활용�
   for (const ok of ['POE2 시작 했는데, 엄청 어렵네요.', '인도 사원의 신자들을 위한 목욕장소', '선착순특가) 완도산 파래김, 100매, 1팩', '요즘 고기집에 손님이 없는 이유가..', '집에서 신발 벗는 문화 때문에 싸우고 있다는 미국.']) {
     assert.equal(isAdultNsfw(ok, '유머'), false, `오탐: ${ok}`);
   }
+});
+
+/* ─────────────────────────── v4.6.0 신규 5곳 파서 (쿨엔조이 · 다모앙 베스트 · 어미새 · 퀘이사존 · 오늘의유머) ─────────────────────────── */
+
+test('v4.6.0 쿨엔조이: ul.na-table li 행 — 말머리 [네이버] 제목 유지 · 분류 div#abcd · 댓글 [N](링크가 감싼 행 포함) · 조회 · 추천 · 등록일', () => {
+  const items = parseCoolenjoy(fixture('coolenjoy-jirum.html'));
+  assert.equal(items.length, 9);
+  assert.deepEqual(items.map((it) => it.id), [
+    'coolenjoy-3599948', 'coolenjoy-3609549', 'coolenjoy-3609546', 'coolenjoy-3609540', 'coolenjoy-3609400',
+    'coolenjoy-3609244', 'coolenjoy-3609203', 'coolenjoy-3609025', 'coolenjoy-3608954',
+  ]);
+  assert.ok(items.every((it) => /^https:\/\/coolenjoy\.net\/bbs\/jirum\/\d+$/.test(it.url)));
+  assert.ok(items.every((it) => it.comments != null && it.views != null && it.votes != null && it.time != null));
+  const first = items[0];
+  assert.equal(first.title, '[네이버] 최대 78% 홀리데이+세일 카멜마운트·카멜·핏쳐 인기 제품 감사 특가 (~12/24)');
+  assert.equal(first.category, '기타');
+  assert.equal(first.comments, 28);
+  assert.equal(first.views, 8971);
+  assert.equal(first.votes, 3);
+  assert.equal(first.time, '12.10');
+  // 댓글 수가 <a> 링크로 감싸인 행 ([<a ...>6</a>]) 도 숫자만 뽑는다
+  const linked = items.find((it) => it.id === 'coolenjoy-3609549');
+  assert.equal(linked.comments, 6);
+  assert.equal(linked.category, 'PC관련');
+  assert.equal(linked.time, '20:26');
+  assert.equal(linked.title, '[알리] Edifier MR4 스튜디오 모니터 2.0 스피커 (블랙, 화이트)');
+  assert.equal(linked.views, 583);
+  assert.equal(linked.votes, 3);
+  assert.equal(items.find((it) => it.id === 'coolenjoy-3609244').category, '게임');
+  assert.equal(items.find((it) => it.id === 'coolenjoy-3609203').category, '의류잡화');
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+});
+
+test('v4.6.0 다모앙 베스트: ol.divide-border li 30행 — 주간 인기 순 · 제목 · 게시판 free→자유 · 지표 없음(전부 null) · 정치 글 sensitive', () => {
+  const items = parseDamoangBest(fixture('damoang-best.html'));
+  assert.equal(items.length, 30);
+  assert.equal(items[0].id, 'damoang-7957964');
+  assert.equal(items[0].title, '권고 사직을 받았습니다.');
+  assert.equal(items[0].url, 'https://damoang.net/free/7957964');
+  assert.equal(items[0].category, '자유');
+  assert.equal(items[0].comments, null);
+  assert.equal(items[0].views, null);
+  assert.equal(items[0].votes, null);
+  assert.equal(items[0].time, null);
+  assert.equal(items[29].id, 'damoang-7954922');
+  assert.ok(items.every((it) => /^damoang-\d+$/.test(it.id) && it.url.startsWith('https://damoang.net/free/')));
+  // 정치·민감 분류는 앱 '정치·민감 글 숨기기'가 거른다 (수집은 그대로)
+  const pol = items.find((it) => it.title.includes('이재명은 정치 도박을'));
+  assert.equal(pol.sensitive, true);
+  assert.equal(pol.sensitiveKind, 'politics');
+  assert.ok(items.some((it) => it.sensitive === true));
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+});
+
+test('v4.6.0 어미새: table._listA — tr.notice(공지·고정 인기글)와 AD 행 제외, 말머리·제목·댓글·날짜·조회·추천', () => {
+  const items = parseEomisae(fixture('eomisae-fe.html'));
+  assert.equal(items.length, 18); // 공지 2 · 고정 인기 3 · AD 1 제외 → 일반 18행
+  assert.equal(items[0].id, 'eomisae-217727772');
+  assert.equal(items[0].title, '(추천) 이 패딩 어떤가요..?');
+  assert.equal(items[0].category, '패션');
+  assert.equal(items[0].comments, 2);
+  assert.equal(items[0].views, 339);
+  assert.equal(items[0].votes, 0);
+  assert.equal(items[0].time, '12.26');
+  assert.equal(items[0].url, 'https://eomisae.co.kr/fe/217727772');
+  assert.ok(items.every((it) => !/공지|게시판 공통 규정|레벨, 포인트/.test(it.title)), '공지가 섞임');
+  assert.ok(items.every((it) => !items.some((o) => o !== it && o.id === it.id)));
+  // 댓글 링크가 없는 글은 comments null · 조회/추천은 그대로
+  const noCmt = items.find((it) => it.id === 'eomisae-217597969');
+  assert.equal(noCmt.comments, null);
+  assert.equal(noCmt.views, 130);
+  assert.equal(noCmt.votes, 5);
+  assert.equal(items.find((it) => it.id === 'eomisae-217704067').comments, 15);
+  assert.equal(items.find((it) => it.id === 'eomisae-217704067').votes, 18);
+  assert.equal(items.find((it) => it.id === 'eomisae-217500451').category, '잡담');
+  assert.ok(items.every((it) => /^https:\/\/eomisae\.co\.kr\/fe\/\d+$/.test(it.url)));
+  assert.ok(items.every((it) => it.category === '패션' || it.category === '잡담'));
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+});
+
+test('v4.6.0 퀘이사존 핫딜: v2-list-row — 파트너 핫딜(광고) 제외 · 분류·제목·댓글·추천·조회(1.3천→1300)·시각 · 종료 글 포함', () => {
+  assert.equal(parseQuasarCount('1.3천'), 1300);
+  assert.equal(parseQuasarCount('5.3천'), 5300);
+  assert.equal(parseQuasarCount('214'), 214);
+  assert.equal(parseQuasarCount(''), null);
+  const items = parseQuasarzone(fixture('quasarzone-saleinfo.html'));
+  assert.equal(items.length, 8); // 10행 중 파트너 핫딜(광고) 2행 제외
+  assert.deepEqual(items.map((it) => it.id), [
+    'quasarzone-2011590', 'quasarzone-2011589', 'quasarzone-2011567', 'quasarzone-2011556',
+    'quasarzone-2011554', 'quasarzone-2011512', 'quasarzone-2011468', 'quasarzone-2011458',
+  ]);
+  const first = items[0];
+  assert.equal(first.title, '[지마켓] 구이용 1.5cm 두께 듀록 삼겹살 500g 2팩 (총 1kg) (12,930원 / 무료...');
+  assert.equal(first.category, '생활/식품');
+  assert.equal(first.comments, 0);
+  assert.equal(first.views, 214);
+  assert.equal(first.votes, 0);
+  assert.equal(first.time, '41분 전');
+  assert.equal(first.url, 'https://quasarzone.com/bbs/qb_saleinfo/views/2011590');
+  assert.equal(items[1].votes, 2);
+  assert.equal(items[1].time, '44분 전');
+  // 조회 '1.3천' → 1300 · '5.3천' → 5300
+  const kCount = items.find((it) => it.id === 'quasarzone-2011567');
+  assert.equal(kCount.views, 1300);
+  assert.equal(kCount.comments, 1);
+  assert.equal(kCount.votes, 2);
+  assert.equal(kCount.time, '2시간 전');
+  assert.equal(items.find((it) => it.id === 'quasarzone-2011512').views, 5300);
+  assert.equal(items.find((it) => it.id === 'quasarzone-2011458').votes, 52);
+  assert.equal(items.find((it) => it.id === 'quasarzone-2011458').time, '22시간 전');
+  // '종료'(is-done) 표시가 붙은 거래도 실제 글이므로 포함 · 파트너(광고) 링크는 0건
+  assert.equal(items.find((it) => it.id === 'quasarzone-2011468').views, 1600);
+  assert.ok(items.every((it) => /^https:\/\/quasarzone\.com\/bbs\/qb_saleinfo\/views\/\d+$/.test(it.url)));
+  assert.ok(!items.some((it) => it.url.includes('qb_partnersaleinfo')), '파트너 핫딜 광고가 들어옴');
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+});
+
+test('v4.6.0 오늘의유머: table.table_list — 광고 행 제외 · 게시판 이름(유머자료/시사) · 댓글·조회·추천·날짜', () => {
+  const items = parseTodayhumor(fixture('todayhumor-bestofbest.html'));
+  assert.equal(items.length, 30); // 유머자료 21 · 시사 9
+  assert.equal(items[0].id, 'todayhumor-484310');
+  assert.equal(items[0].title, '사회생활에 눈뜬 MZ세대 근황');
+  assert.equal(items[0].category, '유머자료');
+  assert.equal(items[0].comments, 21);
+  assert.equal(items[0].views, 6663);
+  assert.equal(items[0].votes, 80);
+  assert.equal(items[0].time, '26/12/26 03:16');
+  assert.equal(items[0].url, 'https://www.todayhumor.co.kr/board/view.php?table=bestofbest&no=484310');
+  assert.equal(items[1].title, '크기 비교.jpg');
+  assert.equal(items.find((it) => it.id === 'todayhumor-484307').category, '시사');
+  assert.equal(items.find((it) => it.id === 'todayhumor-484307').comments, 29);
+  assert.equal(items.filter((it) => it.category === '유머자료').length, 21);
+  assert.equal(items.filter((it) => it.category === '시사').length, 9);
+  assert.ok(items.every((it) => /^todayhumor-\d+$/.test(it.id) && it.url.startsWith('https://www.todayhumor.co.kr/board/view.php?table=bestofbest&no=')));
+  assert.ok(items.every((it) => it.comments != null && it.views != null && it.votes != null));
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+  // 표 안의 광고 행(tr 없음·list_ad) 은 들어오지 않는다
+  assert.ok(!items.some((it) => /googletag|div-gpt-ad/.test(it.title)));
+});
+
+/* ─────────────────────────── v4.6.0 국내 IP 전용 5곳 — 해외 IP 차단은 skipped(건너뜀)로 직전 수집분 유지 ─────────────────────────── */
+
+test('v4.6.0 사이트 정의 22곳: 신규 5곳은 끝에 추가 · 쿨엔조이·퀘이사존은 hotdeal · 5곳 모두 skipOnBlock', () => {
+  const sites = buildSites();
+  assert.equal(sites.length, 22);
+  assert.deepEqual(sites.map((s) => s.id), [
+    'fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'ppomppu', 'clien', 'bobaedream', 'instiz', 'mlbpark',
+    'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'teamblind', 'etoland',
+    'coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor',
+  ]);
+  const byId = Object.fromEntries(sites.map((s) => [s.id, s]));
+  assert.equal(byId.coolenjoy.group, 'hotdeal');
+  assert.equal(byId.quasarzone.group, 'hotdeal');
+  for (const id of ['damoang', 'eomisae', 'todayhumor']) assert.equal(byId[id].group, 'humor');
+  for (const id of ['coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor']) {
+    assert.equal(byId[id].skipOnBlock, true, `${id} skipOnBlock`);
+    assert.ok(/^https:\/\//.test(byId[id].url), `${id} url`);
+  }
+  assert.equal(byId.coolenjoy.url, 'https://coolenjoy.net/bbs/jirum');
+  assert.equal(byId.damoang.url, 'https://damoang.net/best');
+  assert.equal(byId.eomisae.url, 'https://eomisae.co.kr/fe');
+  assert.equal(byId.quasarzone.url, 'https://quasarzone.com/bbs/qb_saleinfo');
+  assert.equal(byId.todayhumor.url, 'https://www.todayhumor.co.kr/board/list.php?table=bestofbest');
+  // 기존 17곳은 skipOnBlock 없음 (해외 IP 차단을 기존 실패/쿨다운 방식 그대로)
+  assert.ok(sites.slice(0, 17).every((s) => s.skipOnBlock === undefined));
+});
+
+test('v4.6.0 해외 IP 차단 판정: 403·타임아웃·0B·네트워크 오류는 건너뜀, 200 응답에 글 0건(마크업 변경)은 진짜 실패', () => {
+  assert.equal(isDomesticBlockError({ httpStatus: 403, message: 'HTTP 403 접근 차단' }), true);
+  assert.equal(isDomesticBlockError({ httpStatus: 430, message: 'HTTP 430 보안 챌린지' }), true);
+  assert.equal(isDomesticBlockError({ httpStatus: 503, message: 'HTTP 503' }), true);
+  assert.equal(isDomesticBlockError({ httpStatus: 200, bytes: 0, message: '빈 응답 (HTTP 200, 0 bytes)' }), true);
+  assert.equal(isDomesticBlockError({ message: '시간 초과 (15초 무응답)' }), true); // 쿨엔조이 · 해외 IP TCP 타임아웃
+  assert.equal(isDomesticBlockError({ message: '네트워크 오류: ECONNRESET' }), true);
+  assert.equal(isDomesticBlockError({ skip: true, message: '보안 확인 페이지 응답 (Cloudflare challenge)' }), true);
+  // 진짜 실패는 건너뛰지 않는다
+  assert.equal(isDomesticBlockError({ httpStatus: 200, bytes: 42131, message: '페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)' }), false);
+  assert.equal(isDomesticBlockError({ httpStatus: 404, bytes: 1200, message: 'HTTP 404 오류' }), false);
+  assert.equal(isDomesticBlockError(null), false);
+});
+
+test('v4.6.0 건너뜀(skipped): 직전 수집분이 있으면 ok:true · stale 유지, 없으면 ok:false (지그재그 패턴)', () => {
+  const site = { id: 'coolenjoy', name: '쿨엔조이', url: 'https://coolenjoy.net/bbs/jirum' };
+  const prevItems = [
+    { id: 'coolenjoy-3609549', site: 'coolenjoy', title: 'A', url: 'https://coolenjoy.net/bbs/jirum/3609549', comments: 6, views: 583, votes: 3, time: '20:26', category: 'PC관련', rank: 1, siteName: '쿨엔조이', short: '쿨엔', group: 'hotdeal', hotdeal: true, collectedAt: '2026-12-26T13:45:00.000Z' },
+    { id: 'coolenjoy-3609546', site: 'coolenjoy', title: 'B', url: 'https://coolenjoy.net/bbs/jirum/3609546', comments: 5, views: 526, votes: 2, time: '20:15', category: 'PC관련', rank: 2, siteName: '쿨엔조이', short: '쿨엔', group: 'hotdeal', hotdeal: true, collectedAt: '2026-12-26T13:45:00.000Z' },
+  ];
+  const err = Object.assign(new Error('HTTP 403 접근 차단'), { httpStatus: 403, bytes: 5224, hint: 'Cloudflare 챌린지 응답 — 국내 IP(갤럭시북)에서 다시 확인' });
+  const kept = buildSkipOutcome({ site, err, prevItems, checkedAt: '2026-12-26T14:45:00.000Z', prevUpdatedAt: '2026-12-26T13:45:00.000Z', ms: 33 });
+  assert.equal(kept.status.ok, true); // 실패가 아니라 '건너뜀'
+  assert.equal(kept.status.skipped, true);
+  assert.equal(kept.status.stale, true);
+  assert.equal(kept.status.carriedOver, 2);
+  assert.equal(kept.status.count, 0);
+  assert.equal(kept.status.error, null);
+  assert.equal(kept.status.httpStatus, 403);
+  assert.equal(kept.carried.length, 2);
+  assert.deepEqual(kept.carried.map((it) => it.id), ['coolenjoy-3609549', 'coolenjoy-3609546']);
+  assert.ok(kept.carried.every((it) => it.stale === true && it.collectedAt === '2026-12-26T13:45:00.000Z'));
+  assert.equal(kept.carried[0].comments, 6); // 지표·순위 그대로 보존
+  assert.equal(kept.carried[0].rank, 1);
+  assert.equal(kept.carried[0].hotdeal, true);
+
+  const none = buildSkipOutcome({ site, err, prevItems: [], checkedAt: '2026-12-26T14:45:00.000Z' });
+  assert.equal(none.status.ok, false);
+  assert.equal(none.status.skipped, true);
+  assert.equal(none.status.stale, false);
+  assert.equal(none.status.carriedOver, 0);
+  assert.equal(none.status.count, 0);
+  assert.ok(String(none.status.error).includes('403'));
+  assert.equal(none.carried.length, 0);
 });

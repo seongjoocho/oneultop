@@ -1,5 +1,7 @@
 /* ============================================================
-   오늘의탑 v4.5.9 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.6.0 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.6.0: 22곳 라인업 — 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 추가
+           (사이트 목록·배지 색·톤·핫딜 소스 3곳(뽐뿌·쿨엔조이·퀘이사존) · ?v=460)
    - v4.5.9: 17곳 라인업 — 블라인드 · 이토랜드 HIT 추가(사이트 목록·배지 색·톤·민감/성인 키워드 필터) · ?v=459
    - v4.5.8: 교차 프로모 필(🛍️ 오늘의쇼핑 22곳 특가 → https://oneulshopping-app.vercel.app/?utm_source=oneultop&utm_medium=cross_ribbon · 앱 ot-app 에서는 숨김) ·
            딥링크 ?tab=(all·humor·hotdeal) · ?sort=(popular·rising·latest) · 해시(#tab=…&sort=…) 초기 로드 적용(?onboarding=1 유지 · 저장 설정 미덮어쓰기) ·
@@ -31,7 +33,7 @@
            첫 화면 노이즈 다이어트(숨기기 스위치→설정, 최근 본 글→저장함) · ⋮ 1개 + 길게 누르기 액션 시트 ·
            '전체' 칩 맨 앞 복귀 + ∨ 3열 커뮤니티 시트 · 화제 스트립 라벨 '지금 화제'
    - v3.5: 앱 로직 (순수 ES 모듈, 의존성 없음)
-   - v3.6: 14곳 라인업(다모앙·알구몬 제외) · v4.5: 15곳(와이고수 추가) · v4.5.9: 17곳(블라인드·이토랜드 추가) · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
+   - v3.6: 14곳 라인업(다모앙·알구몬 제외) · v4.5: 15곳(와이고수 추가) · v4.5.9: 17곳(블라인드·이토랜드 추가) · v4.6.0: 22곳(쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머 추가) · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
            0.8초 오탑 스플래시 인트로 · 상단 '최근 본 글' 1줄 바(탭 → 저장함>최근 본 글) ·
            저장함 세그먼트(북마크 | 최근 본 글 최대 50건) · 다크모드 3단(시스템/라이트/다크) ·
            원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 ·
@@ -118,7 +120,7 @@ const STAGGER_MAX = 8;
 /* v4.2 — 탭 알약 물리 스프링 (stiffness 320 · damping 26 · mass 1 · restDelta 0.005) */
 const PILL_SPRING = { stiffness: 320, damping: 26, mass: 1, restDelta: 0.005, restSpeed: 0.5 };
 
-/* 사이트별 포인트 색 (배지 점) — v4.5.9 17곳 */
+/* 사이트별 포인트 색 (배지 점) — v4.6.0 22곳 */
 const SITE_COLORS = {
   fmkorea: '#4263EB',
   dogdrip: '#F08C00',
@@ -137,6 +139,11 @@ const SITE_COLORS = {
   ygosu: '#D6332A',       // 와이고수 레드
   teamblind: '#DA3238',   // 블라인드 레드 (로고 색)
   etoland: '#0CA236',     // 이토랜드 그린 (로고 색)
+  coolenjoy: '#0B7285',   // 쿨엔조이 딥 시안
+  damoang: '#8434C4',     // 다모앙 퍼플
+  eomisae: '#5C6BF5',     // 어미새 페리윙클 (theme-color #747cfd)
+  quasarzone: '#E67700',  // 퀘이사존 오렌지 (theme-color #ff9900)
+  todayhumor: '#472F92',  // 오늘의유머 딥 인디고
 };
 
 /* 출처 배지 톤 */
@@ -158,16 +165,20 @@ const SITE_TONES = {
   ygosu: { bg: '#FFE3E3', fg: '#C92A2A' },
   teamblind: { bg: '#FDE4E5', fg: '#B72228' },
   etoland: { bg: '#DDF6E1', fg: '#0A7A2B' },
+  coolenjoy: { bg: '#D7F2F6', fg: '#0A5C6E' },
+  damoang: { bg: '#F2E3FB', fg: '#6B27A0' },
+  eomisae: { bg: '#E8EAFF', fg: '#3E4BE0' },
+  quasarzone: { bg: '#FFF3D6', fg: '#B85E00' },
+  todayhumor: { bg: '#E7E2F7', fg: '#37246F' },
 };
 
 /* HOT 기준 (v3): 댓글 300+ 또는 조회 50,000+ — 진짜 폭발한 소수 글만 강조 */
 const HOT_COMMENTS = 300;
 const HOT_VIEWS = 50000;
 
-/* 핫딜 탭: v3.5 — 판정 엄격화.
-   전용 핫딜 소스(뽐뿌)만 무조건 핫딜, 그 외 커뮤니티는 분류(category)에 핫딜·지름·할인정보·쇼핑이
-   명시된 경우만. (v3.4까지는 제목에 '할인·특가·반값' 같은 단어가 있으면 뉴스 기사까지 핫딜로 넣었다) */
-const HOTDEAL_SITE_IDS = ['ppomppu'];
+/* 핫딜 탭: v3.5 — 판정 엄격화. v4.6.0 — 전용 핫딜 소스 3곳(뽐뿌 · 쿨엔조이 · 퀘이사존)은 무조건 핫딜, 그 외 커뮤니티는
+   분류(category)에 핫딜·지름·할인정보·쇼핑이 명시된 경우만. */
+const HOTDEAL_SITE_IDS = ['ppomppu', 'coolenjoy', 'quasarzone'];
 const HOTDEAL_CAT_RE = /(핫딜|지름|할인\s*정보|쇼핑)/;
 
 /* 정치·민감·욕설 글 숨기기 필터 (제목 기준 + 더쿠 '정치' 카테고리)
@@ -215,6 +226,11 @@ const DEFAULT_SITES = [
   { id: 'ygosu', name: '와이고수', short: '와고', group: 'humor' },
   { id: 'teamblind', name: '블라인드', short: '블라인드', group: 'humor' },
   { id: 'etoland', name: '이토랜드', short: '이토랜드', group: 'humor' },
+  { id: 'coolenjoy', name: '쿨엔조이', short: '쿨엔', group: 'hotdeal' },
+  { id: 'damoang', name: '다모앙', short: '다모앙', group: 'humor' },
+  { id: 'eomisae', name: '어미새', short: '어미새', group: 'humor' },
+  { id: 'quasarzone', name: '퀘이사존', short: '퀘이사', group: 'hotdeal' },
+  { id: 'todayhumor', name: '오늘의유머', short: '오유', group: 'humor' },
 ];
 
 /* v3.0까지의 기본 6곳 — 이전에 '전체'로 저장한 사람은 새로 추가된 2곳까지 자동 포함 */
@@ -224,7 +240,7 @@ const state = {
   feed: null,
   tab: 'all',
   site: 'all',
-  enabled: null,      // null = 17곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
+  enabled: null,      // null = 22곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
   hideSensitive: true,
   saved: new Map(),   // id -> { item, savedAt }
   loading: false,
@@ -1028,7 +1044,7 @@ async function loadFeed() {
 function siteList() {
   const sites = state.feed?.meta?.sites;
   if (!Array.isArray(sites) || !sites.length) return DEFAULT_SITES;
-  /* v4.5 — 피드 meta.sites 에 아직 없는 신규 커뮤니티(와이고수 · v4.5.9 블라인드·이토랜드)도 라인업에 맞춰 보완 */
+  /* v4.5 — 피드 meta.sites 에 아직 없는 신규 커뮤니티(와이고수 · v4.5.9 블라인드·이토랜드 · v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머)도 라인업에 맞춰 보완 */
   const have = new Set(sites.map((s) => s && s.id));
   const missing = DEFAULT_SITES.filter((s) => !have.has(s.id));
   return missing.length ? [...sites, ...missing] : sites;
@@ -2314,7 +2330,7 @@ function closeActionSheet() {
   }, 240);
 }
 
-/** ∨ 칩 바 끝 버튼: 17곳 커뮤니티 3열 그리드 */
+/** ∨ 칩 바 끝 버튼: 22곳 커뮤니티 3열 그리드 */
 function renderSiteGrid() {
   if (!el.siteGrid) return;
   const enabled = new Set(enabledSiteIds());
@@ -3215,7 +3231,7 @@ function bindEvents() {
     setSite(site);
   });
 
-  /* v4.0 — 칩 바 오른쪽 끝 ∨: 17곳 커뮤니티 3열 선택 시트 / 카드 액션 시트 */
+  /* v4.0 — 칩 바 오른쪽 끝 ∨: 22곳 커뮤니티 3열 선택 시트 / 카드 액션 시트 */
   el.siteSheetBtn?.addEventListener('click', openSiteSheet);
   el.siteGrid?.addEventListener('click', (e) => {
     const cell = e.target.closest('[data-site-pick]');

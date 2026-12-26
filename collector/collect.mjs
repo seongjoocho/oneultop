@@ -1,14 +1,16 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 17개 커뮤니티 통합 수집기 (v4.5.9)
+ * 오늘의탑 — 22개 커뮤니티 통합 수집기 (v4.6.0)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
  *        · 블라인드(v4.5.9) · 이토랜드 HIT(v4.5.9 · 성인·약후 하드 필터)
- *        (보류: 다모앙·알구몬 — Cloudflare/봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
- * 출력 : ../app/data/feed.json  (+ 17곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
+ *        · 쿨엔조이(v4.6.0 핫딜) · 다모앙 베스트(v4.6.0) · 어미새(v4.6.0) · 퀘이사존 핫딜(v4.6.0 핫딜) · 오늘의유머 베오베(v4.6.0)
+ *          — v4.6.0 5곳은 국내 IP(갤럭시북)에서만 열림: 해외 IP의 403·타임아웃·0B 는 skipped:true 로 건너뛰고 직전 수집분 유지
+ *        (보류: 알구몬 — 봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
+ * 출력 : ../app/data/feed.json  (+ 22곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (17곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (22곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500
  *
@@ -56,7 +58,7 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      17개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      22개 사이트 전체 수집 → ../app/data/feed.json
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
@@ -64,8 +66,10 @@ if (OPTS.help) {
   node collect.mjs --force               fmkorea 쿨다운(성공 후 60분 · 차단 백오프) 무시하고 바로 요청
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
-           instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland
-  (보류: damoang, algumon — Cloudflare/봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)`);
+           instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland,
+           coolenjoy, damoang, eomisae, quasarzone, todayhumor
+  (보류: algumon — 봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)
+  (v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머는 국내 IP 전용 — 해외 IP 차단은 skipped:true 로 건너뜀)`);
   process.exit(0);
 }
 
@@ -1489,6 +1493,284 @@ function parseEtoland(html) {
   return dedupe(items);
 }
 
+/* ─────────────────────────── v4.6.0 신규 5곳: 쿨엔조이 · 다모앙 인기글 · 어미새 · 퀘이사존 · 오늘의유머 ───────────────────────────
+   5곳 모두 국내 IP(갤럭시북)에서만 열린다 — 해외 IP는 Cloudflare(403)·nginx 403·타임아웃으로 막힌다.
+   그래서 수집기는 차단을 실패로 세지 않고 skipped:true 로 건너뛰어 직전 수집분을 그대로 유지한다(oneulshopping '지그재그' 패턴). */
+
+/**
+ * 쿨엔조이 지름/알뜰정보 (coolenjoy.net/bbs/jirum) — 핫딜 게시판 (group: hotdeal)
+ * - 목록 <ul class="na-table"> 의 <li class="d-md-table-row"> 행마다:
+ *   · 분류 div#abcd (기타·모바일·PC관련·이벤트·게임·의류잡화·가전 …)
+ *   · 제목 a.na-subject (/bbs/jirum/<번호>) — 앞에 붙은 [네이버]·[지마켓]·[알리] 등 구매처 말머리는 제목의 일부로 둔다.
+ *   · 댓글 span.count-plus [N] (댓글 수가 링크 <a>N</a> 로 감싸인 행도 cleanText 로 숫자만 뽑는다)
+ *   · 등록일 sr-only '등록일' 뒤 (12.10 · 26.11.12 · 20:26) · 조회 sr-only '조회' 뒤 · 추천 span.rank-icon_vote
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseCoolenjoy(html) {
+  const src = String(html);
+  const ulM = src.match(/<ul\b[^>]*class="[^"]*\bna-table\b[^"]*"[^>]*>([\s\S]*?)<\/ul>/i);
+  const listSrc = ulM ? ulM[1] : src;
+  const items = [];
+  const seen = new Set();
+  const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+  let m;
+  while ((m = liRe.exec(listSrc))) {
+    const block = m[1];
+    const aM = block.match(/<a\b[^>]*class="[^"]*\bna-subject\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue; // 공지·안내 행
+    const href = decodeEntities((aM[0].match(/href\s*=\s*"([^"]+)"/i) || [])[1] || '');
+    const docId = (href.match(/\/bbs\/jirum\/(\d+)/) || [])[1];
+    if (!docId || seen.has(docId)) continue;
+    const title = cleanText(aM[1]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const catM = block.match(/<div\b[^>]*id\s*=\s*"abcd"[^>]*>([\s\S]*?)<\/div>/i);
+    const category = catM ? cleanText(catM[1]) || null : null;
+    const cM = block.match(/<span\b[^>]*class\s*=\s*"[^"]*\bcount-plus\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const vM = block.match(/조회<\/span>\s*([\d,]+)/i);
+    const tM = block.match(/등록일<\/span>\s*([^<]+)/i);
+    const rM = block.match(/class\s*=\s*"[^"]*\brank-icon_vote\b[^"]*"[^>]*>\s*([\d,]+)\s*</i);
+    if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(docId);
+    items.push({
+      id: `coolenjoy-${docId}`,
+      site: 'coolenjoy',
+      title,
+      url: `https://coolenjoy.net/bbs/jirum/${docId}`,
+      comments: cM ? toInt(cleanText(cM[1])) : null,
+      views: vM ? toInt(vM[1]) : null,
+      votes: rM ? toInt(rM[1]) : null,
+      time: tM ? cleanText(tM[1]) || null : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 다모앙 주간 인기글 (damoang.net/best) — 2026년 N주 인기글
+ * - 본문 <ol class="divide-border …"> 의 <li class="py-2.5"> 행마다:
+ *   · <a href="/free/<번호>">제목</a> 뒤 <span class="… text-xs">free</span> = 게시판 이름
+ *   · 목록에는 댓글·조회·추천·시각이 없다 → time:null, 지표 null (순위는 주간 인기 집계 순 그대로)
+ * - 자유게시판(/free)의 'a.post-row' 목록은 예전 parseDamoang 이 그대로 담당한다 (이 페이지에는 없음).
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseDamoangBest(html) {
+  const src = String(html);
+  const olM = src.match(/<ol\b[^>]*class="[^"]*\bdivide-border\b[^"]*"[^>]*>([\s\S]*?)<\/ol>/i);
+  const listSrc = olM ? olM[1] : src;
+  const items = [];
+  const seen = new Set();
+  const liRe = /<li\b[^>]*>([\s\S]*?)<\/li>/gi;
+  let m;
+  while ((m = liRe.exec(listSrc))) {
+    const block = m[1];
+    const aM = block.match(/<a\b[^>]*href\s*=\s*["'](?:https:\/\/damoang\.net)?\/free\/(\d+)[^"']*["'][^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const docId = aM[1];
+    if (seen.has(docId)) continue;
+    const title = cleanText(aM[2]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const bM = block.match(/<span\b[^>]*class\s*=\s*"[^"]*\btext-xs\b[^"]*"[^>]*>([^<]*)<\/span>/i);
+    const board = bM ? cleanText(bM[1]) : '';
+    const category = board ? (board === 'free' ? '자유' : board) : null;
+    if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(docId);
+    items.push({
+      id: `damoang-${docId}`,
+      site: 'damoang',
+      title,
+      url: `https://damoang.net/free/${docId}`,
+      comments: null,
+      views: null,
+      votes: null,
+      time: null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 어미새 자유게시판 (eomisae.co.kr/fe) — XpressEngine/Rhymix 표
+ * - <table class="_listA"> 의 <tr> 행 중 공지·고정 인기글(tr.notice)과 AD 행(제목 링크 없음)은 뺀다.
+ * - td.title 안: span.cate(말머리 — 패션·잡담 …) · a.pjax[href="/fe/<번호>"] 제목 · a.tt_cm 댓글
+ *   · 그 밖: 공지 td 가 아닌 날짜 td(12.26) · td.m_no 두 개가 [조회, 추천]
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseEomisae(html) {
+  const src = String(html);
+  const tblM = src.match(/<table\b[^>]*class="[^"]*\b_listA\b[^"]*"[^>]*>([\s\S]*?)<\/table>/i);
+  const listSrc = tblM ? tblM[1] : src;
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(listSrc))) {
+    const attrs = m[1];
+    const block = m[2];
+    if (/\bclass\s*=\s*"[^"]*\bnotice\b/i.test(attrs)) continue; // 공지 · 고정 인기글
+    const tM = block.match(/<td\b[^>]*class="[^"]*\btitle\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    if (!tM) continue;
+    const cell = tM[1];
+    const aM = cell.match(/<a\b[^>]*class="[^"]*\bpjax\b[^"]*"[^>]*href="\/fe\/(\d+)"[^>]*>([\s\S]*?)<\/a>/i)
+      || cell.match(/<a\b[^>]*href="\/fe\/(\d+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue; // AD 행
+    const docId = aM[1];
+    if (seen.has(docId)) continue;
+    const title = cleanText(aM[2]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const catM = cell.match(/<span\b[^>]*class="[^"]*\bcate\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const category = catM ? cleanText(catM[1]) || null : null;
+    const cM = cell.match(/<a\b[^>]*class="[^"]*\btt_cm\b[^"]*"[^>]*>\s*([\d,]+)\s*<\/a>/i);
+    const mNos = [...block.matchAll(/<td\b[^>]*class="[^"]*\bm_no\b[^"]*"[^>]*>([\s\S]*?)<\/td>/gi)].map((x) => cleanText(x[1]));
+    const dM = block.match(/<td>\s*(\d{1,2}[.\-/]\d{1,2}[^<]*?)\s*<\/td>/i);
+    if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(docId);
+    items.push({
+      id: `eomisae-${docId}`,
+      site: 'eomisae',
+      title,
+      url: `https://eomisae.co.kr/fe/${docId}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: mNos.length > 0 ? toInt(mNos[0]) : null,
+      votes: mNos.length > 1 ? toInt(mNos[1]) : null,
+      time: dM ? dM[1].trim() || null : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/** 퀘이사존 숫자 표기 — '1.3천' → 1300 (조회·추천이 k2 형식으로 줄어든다) */
+function parseQuasarCount(s) {
+  const t = cleanText(s).replace(/\s+/g, '');
+  const m = t.match(/^([\d.]+)\s*(천|만)?/);
+  if (!m) return null;
+  let n = Number(m[1]);
+  if (!Number.isFinite(n)) return null;
+  if (m[2] === '천') n *= 1000;
+  else if (m[2] === '만') n *= 10000;
+  return Math.round(n);
+}
+
+/**
+ * 퀘이사존 핫딜 (quasarzone.com/bbs/qb_saleinfo) — 핫딜 게시판 (group: hotdeal)
+ * - <div class="v2-list-row v2-list-row--hotdeal" data-qc-board="qb_saleinfo" data-qc-id="<번호>"> 행마다:
+ *   · 분류 span.v2-badge (생활/식품·PC/하드웨어·게임/SW …) · 제목 a.subject-link
+ *   · 댓글 span.qc-count-comment · 추천 span.v2-list-row__num.qc-count-good · 조회 span.qc-count-hit
+ *     (조회·추천은 '1.3천' 같은 k2 표기 → parseQuasarCount) · 시각 span.v2-list-row__time (41분 전 · 1시간 전)
+ * - 파트너 핫딜(div.v2-partner-row · data-qc-id 없음 · qb_partnersaleinfo 링크)은 광고라 제외.
+ * - '종료'(is-done) 표시가 붙은 거래도 글이므로 그대로 담는다.
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseQuasarzone(html) {
+  const src = String(html);
+  const starts = [];
+  const openRe = /<div\b[^>]*class="[^"]*\bv2-list-row\b[^"]*"[^>]*>/gi;
+  let om;
+  while ((om = openRe.exec(src))) starts.push({ idx: om.index, end: openRe.lastIndex, open: om[0] });
+  const items = [];
+  const seen = new Set();
+  for (let i = 0; i < starts.length; i++) {
+    const st = starts[i];
+    if (/\bv2-partner-row\b/.test(st.open)) continue; // 파트너 핫딜(광고)
+    const idM = st.open.match(/data-qc-id\s*=\s*"(\d+)"/);
+    if (!idM) continue;
+    const docId = idM[1];
+    if (seen.has(docId)) continue;
+    const block = src.slice(st.end, i + 1 < starts.length ? Math.min(starts[i + 1].idx, st.end + 8000) : Math.min(src.length, st.end + 8000));
+    const aM = block.match(/<a\b[^>]*class="[^"]*\bsubject-link\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const title = cleanText(aM[1]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const catM = block.match(/<span\b[^>]*class="[^"]*\bv2-badge\b[^"]*"[^>]*>([^<]*)<\/span>/i);
+    const category = catM ? cleanText(catM[1]) || null : null;
+    const cM = block.match(/class="[^"]*\bqc-count-comment\b[^"]*"[^>]*>([^<]*)</i);
+    const gM = block.match(/class="[^"]*\bqc-count-good\b[^"]*"[^>]*>([^<]*)</i);
+    const hM = block.match(/class="[^"]*\bqc-count-hit\b[^"]*"[^>]*>([^<]*)</i);
+    const tM = block.match(/class="[^"]*\bv2-list-row__time\b[^"]*"[^>]*>([^<]*)</i);
+    if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(docId);
+    items.push({
+      id: `quasarzone-${docId}`,
+      site: 'quasarzone',
+      title,
+      url: `https://quasarzone.com/bbs/qb_saleinfo/views/${docId}`,
+      comments: cM ? parseQuasarCount(cM[1]) : null,
+      views: hM ? parseQuasarCount(hM[1]) : null,
+      votes: gM ? parseQuasarCount(gM[1]) : null,
+      time: tM ? cleanText(tM[1]).replace(/\s+전$/, ' 전') || null : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 오늘의유머 베스트오브베스트 (todayhumor.co.kr/board/list.php?table=bestofbest)
+ * - <table class="table_list"> 의 <tr class="view list_tr_<게시판>"> 행마다:
+ *   · td.icon 안 div.board_icon_mini <게시판>(humordata·sisa …) → 페이지 게시판 안내표의 한글 이름(유머자료·시사 …)으로 바꿔 category 로
+ *   · td.subject 안 a(/board/view.php?…) 제목 · span.list_memo_count_span [N] 댓글
+ *   · td.date (26/12/26 03:16) · td.hits 조회 · td.oknok 추천
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseTodayhumor(html) {
+  const src = String(html);
+  const boardNames = new Map();
+  const bnRe = /board_icon_mini\s+([a-z0-9_]+)'?[^>]*>\s*<\/div>\s*<a\b[^>]*list\.php\?table=\1[^>]*>([^<]+)<\/a>/gi;
+  let bm;
+  while ((bm = bnRe.exec(src))) boardNames.set(bm[1], cleanText(bm[2]));
+  const tblM = src.match(/<table\b[^>]*class="[^"]*\btable_list\b[^"]*"[^>]*>([\s\S]*?)<\/table>/i);
+  const listSrc = tblM ? tblM[1] : src;
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(listSrc))) {
+    const attrs = m[1];
+    const block = m[2];
+    if (!/\bclass\s*=\s*"[^"]*\bview\b/i.test(attrs)) continue; // 광고·안내 행
+    const sM = block.match(/<td\b[^>]*class="[^"]*\bsubject\b[^"]*"[^>]*>[\s\S]*?<a\b[^>]*href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!sM) continue;
+    const href = decodeEntities(sM[1]);
+    const docId = (href.match(/[?&]no=(\d+)/) || [])[1];
+    if (!docId || seen.has(docId)) continue;
+    const title = cleanText(sM[2]).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const boardM = block.match(/board_icon_mini\s+([a-z0-9_]+)/i);
+    const board = boardM ? boardM[1] : '';
+    const category = board ? (boardNames.get(board) || board) : null;
+    const cM = block.match(/list_memo_count_span[^>]*>\s*\[?\s*([\d,]+)\s*\]?/i);
+    const dM = block.match(/<td\b[^>]*class="[^"]*\bdate\b[^"]*"[^>]*>([^<]*)<\/td>/i);
+    const hM = block.match(/<td\b[^>]*class="[^"]*\bhits\b[^"]*"[^>]*>([^<]*)<\/td>/i);
+    const kM = block.match(/<td\b[^>]*class="[^"]*\boknok\b[^"]*"[^>]*>([^<]*)<\/td>/i);
+    if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(docId);
+    items.push({
+      id: `todayhumor-${docId}`,
+      site: 'todayhumor',
+      title,
+      url: `https://www.todayhumor.co.kr/board/view.php?table=bestofbest&no=${docId}`,
+      comments: cM ? toInt(cM[1]) : null,
+      views: hM ? toInt(hM[1]) : null,
+      votes: kM ? toInt(kM[1]) : null,
+      time: dM ? cleanText(dM[1]) || null : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
 /**
  * 다모앙 자유게시판 (damoang.net/free) — 해외 IP는 Cloudflare 챌린지로 막혀
  * 한국 IP(갤럭시북)에서만 수집된다. 마크업이 바뀌어도 동작하도록
@@ -1734,6 +2016,57 @@ function mergeCrossSiteDuplicates(items) {
   }
   const keptItems = items.filter((it) => !dropped.has(it));
   return { items: keptItems, merged };
+}
+
+/* ─────────────────────────── v4.6.0 국내 IP 전용 5곳 — 해외 IP 차단은 '건너뜀' ───────────────────────────
+   쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머는 국내 IP(갤럭시북)에서만 열린다.
+   해외 IP에서는 Cloudflare(403 · 'Just a moment...' · 퀘이사존 보안 확인) · nginx 403 · 타임아웃(쿨엔조이) · 0B 로 막힌다.
+   oneulshopping '지그재그' 패턴 그대로: 차단을 실패로 세지 않고 err.skip=true 로 건너뛰어
+   직전 수집분이 있으면 ok:true · skipped:true 로 그대로 유지하고, 없으면 ok:false(건너뜀)로 기록한다. */
+const DOMESTIC_BLOCK_HTTP = new Set([403, 429, 430, 435, 503]);
+
+/** 차단·타임아웃·빈 응답처럼 '해외 IP라서 건너뛴 것'으로 볼 오류인지 */
+function isDomesticBlockError(err) {
+  if (!err) return false;
+  if (err.skip === true) return true;
+  const st = Number(err.httpStatus);
+  if (Number.isFinite(st) && st > 0) {
+    if (DOMESTIC_BLOCK_HTTP.has(st)) return true;
+    if (err.bytes === 0) return true; // HTTP 200 + 0B (해외 IP 빈 응답)
+  }
+  const msg = String(err.message || '');
+  return /시간 초과|네트워크 오류|빈 응답|fetch failed|ECONN|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|socket hang up/i.test(msg);
+}
+
+/** 건너뛴 국내 전용 사이트의 결과 — 직전 수집분을 stale:true 로 이어받고 status.skipped=true 를 남긴다 */
+function buildSkipOutcome({ site, err, prevItems = [], checkedAt, prevUpdatedAt = null, ms = 0 }) {
+  const carried = prevItems.map((it) => ({ ...it, stale: true, collectedAt: it.collectedAt || prevUpdatedAt || null }));
+  const kept = carried.length > 0;
+  return {
+    carried,
+    status: {
+      name: site.name, ok: kept, skipped: true, count: 0,
+      error: kept ? null : (err?.message || String(err)),
+      hint: kept ? null : (err?.hint || null),
+      httpStatus: err?.httpStatus ?? null, bytes: err?.bytes ?? null, ms,
+      source: site.url, checkedAt, sample: false, stale: kept, carriedOver: carried.length,
+    },
+  };
+}
+
+/** 국내 전용 사이트 1회 수집 — fetch 실패·차단·보안 확인 페이지는 err.skip=true 로 던진다 (마크업 0건은 진짜 실패) */
+async function collectDomestic(url, parser) {
+  let res;
+  try {
+    res = await fetchText(url);
+  } catch (err) {
+    if (isDomesticBlockError(err)) err.skip = true;
+    throw err;
+  }
+  if (isChallengeText(res.text)) {
+    throw Object.assign(new CollectError('보안 확인 페이지 응답 (Cloudflare challenge)', { httpStatus: res.status, bytes: res.bytes, hint: '해외 IP 차단 — 국내 IP(갤럭시북)에서만 수집' }), { ms: res.ms, skip: true });
+  }
+  return { items: parser(res.text), httpStatus: res.status, bytes: res.bytes, ms: res.ms };
 }
 
 /* ─────────────────────────── 사이트 정의 ─────────────────────────── */
@@ -1997,6 +2330,62 @@ function buildSites() {
         return { items: parseEtoland(text), httpStatus: status, bytes, ms };
       },
     },
+    /* ── v4.6.0 신규 5곳 (국내 IP 전용 · skipOnBlock) — 해외 IP 차단은 skipped:true 로 건너뛰고 직전 수집분 유지 ── */
+    {
+      id: 'coolenjoy',
+      name: '쿨엔조이',
+      short: '쿨엔',
+      group: 'hotdeal',
+      url: 'https://coolenjoy.net/bbs/jirum',
+      skipOnBlock: true,
+      async collect() {
+        return collectDomestic(this.url, parseCoolenjoy);
+      },
+    },
+    {
+      id: 'damoang',
+      name: '다모앙',
+      short: '다모앙',
+      group: 'humor',
+      url: 'https://damoang.net/best',
+      skipOnBlock: true,
+      async collect() {
+        return collectDomestic(this.url, parseDamoangBest);
+      },
+    },
+    {
+      id: 'eomisae',
+      name: '어미새',
+      short: '어미새',
+      group: 'humor',
+      url: 'https://eomisae.co.kr/fe',
+      skipOnBlock: true,
+      async collect() {
+        return collectDomestic(this.url, parseEomisae);
+      },
+    },
+    {
+      id: 'quasarzone',
+      name: '퀘이사존',
+      short: '퀘이사',
+      group: 'hotdeal',
+      url: 'https://quasarzone.com/bbs/qb_saleinfo',
+      skipOnBlock: true,
+      async collect() {
+        return collectDomestic(this.url, parseQuasarzone);
+      },
+    },
+    {
+      id: 'todayhumor',
+      name: '오늘의유머',
+      short: '오유',
+      group: 'humor',
+      url: 'https://www.todayhumor.co.kr/board/list.php?table=bestofbest',
+      skipOnBlock: true,
+      async collect() {
+        return collectDomestic(this.url, parseTodayhumor);
+      },
+    },
   ];
 }
 
@@ -2135,30 +2524,39 @@ async function main() {
       } catch (err) {
         const ms = err.ms ?? (Date.now() - t0);
         const prevItems = prevBySite.get(site.id) || [];
-        let carried = 0;
-        let usedSample = false;
-        if (prevItems.length) {
-          // 직전 실제 수집분 유지 (실제 데이터, stale 표시) — 연속 실패에도 계속 유지한다
-          carried = prevItems.length;
-          items.push(...prevItems.map((it) => ({ ...it, stale: true, collectedAt: it.collectedAt || prev?.meta?.updatedAt || null })));
-        } else if (OPTS.samples) {
-          const smp = buildSamples(site);
-          if (smp.length) { items.push(...smp); usedSample = true; }
+        if (site.skipOnBlock === true && err.skip === true) {
+          /* v4.6.0 — 국내 IP 전용 5곳이 해외 IP에서 막혔을 때: 실패로 세지 않고 '건너뜀' (직전 수집분 유지) */
+          const out = buildSkipOutcome({ site, err, prevItems, checkedAt, prevUpdatedAt: prev?.meta?.updatedAt || null, ms });
+          items.push(...out.carried);
+          status[site.id] = out.status;
+          const extra = out.carried.length ? `이전 수집분 ${out.carried.length}건 유지` : '표시할 항목 없음';
+          log(`${label}  ↷ 건너뜀: ${err.message}${err.hint ? ` (${err.hint})` : ''}  → ${extra}`);
+        } else {
+          let carried = 0;
+          let usedSample = false;
+          if (prevItems.length) {
+            // 직전 실제 수집분 유지 (실제 데이터, stale 표시) — 연속 실패에도 계속 유지한다
+            carried = prevItems.length;
+            items.push(...prevItems.map((it) => ({ ...it, stale: true, collectedAt: it.collectedAt || prev?.meta?.updatedAt || null })));
+          } else if (OPTS.samples) {
+            const smp = buildSamples(site);
+            if (smp.length) { items.push(...smp); usedSample = true; }
+          }
+          const blocked = BLOCK_HTTP.has(Number(err.httpStatus));
+          const streak = blocked ? (Number(prevSt?.blockedStreak) || 0) + 1 : 0;
+          status[site.id] = {
+            name: site.name, ok: false, count: 0, error: err.message || String(err), hint: err.hint || null,
+            httpStatus: err.httpStatus ?? null, bytes: err.bytes ?? null, ms,
+            source: site.url, checkedAt, sample: usedSample, stale: carried > 0, carriedOver: carried,
+            ...(cd ? {
+              cooldownUntil: blocked ? new Date(Date.parse(checkedAt) + blockBackoffMs(cd, streak)).toISOString() : null,
+              lastOkAt: prevSt?.lastOkAt || (prevSt?.ok ? prevSt.checkedAt : null) || null,
+              blockedStreak: streak,
+            } : {}),
+          };
+          const extra = carried ? `이전 수집분 ${carried}건 유지` : usedSample ? `예시 ${SAMPLES[site.id]?.length || 0}건 표시` : '표시할 항목 없음';
+          log(`${label}  ⚠️ 실패: ${err.message}${err.hint ? ` (${err.hint})` : ''}  → ${extra}`);
         }
-        const blocked = BLOCK_HTTP.has(Number(err.httpStatus));
-        const streak = blocked ? (Number(prevSt?.blockedStreak) || 0) + 1 : 0;
-        status[site.id] = {
-          name: site.name, ok: false, count: 0, error: err.message || String(err), hint: err.hint || null,
-          httpStatus: err.httpStatus ?? null, bytes: err.bytes ?? null, ms,
-          source: site.url, checkedAt, sample: usedSample, stale: carried > 0, carriedOver: carried,
-          ...(cd ? {
-            cooldownUntil: blocked ? new Date(Date.parse(checkedAt) + blockBackoffMs(cd, streak)).toISOString() : null,
-            lastOkAt: prevSt?.lastOkAt || (prevSt?.ok ? prevSt.checkedAt : null) || null,
-            blockedStreak: streak,
-          } : {}),
-        };
-        const extra = carried ? `이전 수집분 ${carried}건 유지` : usedSample ? `예시 ${SAMPLES[site.id]?.length || 0}건 표시` : '표시할 항목 없음';
-        log(`${label}  ⚠️ 실패: ${err.message}${err.hint ? ` (${err.hint})` : ''}  → ${extra}`);
       }
     }
 
@@ -2247,7 +2645,8 @@ async function main() {
     const st = { ...status[id], checkedAt: status[id].checkedAt || updatedAt };
     const checkedMs = Date.parse(st.checkedAt);
     const dataMs = latestDataAtBySite.get(id);
-    const refMs = st.ok ? checkedMs : (Number.isFinite(dataMs) ? dataMs : checkedMs);
+    /* v4.6.0 — 건너뛴(skipped) 사이트는 ok:true(carry) 여도 신선도는 실제 데이터 collectedAt 기준으로 계산한다 */
+    const refMs = (st.ok && st.skipped !== true) ? checkedMs : (Number.isFinite(dataMs) ? dataMs : checkedMs);
     st.stale = Number.isFinite(refMs) ? (updatedMs - refMs > STALE_MINUTES * 60000) : false;
     statusOrdered[id] = st;
   }
@@ -2286,7 +2685,7 @@ async function main() {
   log(`   🔀 교차 사이트 중복 병합: ${mergeResult.merged.length}묶음 · ${mergedCount}건 제거`);
   for (const id of siteOrder) {
     const s = statusOrdered[id];
-    if (s) log(`   - ${s.name.padEnd(5, ' ')} ${s.ok ? `성공 ${s.count}건` : s.cooldown ? `⏸ ${s.error}` : `실패 (${s.error})`}`);
+    if (s) log(`   - ${s.name.padEnd(5, ' ')} ${s.skipped ? `↷ 건너뜀 (${s.carriedOver ? `이전 ${s.carriedOver}건 유지` : '항목 없음'})` : s.ok ? `성공 ${s.count}건` : s.cooldown ? `⏸ ${s.error}` : `실패 (${s.error})`}`);
   }
   const crossItems = finalItems.filter((it) => it.crossHot).length;
   log(`   ⚡ 여러 곳 화제: 키워드 ${cross.topics.length}개 · 배지 글 ${crossItems}건`);
@@ -2331,6 +2730,15 @@ export {
   parseYgosu,
   parseTeamblind,
   parseEtoland,
+  parseCoolenjoy,
+  parseDamoangBest,
+  parseEomisae,
+  parseQuasarzone,
+  parseQuasarCount,
+  parseTodayhumor,
+  isDomesticBlockError,
+  buildSkipOutcome,
+  buildSites,
   isAdultNsfw,
   NSFW_ADULT_RE,
   NSFW_ADULT_WORDS,
