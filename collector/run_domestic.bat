@@ -3,13 +3,16 @@ setlocal EnableExtensions
 cd /d "%~dp0.."
 
 rem ============================================================
-rem  Oneultop - ALL 15 sites collection + GitHub push
+rem  Oneultop - ALL 15 sites collection + GitHub push (feed branch)
 rem  Sites: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien,
 rem         bobaedream, instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu
-rem  1) git pull --rebase --autostash origin main
-rem  2) node collector/collect.mjs --delay=0 --no-samples   (all sites, default/all mode)
-rem  3) commit app/data/feed.json only when changed
-rem  4) push origin HEAD:main - Vercel auto redeploys when connected
+rem  1) git pull --ff-only origin main   (code only - main is never pushed)
+rem  2) git fetch origin feed + restore origin/feed:app/data/feed.json as seed
+rem  3) node collector/collect.mjs --delay=0 --no-samples   (all sites, default/all mode)
+rem  4) clean temp detached worktree %TEMP%\oneultop-feed-wt from origin/feed:
+rem     copy app\data\feed.json -> commit -> push HEAD:feed only (up to 3 attempts)
+rem  5) app/data/feed.json is NEVER committed or pushed to main
+rem  NOTE: the feed branch skips Vercel deploys (app/vercel.json git.deploymentEnabled.feed=false).
 rem  NOTE: damoang/algumon are on hold (Cloudflare/bot block) and not collected.
 rem  NOTE: --no-samples is the collector default now - live feed never shows sample cards.
 rem        fmkorea has a built-in cooldown (60 min after success, 60->120 min backoff on 435).
@@ -28,48 +31,133 @@ if errorlevel 1 (
   exit /b 1
 )
 
-echo [1/4] Pull latest feed: git pull --rebase --autostash origin main
-git pull --rebase --autostash origin main
+set "SEED=%TEMP%\oneultop-feed-seed.json"
+set "WT=%TEMP%\oneultop-feed-wt"
+set "EXITCODE="
+
+echo [1/4] Pull latest code: git pull --ff-only origin main
+git pull --ff-only origin main
 if errorlevel 1 (
-  echo [oneultop] WARN: git pull failed - conflict or network problem.
-  echo [oneultop] Aborting the rebase safely and continuing with collection.
-  git rebase --abort >nul 2>nul
+  echo [oneultop] WARN: git pull --ff-only origin main failed - conflict or network problem.
+  echo [oneultop] Continuing with the current local main checkout.
 )
 
 echo.
-echo [2/4] Collect ALL 15 sites: collect.mjs --delay=0 --no-samples
+echo [2/4] Load previous feed seed from origin/feed
+git fetch origin feed
+if errorlevel 1 (
+  echo [oneultop] WARN: git fetch origin feed failed - falling back to the last saved feed seed.
+  if exist "%SEED%" (
+    copy /Y "%SEED%" "app\data\feed.json" >nul
+  ) else (
+    echo [oneultop] WARN: no saved seed found - keeping the current app\data\feed.json as seed.
+  )
+) else (
+  git restore --source=origin/feed --worktree -- app/data/feed.json
+  if errorlevel 1 (
+    echo [oneultop] WARN: could not restore app\data\feed.json from origin/feed - trying the saved seed.
+    if exist "%SEED%" copy /Y "%SEED%" "app\data\feed.json" >nul
+  )
+)
+
+echo.
+echo [3/4] Collect ALL 15 sites: collect.mjs --delay=0 --no-samples
 node collector/collect.mjs --delay=0 --no-samples
 set "RC=%ERRORLEVEL%"
 echo.
 if "%RC%"=="2" echo [oneultop] WARN: no site succeeded this run. Check meta.status in feed.json.
 
-echo [3/4] Check app/data/feed.json changes
-git add app/data/feed.json
-git diff --cached --quiet
-if not errorlevel 1 (
-  echo No changes - skip commit and push.
-  goto :done
+echo.
+echo [4/4] Commit and push app/data/feed.json to the feed branch only
+if exist "%WT%" (
+  git worktree remove --force "%WT%" >nul 2>nul
+  if exist "%WT%" rmdir /s /q "%WT%"
 )
-git commit -m "feed: auto collect - all 15 sites [galaxybook]"
+git worktree prune >nul 2>nul
+
+git worktree add --detach "%WT%" origin/feed
 if errorlevel 1 (
-  echo [oneultop] ERROR: git commit failed.
-  exit /b 1
+  echo [oneultop] ERROR: git worktree add from origin/feed failed - the feed branch was not updated.
+  set "EXITCODE=1"
+  goto :cleanup
 )
 
-echo [4/4] Push to GitHub
-git push origin HEAD:main
+if not exist "%WT%\app\data" mkdir "%WT%\app\data"
+copy /Y "app\data\feed.json" "%WT%\app\data\feed.json" >nul
 if errorlevel 1 (
-  echo Push rejected - pull latest again and retry push.
-  git pull --rebase --autostash origin main
-  if errorlevel 1 git rebase --abort >nul 2>nul
-  git push origin HEAD:main
-  if errorlevel 1 (
-    echo [oneultop] ERROR: git push failed - check GitHub login and permission.
-    exit /b 1
-  )
+  echo [oneultop] ERROR: could not copy app\data\feed.json into the feed worktree.
+  set "EXITCODE=1"
+  goto :cleanup
 )
+git -C "%WT%" add app/data/feed.json
+if errorlevel 1 (
+  echo [oneultop] ERROR: git add failed in the feed worktree.
+  set "EXITCODE=1"
+  goto :cleanup
+)
+git -C "%WT%" diff --cached --quiet
+if not errorlevel 1 (
+  echo No changes - skip commit and push.
+  goto :cleanup
+)
+git -C "%WT%" commit -m "feed: auto collect - all 15 sites [galaxybook]"
+if errorlevel 1 (
+  echo [oneultop] ERROR: git commit failed in the feed worktree.
+  set "EXITCODE=1"
+  goto :cleanup
+)
+
+set /a TRY=0
+:push_loop
+set /a TRY+=1
+git -C "%WT%" push origin HEAD:feed
+if not errorlevel 1 goto :push_done
+echo [oneultop] WARN: push to feed rejected - syncing origin/feed and retrying. attempt %TRY% of 3
+if %TRY% GEQ 3 goto :push_failed
+git -C "%WT%" fetch origin feed
+if errorlevel 1 (
+  echo [oneultop] WARN: git fetch origin feed failed before retry.
+  goto :push_loop
+)
+git -C "%WT%" reset --hard origin/feed
+if errorlevel 1 (
+  echo [oneultop] WARN: reset --hard origin/feed failed before retry.
+  goto :push_loop
+)
+copy /Y "app\data\feed.json" "%WT%\app\data\feed.json" >nul
+git -C "%WT%" add app/data/feed.json
+git -C "%WT%" diff --cached --quiet
+if not errorlevel 1 (
+  echo Feed on origin/feed already matches - nothing left to push.
+  goto :cleanup
+)
+git -C "%WT%" commit -m "feed: auto collect - all 15 sites [galaxybook]"
+if errorlevel 1 (
+  echo [oneultop] ERROR: git commit failed on retry.
+  set "EXITCODE=1"
+  goto :cleanup
+)
+goto :push_loop
+
+:push_failed
+echo [oneultop] ERROR: git push to feed failed after 3 attempts - check GitHub login and permission.
+set "EXITCODE=1"
+goto :cleanup
+
+:push_done
+echo [oneultop] Pushed app/data/feed.json to the feed branch.
+
+:cleanup
+git worktree remove --force "%WT%" >nul 2>nul
+if exist "%WT%" rmdir /s /q "%WT%"
+git worktree prune >nul 2>nul
+rem Keep a copy of the collected feed as the fallback seed, then restore main's copy
+rem so the local main checkout stays clean and the next git pull --ff-only never conflicts.
+copy /Y "app\data\feed.json" "%SEED%" >nul 2>nul
+git checkout -- app/data/feed.json >nul 2>nul
 
 :done
 echo.
-echo [oneultop] Done - Vercel auto redeploys shortly when connected.
+echo [oneultop] Done - feed branch only. main branch was NOT pushed.
+if defined EXITCODE exit /b %EXITCODE%
 exit /b %RC%
