@@ -2073,19 +2073,48 @@ function looksChallengePage(text, bytes = null) {
   return CHALLENGE_BODY_RE.test(t.slice(0, 6000));
 }
 
-/** 국내 전용 사이트 1회 수집 — fetch 실패·차단·보안 확인 페이지는 err.skip=true 로 던진다 (마크업 0건은 진짜 실패) */
-async function collectDomestic(url, parser) {
-  let res;
+/* v4.6.0 — 국내 전용 5곳 curl 폴백. 갤럭시북 PowerShell 실측(2026-12-26 22:55 KST): 이 명령 그대로 5곳 모두 200 OK
+   (curl.exe -s -L -m 15 -A 'Mozilla/5.0 Chrome/131' <url>).
+   갤럭시북 00:15 수집에서 Node fetch(undici)가 다모앙·퀘이사존에 Cloudflare 403(Just a moment… · 접속 전에 보안 확인)을
+   주었고, 기존 범용 curl 폴백(전체 Chrome UA + Accept 헤더 + --compressed)도 막혔다. 그래서 국내 전용 5곳은
+   실측에서 200 을 받은 이 간단한 curl 명령 그대로 같은 공개 페이지를 1회 더 요청한다. (우회·위조 아님) */
+const DOMESTIC_CURL_UA = 'Mozilla/5.0 Chrome/131';
+function domesticCurlArgs(url) {
+  return ['-s', '-L', '--max-time', String(Math.round(TIMEOUT_MS / 1000)), '-A', DOMESTIC_CURL_UA, '-w', `\n${CURL_STATUS_MARKER}%{http_code}`, url];
+}
+async function curlFetchDomestic(url) {
+  const started = Date.now();
+  let stdout;
   try {
-    res = await fetchText(url);
+    ({ stdout } = await execFileP(CURL_BIN, domesticCurlArgs(url), { timeout: TIMEOUT_MS + 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'buffer', windowsHide: true }));
   } catch (err) {
-    if (isDomesticBlockError(err)) err.skip = true;
-    throw err;
+    throw Object.assign(new CollectError(`curl 폴백 실패: ${err.message}`), { ms: Date.now() - started });
   }
-  if (looksChallengePage(res.text, res.bytes)) {
-    throw Object.assign(new CollectError('보안 확인 페이지 응답 (Cloudflare challenge)', { httpStatus: res.status, bytes: res.bytes, hint: '해외 IP 차단 — 국내 IP(갤럭시북)에서만 수집' }), { ms: res.ms, skip: true });
+  const parsed = parseCurlOutput(stdout);
+  if (!parsed) throw Object.assign(new CollectError('curl 폴백: 응답 파싱 실패'), { ms: Date.now() - started });
+  return { ...parsed, ms: Date.now() - started, via: 'curl' };
+}
+
+/** 국내 전용 사이트 1회 수집 — Node fetch → (차단·타임아웃·0B·보안 확인 페이지) 국내용 curl 폴백 1회 → 그래도 막히면 err.skip=true 로 건너뜀 */
+async function collectDomestic(url, parser) {
+  let firstErr = null;
+  try {
+    const res = await fetchText(url, { curlFallback: false });
+    if (!looksChallengePage(res.text, res.bytes)) {
+      return { items: parser(res.text), httpStatus: res.status, bytes: res.bytes, ms: res.ms };
+    }
+    firstErr = Object.assign(new CollectError('보안 확인 페이지 응답 (Cloudflare challenge)', { httpStatus: res.status, bytes: res.bytes, hint: '해외 IP 차단 — 국내 IP(갤럭시북)에서만 수집' }), { ms: res.ms, skip: true });
+  } catch (err) {
+    firstErr = err;
   }
-  return { items: parser(res.text), httpStatus: res.status, bytes: res.bytes, ms: res.ms };
+  try {
+    const c = await curlFetchDomestic(url);
+    if (c.status === 200 && c.text.trim() && !looksChallengePage(c.text, c.bytes)) {
+      return { items: parser(c.text), httpStatus: c.status, bytes: c.bytes, ms: c.ms, via: 'curl' };
+    }
+  } catch { /* curl 없음·실패 → 원래 오류로 건너뜀 */ }
+  if (isDomesticBlockError(firstErr)) firstErr.skip = true;
+  throw firstErr;
 }
 
 /* ─────────────────────────── 사이트 정의 ─────────────────────────── */
@@ -2757,6 +2786,8 @@ export {
   parseTodayhumor,
   isDomesticBlockError,
   looksChallengePage,
+  domesticCurlArgs,
+  DOMESTIC_CURL_UA,
   buildSkipOutcome,
   buildSites,
   isAdultNsfw,

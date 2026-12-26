@@ -33,6 +33,8 @@ import {
   parseTodayhumor,
   isDomesticBlockError,
   looksChallengePage,
+  domesticCurlArgs,
+  DOMESTIC_CURL_UA,
   buildSkipOutcome,
   buildSites,
   isAdultNsfw,
@@ -900,4 +902,19 @@ test('v4.6.0 보안 확인(챌린지) 페이지 판정: 실제 목록 페이지�
     const html = fixture(f);
     assert.equal(looksChallengePage(html, Buffer.byteLength(html)), false, `오탐: ${f}`);
   }
+});
+
+test('v4.6.0 국내 전용 curl 폴백 인자: 갤럭시북에서 5곳 모두 200 실측된 curl 명령 그대로 (-A Mozilla/5.0 Chrome/131 · 추가 헤더 없음)', () => {
+  assert.equal(DOMESTIC_CURL_UA, 'Mozilla/5.0 Chrome/131');
+  const args = domesticCurlArgs('https://damoang.net/best');
+  assert.equal(args[0], '-s');
+  assert.ok(args.includes('-L'));
+  assert.ok(args.includes('-m') || args.includes('--max-time'));
+  const ui = args.indexOf('-A');
+  assert.ok(ui >= 0 && args[ui + 1] === 'Mozilla/5.0 Chrome/131');
+  assert.equal(args.includes('-H'), false, '실측 명령에는 -H 헤더가 없었다');
+  assert.equal(args.includes('--compressed'), false);
+  assert.equal(args[args.length - 1], 'https://damoang.net/best');
+  // 쿼리스트링이 있는 오늘의유머 URL 도 그대로 끝 인자로
+  assert.equal(domesticCurlArgs('https://www.todayhumor.co.kr/board/list.php?table=bestofbest').at(-1), 'https://www.todayhumor.co.kr/board/list.php?table=bestofbest');
 });
