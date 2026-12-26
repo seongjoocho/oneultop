@@ -1,5 +1,7 @@
 /* ============================================================
-   오늘의탑 v4.5.6 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.5.7 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.5.7: 피드 라이브 읽기 — 배포본은 GitHub feed 브랜치 raw 와 main 브랜치 raw 를 함께 받아 meta.updatedAt 이 더 최신인 쪽 사용 ·
+           실패/3초 타임아웃/오프라인/localhost·file:/네이티브 앱(ot-app)은 ./data/feed.json 폴백 · ?v=457
    - v4.5.6: 전·현직 대통령 정치 키워드 필터 보강(노무현·문재인·박근혜·이명박·김대중·김영삼·전두환·노태우·박정희·윤통 등) ·
            '지금 화제' 불용어 추가(많이·때문에·좋아요·시즌·정신이) · ?v=456
    - v4.5.5: 60분 안전 간격 쿨다운(meta.status[site].cooldown && blockedStreak 0)을 정상 수집 상태로 표시 —
@@ -40,7 +42,7 @@
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
    ============================================================ */
 
-const FEED_URL = './data/feed.json';
+const FEED_URL_LOCAL = './data/feed.json';
 const SAVED_KEY = 'oneultop.saved.v1';
 const PREFS_KEY = 'oneultop.prefs.v1';
 const ONBOARD_KEY = 'oneultop.onboarded.v1';
@@ -897,13 +899,72 @@ function applyFeed(data, stale) {
   }
 }
 
+/* ───────── 피드 주소 (v4.5.7 — feed 브랜치 raw 라이브 + main raw 비교 + 로컬 폴백) ─────────
+   자동 수집 커밋은 전용 feed 브랜치에만 쌓이고 그 브랜치는 Vercel 자동 배포가 꺼져 있다(app/vercel.json git.deploymentEnabled.feed=false).
+   배포본(Vercel)은 feed 브랜치 raw 와 main 브랜치 raw 를 함께 받아 meta.updatedAt 이 더 최신인 쪽을 쓴다
+   (갤럭시북 수집기가 아직 main 에 푸시하는 동안에도 옛 쪽으로 굳지 않게).
+   로컬 개발(localhost · file:) · 네이티브 앱(ot-app) · 오프라인 · 원격 실패/타임아웃이면 ./data/feed.json 폴백. */
+const FEED_URL_REMOTE_FEED = 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json';
+const FEED_URL_REMOTE_MAIN = 'https://raw.githubusercontent.com/seongjoocho/oneultop/main/app/data/feed.json';
+const FEED_REMOTE_TIMEOUT_MS = 3000;
+
+function isLocalDev() {
+  if (location.protocol === 'file:') return true;
+  const h = location.hostname;
+  return h === 'localhost' || h === '127.0.0.1' || h === '::1' || h === '[::1]';
+}
+
+// 네이티브 앱(Capacitor)은 mobile/src/native.js 가 fetch('./data/feed.json') 를 가로채 siteUrl 원격 피드로 바꾼다 — 기존 경로 그대로 둔다
+function isNativeApp() {
+  return document.documentElement.classList.contains('ot-app');
+}
+
+// 피드가 갱신된 시각(ms) — feed raw 와 main raw 중 더 최신을 고르는 기준
+function feedTimeMs(data) {
+  const t = Date.parse(data?.meta?.updatedAt || '');
+  return Number.isFinite(t) ? t : 0;
+}
+
+async function fetchFeedJson(url, timeoutMs = 0) {
+  const ctrl = timeoutMs && typeof AbortController === 'function' ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), timeoutMs) : 0;
+  try {
+    const res = await fetch(url, ctrl ? { cache: 'no-store', signal: ctrl.signal } : { cache: 'no-store' });
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function fetchFeedData() {
+  const offline = typeof navigator !== 'undefined' && navigator.onLine === false;
+  if (!isLocalDev() && !isNativeApp() && !offline) {
+    const t = Date.now();
+    const settled = await Promise.allSettled([
+      fetchFeedJson(`${FEED_URL_REMOTE_FEED}?t=${t}`, FEED_REMOTE_TIMEOUT_MS),
+      fetchFeedJson(`${FEED_URL_REMOTE_MAIN}?t=${t}`, FEED_REMOTE_TIMEOUT_MS),
+    ]);
+    const ok = settled
+      .map((r, i) => (r.status === 'fulfilled' && r.value && Array.isArray(r.value.items) && r.value.items.length
+        ? { data: r.value, branch: i === 0 ? 'feed' : 'main' } : null))
+      .filter(Boolean);
+    if (ok.length) {
+      ok.sort((a, b) => feedTimeMs(b.data) - feedTimeMs(a.data));   // 최신 피드 우선 (같으면 feed)
+      document.documentElement.dataset.feedBranch = ok[0].branch;
+      return ok[0];
+    }
+  }
+  const data = await fetchFeedJson(`${FEED_URL_LOCAL}?t=${Date.now()}`);
+  document.documentElement.dataset.feedBranch = 'local';
+  return { data, branch: 'local' };
+}
+
 async function loadFeed() {
   if (state.loading) return { ok: false, busy: true };
   state.loading = true;
   try {
-    const res = await fetch(`${FEED_URL}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) throw new Error(`HTTP ${res.status}`);
-    const data = await res.json();
+    const { data } = await fetchFeedData();
     if (!data || !Array.isArray(data.items)) throw new Error('feed.json 형식 오류');
     // 샘플/목업 항목은 출시 화면에 절대 노출하지 않는다
     const items = stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample));

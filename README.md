@@ -18,6 +18,7 @@
 work/oneultop/
 ├─ .github/workflows/collect.yml  ← GitHub Actions: 2시간마다 개드립·더쿠·네이트판 수집 → feed.json 자동 커밋·푸시
 ├─ app/                          ← 앱 시제품 (정적 파일, 빌드 없음) / Vercel Root Directory
+│  ├─ vercel.json                git.deploymentEnabled.feed=false — feed 브랜치 자동 배포 끔 (Vercel Hobby 배포 한도 0)
 │  ├─ index.html                 단일 화면 (헤더 · 필터 칩 · 스위치 · 피드 · 광고 자리 · 탭바)
 │  ├─ app-ads.txt                AdMob app-ads.txt (google.com, pub-6790577552144462, DIRECT, f08c47fec0942fa0)
 │  ├─ css/styles.css             화이트 클린 스타일
@@ -57,6 +58,14 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory work/oneultop/app
 | 갤럭시북 (`collector/run_domestic.bat`) | 국내 4곳: 에펨코리아 · 루리웹 · 뽐뿌 · 웃긴대학 | 더블클릭 1번 → `git pull`(실패해도 abort 후 계속) → `--only=fmkorea,ruliweb,ppomppu,humoruniv` → commit → push |
 
 두 갈래 모두 `--only` 로 자기 담당만 다시 수집하므로 다른 쪽이 채운 데이터는 보존됩니다. 자세한 세팅은 `collector/README.md`.
+
+## Vercel 배포 (v4.5.7 — feed 브랜치 분리 · 배포 한도 0)
+
+- Vercel 프로젝트의 Root Directory 는 `app/` → 설정 파일은 `app/vercel.json`.
+- 피드 자동 커밋(`app/data/feed.json`)은 전용 **`feed` 브랜치**(데이터 전용 오펀 브랜치: `app/data/feed.json` + `app/vercel.json`)에만 쌓는다. `app/vercel.json` 의 `"git": {"deploymentEnabled": {"feed": false}}` 로 `feed` 브랜치 push 는 Vercel 자동 배포를 건너뛴다(Vercel 은 push 된 커밋의 `vercel.json` 을 읽으므로 `feed` 브랜치에도 `app/vercel.json` 이 들어 있다) → **피드 갱신은 Hobby 일일 배포 한도(계정 전체 100건/일)를 쓰지 않는다.**
+- 배포본(`https://oneultop.vercel.app/`)의 `app/js/app.js` 는 `https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json` 과 `.../main/app/data/feed.json` 을 함께 받아 `meta.updatedAt` 이 **더 최신**인 쪽을 쓴다. 3초 타임아웃 · 둘 다 실패하면 `./data/feed.json` 폴백 · localhost/file:/네이티브 앱(`ot-app`)은 로컬 우선. QA: `<html data-feed-branch="feed|main|local">`.
+- 갤럭시북(`collector/run_domestic.bat`)이 아직 `main` 에 푸시해도 사이트는 최신 `updatedAt` 을 고르므로 화면은 정상이다. PC 스크립트를 `feed` 로 옮길 때는 push 대상을 `HEAD:feed` 로 바꾸고, 받을 때는 `git fetch origin feed` 후 임시 worktree(`git worktree add --detach .feed origin/feed`)에서 `app/data/feed.json` 만 커밋해 `git -C .feed push origin HEAD:feed` 하면 된다.
+- `collect_v35.yml`(해외 10곳)은 **비활성(disabled_manually) 상태 유지** — 다시 켤 때는 push 대상을 `feed` 브랜치로 바꿔야 한다(main 으로 푸시하면 배포 한도가 다시 든다).
 
 ## 피드 갱신
 
