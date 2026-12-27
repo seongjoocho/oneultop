@@ -1,5 +1,6 @@
 /* ============================================================
-   오늘의탑 v4.6.4 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.6.5 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.6.5: apple-design 물리 규칙 — ① 시트 관성 투영(project) + 릴리즈 속도 이어받기 ② 닫힘·복귀 중 재드래그(인터럽트, m42 현재 Y에서 점프 0) ③ pointerdown 즉시 눌림(.is-pressing) · ?v=465
    - v4.6.4: 손맛 패치 — Capacitor 햅틱 브리지 · 뒤로가기 시트 스택 · iOS 배경 스크롤 잠금 · 콜드스타트 캐시 선렌더 · ?v=464
    - v4.6.3: QA 3건 — 큰 글씨 독(≥1.8배 html.font-x2) · 테마 color-scheme · 와이드 화면 · ?v=463
    - v4.6.2: 24곳 라인업 — 긱뉴스(공식 RSS) · OKKY(홈 '오늘의 인기글') 추가
@@ -2398,6 +2399,149 @@ function openReport(item) {
 }
 
 /* ─────────────────────────── v4.0 카드 액션 시트 · 커뮤니티 3열 시트 ─────────────────────────── */
+/* v4.6.5 — Apple-design 물리 3규칙: ① 시트 관성 투영(project) + 속도 이어받기 ② 닫힘 중 재드래그(인터럽트) ③ pointerdown 즉시 눌림 */
+
+/* Apple 공식 감속 투영: project(v, decel) = (v / 1000) * decel / (1 - decel) — v(px/s) → 남는 이동 거리(px) */
+const SHEET_DECEL = 0.996;          // 0.992~0.998 범위 — 모바일 시트 감각
+const SHEET_VEL_CLAMP = 6000;       // px/s
+const SHEET_PROJECT_CLAMP = 900;    // px
+function sheetProject(vy, decel = SHEET_DECEL) {
+  const v = Math.max(-SHEET_VEL_CLAMP, Math.min(SHEET_VEL_CLAMP, vy));
+  const d = (v / 1000) * decel / (1 - decel);
+  return Math.max(-SHEET_PROJECT_CLAMP, Math.min(SHEET_PROJECT_CLAMP, d));
+}
+
+/* 경계 위(위로) 당김 — 고무줄 저항: -|dy|^0.7 (최대 64px) */
+function sheetRubber(dy) {
+  return dy >= 0 ? dy : -Math.min(64, Math.pow(-dy, 0.7));
+}
+
+/* 현재 화면의 시트 translateY(px) — getComputedStyle().transform 의 DOMMatrix m42 (점프 0 인터럽트 기준값) */
+function sheetYNow(sheet) {
+  const tr = getComputedStyle(sheet).transform;
+  if (!tr || tr === 'none') return 0;
+  try { return new DOMMatrixReadOnly(tr).m42; } catch { return 0; }
+}
+
+function cancelSheetAnim(sheet) {
+  const a = sheet && sheet._anim;
+  if (!a) return null;
+  if (a.raf) cancelAnimationFrame(a.raf);
+  if (a.timer) clearTimeout(a.timer);
+  sheet._anim = null;
+  return a;
+}
+
+/** 1D 스프링(rAF) — 릴리즈 속도(v0, px/s)를 이어받아 target 까지 짧게 감속 · 중간 인터럽트 가능 */
+function runSheetSpring(sheet, { from, to, velocity = 0, response = 0.34, damping = 1, kind = 'return', onDone }) {
+  cancelSheetAnim(sheet);
+  const anim = { kind, x: from, v: velocity, raf: 0, timer: 0 };
+  sheet._anim = anim;
+  const paint = (x) => { sheet.style.transform = `translateY(${x.toFixed(1)}px)`; };
+  const finish = () => {
+    if (sheet._anim !== anim) return;
+    if (anim.raf) cancelAnimationFrame(anim.raf);
+    if (anim.timer) clearTimeout(anim.timer);
+    sheet._anim = null;
+    paint(to);
+    if (onDone) onDone();
+  };
+  paint(from);
+  if (reducedMotion()) {   // 모션 최소화: 스프링·탄성 없이 즉시 전환
+    anim.timer = setTimeout(finish, 16);
+    return anim;
+  }
+  const w0 = (2 * Math.PI) / response;
+  const k = w0 * w0;
+  const c = 2 * damping * w0;
+  let last = performance.now();
+  const step = (now) => {
+    if (sheet._anim !== anim) return;
+    const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000));
+    last = now;
+    const n = Math.max(1, Math.ceil(dt * 240));
+    const h = dt / n;
+    for (let i = 0; i < n; i++) {
+      const acc = -k * (anim.x - to) - c * anim.v;
+      anim.v += acc * h;
+      anim.x += anim.v * h;
+    }
+    if (Math.abs(anim.x - to) < 0.6 && Math.abs(anim.v) < 12) { finish(); return; }
+    paint(anim.x);
+    anim.raf = requestAnimationFrame(step);
+  };
+  anim.raf = requestAnimationFrame(step);
+  anim.timer = setTimeout(finish, 900);   // rAF 정지(백그라운드 탭) 안전 폴백
+  return anim;
+}
+
+/** v4.6.5 — 열기 직전 모션 상태 초기화 (이전 스프링·인라인 스타일·닫힘 플래그 정리) */
+function resetSheetMotion(backdrop) {
+  if (!backdrop) return;
+  const sheet = backdrop.querySelector('.sheet');
+  clearTimeout(backdrop._closeTimer);
+  backdrop._closeTimer = 0;
+  backdrop._closing = false;
+  backdrop._onCatch = null;
+  if (sheet) {
+    cancelSheetAnim(sheet);
+    sheet.classList.remove('is-dragging');
+    sheet.style.transition = '';
+    sheet.style.animation = '';
+    sheet.style.opacity = '';
+    sheet.style.transform = '';
+  }
+}
+
+/** v4.6.5 — 시트 닫힘 물리: m42 현재 Y 에서 릴리즈 속도를 이어받아 스프링으로 시트 높이까지 내리고 hidden.
+ *  닫히는 동안에도 시트는 pointer-events 를 유지 → pointerdown 으로 잡아 다시 열 수 있다(인터럽트). */
+function dismissSheet(backdrop, vy, afterHidden, onCatch) {
+  if (!backdrop || backdrop.hidden) return;
+  const sheet = backdrop.querySelector('.sheet');
+  if (!sheet) {
+    backdrop.hidden = true;
+    if (afterHidden) afterHidden();
+    return;
+  }
+  const h = Math.max(sheet.offsetHeight + 8, 1);
+  const from = sheetYNow(sheet);
+  const prev = sheet._anim;
+  const v0 = (typeof vy === 'number' && vy) ? vy : (prev ? prev.v : 0);
+  backdrop._closing = true;
+  backdrop._onCatch = onCatch || null;
+  backdrop.classList.remove('is-open');   // backdrop 은 기존 260ms 페이드로 사라짐
+  sheet.classList.add('is-dragging');
+  sheet.style.transition = 'none';
+  sheet.style.animation = 'none';
+  sheet.style.opacity = '1';              // 닫힘 중에는 시트 투명도 유지(위치는 스프링이 제어)
+  clearTimeout(backdrop._closeTimer);
+  backdrop._closeTimer = setTimeout(() => {
+    if (backdrop._closing) {
+      cancelSheetAnim(sheet);
+      backdrop._closing = false;
+      backdrop._onCatch = null;
+      backdrop.hidden = true;
+      sheet.classList.remove('is-dragging');
+      sheet.style.transition = ''; sheet.style.animation = ''; sheet.style.opacity = ''; sheet.style.transform = '';
+      if (afterHidden) afterHidden();
+    }
+  }, 950);   // rAF 정지 대비 안전 폴백
+  runSheetSpring(sheet, {
+    from, to: h, velocity: v0, response: 0.26, damping: 0.94, kind: 'close',
+    onDone: () => {
+      if (!backdrop._closing) return;   // 재드래그로 취소됨
+      clearTimeout(backdrop._closeTimer);
+      backdrop._closeTimer = 0;
+      backdrop._closing = false;
+      backdrop._onCatch = null;
+      sheet.classList.remove('is-dragging');
+      sheet.style.transition = ''; sheet.style.animation = ''; sheet.style.opacity = ''; sheet.style.transform = '';
+      backdrop.classList.remove('is-open');
+      backdrop.hidden = true;
+      if (afterHidden) afterHidden();
+    },
+  });
+}
 
 /** ⋮ 또는 길게 누르기(500ms): 공유 · 저장 · 이 글 숨기기 · 신고하기 */
 function openActionSheet(id) {
@@ -2411,6 +2555,8 @@ function openActionSheet(id) {
   el.actionTitle.textContent = item.title || '';
   const bm = el.actionSheet.querySelector('[data-sheet-action="bookmark"]');
   if (bm) bm.textContent = state.saved.has(id) ? '저장 취소' : '저장';
+  resetSheetMotion(el.actionSheet);
+  el.actionSheet.classList.remove('is-open');
   el.actionSheet.hidden = false;
   lockBodyScroll();
   requestAnimationFrame(() => {
@@ -2419,16 +2565,13 @@ function openActionSheet(id) {
   });
 }
 
-function closeActionSheet() {
-  if (!el.actionSheet || el.actionSheet.hidden) return;
+function closeActionSheet(vy = 0) {
+  if (!el.actionSheet || el.actionSheet.hidden || el.actionSheet._closing) return;
+  const restoreId = state.menuId;
   state.menuId = null;
-  el.actionSheet.classList.remove('is-open');
-  setTimeout(() => {
-    if (!el.actionSheet.classList.contains('is-open')) {
-      el.actionSheet.hidden = true;
-      unlockBodyScroll();
-    }
-  }, 240);
+  dismissSheet(el.actionSheet, typeof vy === 'number' ? vy : 0, () => unlockBodyScroll(), () => {
+    if (!state.menuId) state.menuId = restoreId;   // 닫힘 중 재드래그로 잡으면 상태 복구
+  });
 }
 
 /** ∨ 칩 바 끝 버튼: 24곳 커뮤니티 3열 그리드 */
@@ -2449,6 +2592,8 @@ function openSiteSheet() {
   if (!el.siteSheet) return;
   state.siteSheetOpen = true;
   renderSiteGrid();
+  resetSheetMotion(el.siteSheet);
+  el.siteSheet.classList.remove('is-open');
   el.siteSheet.hidden = false;
   lockBodyScroll();
   requestAnimationFrame(() => {
@@ -2458,16 +2603,12 @@ function openSiteSheet() {
   haptic(8, 'selection');
 }
 
-function closeSiteSheet() {
-  if (!el.siteSheet || el.siteSheet.hidden) return;
+function closeSiteSheet(vy = 0) {
+  if (!el.siteSheet || el.siteSheet.hidden || el.siteSheet._closing) return;
   state.siteSheetOpen = false;
-  el.siteSheet.classList.remove('is-open');
-  setTimeout(() => {
-    if (!state.siteSheetOpen) {
-      el.siteSheet.hidden = true;
-      unlockBodyScroll();
-    }
-  }, 240);
+  dismissSheet(el.siteSheet, typeof vy === 'number' ? vy : 0, () => unlockBodyScroll(), () => {
+    state.siteSheetOpen = true;   // 닫힘 중 재드래그로 잡으면 상태 복구
+  });
 }
 
 /** 시트에서 커뮤니티 선택 → 필터 적용 · 시트 닫힘 · 칩 자동 중앙 스크롤(전체는 맨 앞) */
@@ -2942,6 +3083,8 @@ function openOnboarding(mode = 'settings') {
 
   if (!isFirst) el.onbSheet.scrollTop = 0;
 
+  resetSheetMotion(el.onboarding);
+  el.onboarding.classList.remove('is-open');
   el.onboarding.hidden = false;
   lockBodyScroll();
   requestAnimationFrame(() => {
@@ -2950,15 +3093,12 @@ function openOnboarding(mode = 'settings') {
   });
 }
 
-function closeOnboarding() {
+function closeOnboarding(vy = 0) {
+  if (!el.onboarding || el.onboarding.hidden || el.onboarding._closing) return;
   state.onboardingOpen = false;
-  el.onboarding.classList.remove('is-open');
-  setTimeout(() => {
-    if (!state.onboardingOpen) {
-      el.onboarding.hidden = true;
-      unlockBodyScroll();
-    }
-  }, 240);
+  dismissSheet(el.onboarding, typeof vy === 'number' ? vy : 0, () => unlockBodyScroll(), () => {
+    state.onboardingOpen = true;   // 닫힘 중 재드래그로 잡으면 상태 복구
+  });
 }
 
 function applyOnboarding({ skip = false } = {}) {
@@ -3128,76 +3268,173 @@ function bindPullToRefresh() {
   document.addEventListener('touchcancel', () => reset(), { passive: true });
 }
 
+/* ─────────────────────────── v4.6.5 Apple-design: pointerdown 즉시 눌림 피드백 ───────────────────────────
+ * :active·click 지연을 기다리지 않고 pointerdown 시점에 .is-pressing 을 붙이고
+ * pointerup·pointercancel·pointerleave·스크롤(8px 이동)에서 즉시 뗀다. */
+
+const PRESS_FEEDBACK_SEL = 'button, a, [role="button"], [role="tab"], .card, .chip, .tab, .site-cell, .action-item, .onb-site';
+function bindPressFeedback() {
+  let pressed = null;   // { el, id, x, y, scroll }
+  const clear = () => {
+    if (!pressed) return;
+    if (pressed.el) pressed.el.classList.remove('is-pressing');
+    pressed = null;
+  };
+  const pick = (target) => {
+    if (!(target instanceof Element)) return null;
+    const card = target.closest('.card');
+    if (card && !target.closest('button')) return card;   // 카드 탭 — 카드 전체가 눌림
+    const el2 = target.closest(PRESS_FEEDBACK_SEL);
+    if (!el2) return null;
+    if (el2.disabled || el2.getAttribute('aria-disabled') === 'true') return null;
+    return el2;
+  };
+  document.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    const el2 = pick(e.target);
+    if (!el2) return;
+    clear();
+    pressed = { el: el2, id: e.pointerId, x: e.clientX, y: e.clientY, scroll: window.scrollY };
+    el2.classList.add('is-pressing');   // pointerdown 즉시 (click·:active 지연 0)
+  }, { capture: true, passive: true });
+  document.addEventListener('pointermove', (e) => {
+    if (!pressed || e.pointerId !== pressed.id) return;
+    if (Math.abs(e.clientX - pressed.x) > 8 || Math.abs(e.clientY - pressed.y) > 8 || Math.abs(window.scrollY - pressed.scroll) > 2) clear();
+  }, { passive: true });
+  document.addEventListener('pointerup', clear, { passive: true });
+  document.addEventListener('pointercancel', clear, { passive: true });
+  document.addEventListener('pointerleave', clear, { passive: true });
+  window.addEventListener('scroll', clear, { passive: true });
+  window.addEventListener('blur', clear);
+}
+
 /* ─────────────────────────── v4.2 바텀시트 드래그로 닫기 ─────────────────────────── */
 
-/** 손잡이(.sheet-grab)를 아래로 끌어 닫기: 손가락 1:1 추적 + 위로 밀면 경계 러버밴드 ·
- *  놓을 때 아래 방향 속도 > 0.5px/ms 또는 시트 높이의 22% 이상 끌었으면 닫힘, 아니면 스프링 복귀 */
+/** v4.6.5 — 손잡이 드래그(Apple-design 물리): 1:1 추적 · 위로 밀면 고무줄(|dy|^0.7) ·
+ *  놓는 순간 최근 120ms(4~6표본) 속도(px/s)를 Apple 감속 투영(project)으로 정지 위치 예상 →
+ *  `현재 Y + project(vy) > 닫힘 임계값` 또는 빠른 플릭(vy > 700px/s)이면 닫힘, 아니면 스프링 복귀.
+ *  복귀/닫힘은 릴리즈 속도를 이어받는 1D 스프링 rAF(damping 1.0, 던진 복귀만 0.9) ·
+ *  닫힘·복귀 애니 중에도 pointerdown 으로 잡아 m42 현재 Y 에서 점프 없이 이어서 드래그(인터럽트). */
 function bindSheetDrag() {
-  const CLOSE_VEL = 0.5;      // px/ms (아래로 +)
-  const CLOSE_RATIO = 0.22;   // 시트 높이 대비
-  const RUBBER_UP = 0.22;     // 위로 밀 때 고무줄 저항
-  const STALE_MS = 120;
+  const CLOSE_RATIO = 0.22;      // 시트 높이 대비 닫힘 임계값
+  const MIN_CLOSE_PX = 90;
+  const FLICK_VY = 700;          // px/s (아래로 +) — 빠른 플릭은 짧게 끌어도 닫힘
+  const VEL_WINDOW_MS = 120;     // 속도 계산 윈도우
+  const MAX_SAMPLES = 6;
+  const VEL_STALE_MS = 90;       // 마지막 이동 후 이만큼 멈췄으면 속도 0
   const sheets = [
-    { backdrop: el.siteSheet, isOpen: () => state.siteSheetOpen, close: () => closeSiteSheet() },
-    { backdrop: el.actionSheet, isOpen: () => !!state.menuId, close: () => closeActionSheet() },
-    { backdrop: el.onboarding, isOpen: () => state.onboardingOpen, close: () => (state.onboardingMode === 'first' ? applyOnboarding({ skip: true }) : closeOnboarding()) },
+    { backdrop: el.siteSheet, close: (vy) => closeSiteSheet(vy), onCatch: () => { state.siteSheetOpen = true; } },
+    { backdrop: el.actionSheet, close: (vy) => closeActionSheet(vy), onCatch: () => { /* closeActionSheet 의 onCatch 가 menuId 복구 */ } },
+    { backdrop: el.onboarding, close: (vy) => (state.onboardingMode === 'first' ? applyOnboarding({ skip: true }) : closeOnboarding(vy)) },
   ];
-  for (const { backdrop, isOpen, close } of sheets) {
+  for (const { backdrop, close, onCatch } of sheets) {
     if (!backdrop) continue;
     const sheet = backdrop.querySelector('.sheet');
     if (!sheet) continue;
     let drag = null;
 
+    const sampleVel = (d, now) => {   // px/s (아래로 +)
+      const s = d.samples;
+      if (s.length < 2 || now - s[s.length - 1].t > VEL_STALE_MS) return 0;
+      const first = s[0], last = s[s.length - 1];
+      const dt = last.t - first.t;
+      if (dt < 8) return 0;
+      return ((last.y - first.y) / dt) * 1000;
+    };
+
     sheet.addEventListener('pointerdown', (e) => {
-      if (!isOpen() || drag) return;
+      if (backdrop.hidden || drag) return;
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
       const target = e.target instanceof Element ? e.target : null;
-      if (!target || !target.closest('.sheet-grab')) return;
-      if (e.cancelable) e.preventDefault(); // 네이티브 드래그·선택 시작 방지
-      drag = { id: e.pointerId, startY: e.clientY, lastY: e.clientY, lastT: performance.now(), dy: 0, vy: 0 };
-      clearTimeout(sheet._dragBackTimer);
-      sheet.style.transition = '';
+      if (!target) return;
+      const closing = !!backdrop._closing;            // 닫힘 스프링 진행 중
+      const animating = !!sheet._anim;                // 닫힘 또는 복귀 스프링 진행 중
+      const caught = closing || animating;
+      if (!caught && !target.closest('.sheet-grab')) return;   // 평상시: 손잡이에서만
+      if (!caught) {
+        let node = target;                                           // 내부 스크롤 최상단일 때만 허용
+        while (node && node !== sheet) {
+          if (node.scrollHeight > node.clientHeight + 1 && node.scrollTop > 0) return;
+          node = node.parentElement;
+        }
+        if (sheet.scrollTop > 0) return;
+      }
+      if (e.cancelable) e.preventDefault();   // 네이티브 드래그·선택 시작 방지
+      const now = performance.now();
+      const baseY = sheetYNow(sheet);
+      if (caught) {
+        // 진행 중인 rAF 스프링·CSS 전환을 즉시 취소하고 m42 현재 화면 Y 에서 새 드래그 시작 (점프 0)
+        cancelSheetAnim(sheet);
+        clearTimeout(backdrop._closeTimer);
+        backdrop._closeTimer = 0;
+        backdrop._closing = false;
+        const cb = backdrop._onCatch;
+        backdrop._onCatch = null;
+        if (typeof cb === 'function') cb();
+        if (typeof onCatch === 'function') onCatch();
+        backdrop.classList.add('is-open');   // backdrop 딤 복원
+      }
+      drag = { id: e.pointerId, startY: e.clientY, baseY, y: baseY, caught, moved: 0, samples: [{ y: e.clientY, t: now }] };
       sheet.classList.add('is-dragging');
+      sheet.style.transition = 'none';
+      sheet.style.animation = 'none';
+      sheet.style.opacity = '1';
+      sheet.style.transform = `translateY(${baseY.toFixed(1)}px)`;
       try { sheet.setPointerCapture(e.pointerId); } catch { /* 무시 */ }
     });
 
     sheet.addEventListener('pointermove', (e) => {
       if (!drag || e.pointerId !== drag.id) return;
       const now = performance.now();
-      const y = e.clientY;
-      const raw = y - drag.startY;
-      drag.dy = raw >= 0 ? raw : raw * RUBBER_UP; // 위로 밀면 고무줄처럼 덜 따라옴
-      const dt = Math.max(1, now - drag.lastT);
-      drag.vy = (y - drag.lastY) / dt;
-      drag.lastY = y;
-      drag.lastT = now;
-      sheet.style.transform = `translateY(${drag.dy.toFixed(1)}px) scale(1)`;
+      const raw = e.clientY - drag.startY;
+      const y = sheetRubber(drag.baseY + raw);
+      drag.y = y;
+      drag.moved = Math.max(drag.moved, Math.abs(raw));
+      drag.samples.push({ y: e.clientY, t: now });
+      while (drag.samples.length > MAX_SAMPLES || (drag.samples.length > 2 && now - drag.samples[0].t > VEL_WINDOW_MS)) drag.samples.shift();
+      sheet.style.transform = `translateY(${y.toFixed(1)}px)`;
     });
 
     const finish = (e) => {
       if (!drag || (e && e.pointerId !== drag.id)) return;
       const d = drag;
       drag = null;
+      const now = performance.now();
       sheet.classList.remove('is-dragging');
       try { sheet.releasePointerCapture(d.id); } catch { /* 무시 */ }
-      const vy = performance.now() - d.lastT > STALE_MS ? 0 : d.vy;
-      const shouldClose = vy > CLOSE_VEL || d.dy > Math.max(90, sheet.offsetHeight * CLOSE_RATIO);
+      const vy = sampleVel(d, now);                          // px/s
+      const h = sheet.offsetHeight;
+      const closeLine = Math.max(MIN_CLOSE_PX, h * CLOSE_RATIO);
+      const curY = d.y;
+      const projected = curY + sheetProject(vy);             // Apple 감속 투영 정지 예상 위치
+      const shouldClose = vy > FLICK_VY || projected > closeLine;
+      if (d.moved > 6 || d.caught) sheet._suppressClickUntil = now + 350;
       if (shouldClose) {
-        sheet.style.transition = '';
-        sheet.style.transform = '';
-        close();
+        close(vy);                                           // 현재 m42 Y 에서 릴리즈 속도를 이어받아 닫힘
+      } else if (reducedMotion()) {
+        cancelSheetAnim(sheet);
+        sheet.style.transition = ''; sheet.style.opacity = ''; sheet.style.transform = '';
       } else {
-        sheet.style.transition = 'transform 360ms cubic-bezier(0.22, 1, 0.36, 1)';
-        sheet.style.transform = 'translateY(0px) scale(1)';
-        clearTimeout(sheet._dragBackTimer);
-        sheet._dragBackTimer = setTimeout(() => {
-          sheet.style.transition = '';
-          sheet.style.transform = '';
-        }, 380);
+        const flung = Math.abs(vy) >= 250;
+        runSheetSpring(sheet, {
+          from: curY, to: 0, velocity: vy, response: 0.34, damping: flung ? 0.9 : 1.0, kind: 'return',
+          onDone: () => {   // 복귀 완료 — 인라인 정리 (is-open .sheet CSS = translateY(0) opacity 1)
+            sheet.style.transition = ''; sheet.style.opacity = ''; sheet.style.transform = '';
+          },
+        });
       }
     };
     sheet.addEventListener('pointerup', finish);
     sheet.addEventListener('pointercancel', finish);
     sheet.addEventListener('dragstart', (e) => { if (drag) e.preventDefault(); });
+    sheet.addEventListener('pointerleave', (e) => { if (drag && e.pointerId === drag.id && e.buttons === 0) finish(e); });
+    // 드래그·인터럽트 직후의 클릭(버튼 오작동) 차단
+    sheet.addEventListener('click', (e) => {
+      if (sheet._suppressClickUntil && performance.now() < sheet._suppressClickUntil) {
+        sheet._suppressClickUntil = 0;
+        e.preventDefault(); e.stopPropagation();
+      }
+    }, true);
   }
 }
 
@@ -3866,6 +4103,7 @@ async function init() {
   bindPullToRefresh();
   bindSheetDrag();
   bindScrollFx();
+  bindPressFeedback();
   state.tickTimer = setInterval(renderUpdatedAt, 60000);
 
   /* v4.6.4 — 콜드스타트 캐시/번들 선렌더(원격 3초 대기 제거) → 원격 도착 시 교체 */
