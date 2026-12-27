@@ -13,6 +13,7 @@
 - **v4.6.0 신규 5곳(국내 IP 전용)**: 쿨엔조이(핫딜) · 다모앙(`damoang.net/best` 주간 인기글) · 어미새 · 퀘이사존(핫딜) · 오늘의유머 — 5곳 모두 **해외 IP에서는 차단(403·타임아웃·0B)** 이라 `skipped: true` 로 건너뛰고 직전 수집분을 유지합니다(예전 `damoang.net/free` 파서 `parseDamoang` 도 재개 대비로 코드에 보존).
 - 서로 `--only` 로 자기 담당만 다시 수집하므로 **상대가 채운 사이트의 데이터는 덮어쓰지 않고 그대로 보존**됩니다.
 - **v3.5 수집 규칙**: 사이트별 상한 **30건** · 교차 사이트 중복·재탕 병합(정규화 제목 유사도 80%↑ 또는 정규화 URL 동일 → 댓글/조회 높은 1개만 남기고 `alsoSites` 로 출처 병합).
+- **v4.6.1 글 수 확장**: 사이트별 상한 **30 → 80건** (`SITE_CAP=80`) · 공개 목록은 **1~3페이지 순차 요청**(페이지 사이 1.0~1.5초 딜레이 · `collectPaged`) — 개드립·루리웹·더쿠·네이트판·클리앙·보배드림·인벤·82쿡·SLR클럽·웃긴대학·와이고수·이토랜드·쿨엔조이·어미새·오늘의유머. 1페이지 실패는 기존처럼 직전 수집분 유지, 2페이지 이후 실패·빈 페이지·새 항목 0건은 조용히 멈추고 1페이지 결과 보존. 에펨코리아·다모앙·퀘이사존(Cloudflare)·블라인드·인스티즈·MLB파크·뽐뿌는 1페이지 유지.
 
 ### 갤럭시북 초간단 세팅 (최초 1회 clone 후)
 
@@ -121,7 +122,7 @@ oneultop/
 | **SLR클럽**(v3.5) | `https://www.slrclub.com/bbs/zboard.php?id=hot_article` | `td.list_ctgry` 행 · `td.sbj > a[vx2.php…no=]`, 링크 뒤 `[N]` 댓글, `td.list_date`/`list_vote`/`list_click` (정치게시판 → `sensitive` 플래그) | ✅ **성공 30건** | ✅ 그대로 성공 |
 | **웃긴대학**(v3.5 · 국내) | `https://web.humoruniv.com/board/humor/list.html?table=pds` | `tr#li_chk_pds-<번호>` 행 · `span#title_chk_*` 제목, `span.list_comment_num [N]`, `td.li_date`, 첫 `td.li_und` 조회, `span.o` 추천 | ⚠️ WAF 빈 페이지(해외 IP) — 브라우저 렌더 HTML로 파서 검증 | ✅ 국내 IP 수집 기대 |
 | **와이고수**(v4.5) | `https://ygosu.com/board/real_article` | `tr` 행 · `td.tit` 의 `span.category [말머리]` + `a(/board/<게시판>/<번호>/)`, `span.reply_cnt`, `td.read`/`td.date`/`td.vote` (공지·광고·엮게는 `adult` 플래그) | ✅ **성공 25건** | ✅ 그대로 성공 |
-| **블라인드**(v4.5.9) | `https://www.teamblind.com/kr/` | 홈 SSR `div.article` → `span.topic_tit` · `a.tit(/kr/post/<슬러그>)` · `span.like` · `a.cmt` · `a.pv`(24K→24000) · 광고 행 제외 · 중복 글 지표 병합 · 이미지 라벨 제거 · 인기 공식 H 순(상한 30건) · `time:null` | ✅ **성공 30건** (228건 중 상한) | ✅ 그대로 성공 |
+| **블라인드**(v4.5.9) | `https://www.teamblind.com/kr/` | 홈 SSR `div.article` → `span.topic_tit` · `a.tit(/kr/post/<슬러그>)` · `span.like` · `a.cmt` · `a.pv`(24K→24000) · 광고 행 제외 · 중복 글 지표 병합 · 이미지 라벨 제거 · 인기 공식 H 순(v4.6.1 상한 80건 — 228건 중) · `time:null` | ✅ **성공 80건** (228건 중 상한) | ✅ 그대로 성공 |
 | **이토랜드 HIT**(v4.5.9) | `https://etoland.co.kr/hit/list` | 본문 `<ul>` `li` → `a(/hit/<게시판>/view/<슬러그>-<번호>)`, `span.truncate.font-semibold`, `span.comment-s (N)`, caption `|` 칸(상대시각·조회·추천·[태그], 핫딜 행은 하트/눈 아이콘 숫자 → `핫딜`) · **★ 제목·태그 성인·NSFW(`약후`·`그라비아`·`G컵`·`자위`·`섹시`·`골반` …) 하드 제외** | ✅ **성공 26건** (36건 중 NSFW 10건 제외) | ✅ 그대로 성공 |
 | **쿨엔조이**(v4.6.0 · 국내 · **hotdeal**) | `https://coolenjoy.net/bbs/jirum` | `ul.na-table > li` 행 · 분류 `div#abcd` · `a.na-subject`(제목, 구매처 말머리 `[네이버]`·`[지마켓]` 유지) · `span.count-plus [N]`(댓글 링크 `<a>` 감싼 행 포함) · `sr-only` 등록일/조회 · `span.rank-icon_vote` 추천 | ⚠️ **타임아웃**(해외 IP TCP 차단) → **↷ 건너뜀(`skipped: true`)** | ✅ 국내 실측 HTML 28건 파서 검증 완료 (`fixtures/coolenjoy-jirum.html`) |
 | **다모앙**(v4.6.0 · 국내) | `https://damoang.net/best` | 주간 인기글 `ol.divide-border > li` → `a(/free/<번호>)` 제목 · `span.text-xs` 게시판(free→`자유`) · 지표·시각 없음(`null`) · 정치 글 `sensitive` · (예전 `/free` 파서 `parseDamoang` 도 보존) | ⚠️ **Cloudflare 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 30건 파서 검증 완료 (`fixtures/damoang-best.html`) |
