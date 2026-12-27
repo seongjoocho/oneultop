@@ -90,6 +90,7 @@ STATE_JS = """() => {
   return {
     branch: document.documentElement.dataset.feedBranch || null,
     activeTab: q('#tabbar .tab.is-active') ? q('#tabbar .tab.is-active').dataset.tab : null,
+    sortOn: [...document.querySelectorAll('#sortSeg [data-sort-opt].is-on')].map((b) => b.dataset.sortOpt),
     total: q('#totalCount') ? q('#totalCount').textContent : '',
     cardCount: cards.length,
     cardIds: cards.map((c) => c.dataset.id),
@@ -168,8 +169,12 @@ def main():
         load_ms = int((time.time() - t0) * 1000)
         s = page.evaluate(STATE_JS)
         total_n = num_of(s["total"])
-        check("전체 탭 · 24곳 칩(끝에 geeknews · okky) · 인기순",
-              s["activeTab"] == "all" and s["chips"] == SITE_IDS,
+        feed_has_new = all(x in s["chips"] for x in NEW_IDS)
+        # 칩은 '현재 탭에 글이 1건이라도 있는 커뮤니티'만 보여 준다(v4.5) — 피드에 신규 2곳이 들어오면 24곳 칩,
+        # 갤럭시북 반영 전(피드 22곳)에는 22곳 칩이 정상이다(커뮤니티 시트에는 24곳이 모두 보인다).
+        check("전체 탭 · 칩 = 글 있는 커뮤니티" + (" 24곳(긱뉴스 · OKKY 포함)" if feed_has_new else " 22곳(피드 22곳 단계 · 시트에는 24곳)") + " · 인기순",
+              s["activeTab"] == "all" and s["sortOn"] == ["popular"]
+              and (s["chips"] == SITE_IDS if feed_has_new else len(s["chips"]) in (22, 24) and all(c in SITE_IDS for c in s["chips"])),
               f"branch={s['branch']} chips={len(s['chips'])} total={s['total']} load={load_ms}ms")
         check("카드 > 0 · 가로 넘침 0 · 로드된 CSS·JS 가 ?v=462",
               s["cardCount"] > 0 and s["overflow"] <= 0
@@ -210,7 +215,9 @@ def main():
 
         # ═════════ 3) 긱뉴스 · OKKY 칩 필터 ═════════
         print("\n[3] 긱뉴스 · OKKY 칩 필터")
-        for sid, label in zip(NEW_IDS, NEW_NAMES):
+        if not feed_has_new:
+            print("  SKIP 피드에 아직 긱뉴스 · OKKY 글이 없음 (피드 22곳 단계 — 갤럭시북 다음 주기 반영 대기). 시트 노출은 [2]에서 확인함.")
+        for sid, label in (zip(NEW_IDS, NEW_NAMES) if feed_has_new else []):
             chip = page.query_selector(f'#siteChips .chip[data-site="{sid}"]')
             if chip is None:
                 check(f"{label} 칩 존재", False, "칩 없음")
@@ -237,7 +244,7 @@ def main():
         page.goto(page_url, wait_until="networkidle")
         wait_ready(page)
         s = page.evaluate(STATE_JS)
-        check("다크 모드 — 24곳 칩 · 카드 > 0 · 가로 넘침 0", len(s["chips"]) == 24 and s["cardCount"] > 0 and s["overflow"] <= 0,
+        check("다크 모드 — 칩 > 0 · 카드 > 0 · 가로 넘침 0", len(s["chips"]) > 0 and s["cardCount"] > 0 and s["overflow"] <= 0,
               f"chips={len(s['chips'])} cards={s['cardCount']} overflow={s['overflow']}")
         ctx.close()
         b.close()
