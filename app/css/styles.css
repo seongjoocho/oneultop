@@ -3763,3 +3763,29 @@ html[data-theme="dark"] .cross-ribbon { background: var(--accent-tint); }
 }
 /* 네이티브 앱(ot-app)은 외부 링크 브리지 밖의 교차 프로모를 띄우지 않는다 (native.js 는 data-action="open"·약관 링크만 가로챔) */
 html.ot-app .cross-wrap { display: none; }
+
+/* ============================================================
+   오늘의탑 v4.6.1 — 분할 렌더 '더 보기' 버튼
+   피드가 사이트당 80건 · 전체 1,300건+ 로 늘어도 첫 화면은 60장만 그린다.
+   ============================================================ */
+.feed-more {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 16px 2px;
+  height: 46px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--card);
+  color: var(--accent);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+  transition: transform 140ms ease, opacity 120ms ease, background 140ms ease;
+}
+.feed-more:active { transform: scale(0.985); opacity: 0.8; }
+.feed-more-count { color: var(--mute); font-size: 12.5px; font-weight: 600; }
+html[data-theme="dark"] .feed-more { background: var(--accent-tint); border-color: var(--line); }
+html[data-theme="dark"] .feed-more:active { background: var(--line-soft); }

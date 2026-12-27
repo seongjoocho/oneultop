@@ -1,5 +1,6 @@
 /* ============================================================
-   오늘의탑 v4.6.0 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.6.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.6.1: 글 수 확장(사이트당 30→80건) 대비 분할 렌더 — 처음 60장 + '더 보기' 60장씩 · ?v=461
    - v4.6.0: 22곳 라인업 — 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 추가
            (사이트 목록·배지 색·톤·핫딜 소스 3곳(뽐뿌·쿨엔조이·퀘이사존) · ?v=460)
    - v4.5.9: 17곳 라인업 — 블라인드 · 이토랜드 HIT 추가(사이트 목록·배지 색·톤·민감/성인 키워드 필터) · ?v=459
@@ -116,6 +117,8 @@ function readDeepLink() {
 
 /* v4.2 — 애니메이션 (스태거: 행당 24ms · 최대 8행) */
 const STAGGER_MAX = 8;
+/* v4.6.1 — 글 수 확장(최대 1,300건+) 대비 분할 렌더: 처음 FEED_CHUNK 장 → '더 보기' 로 FEED_CHUNK 장씩 추가 */
+const FEED_CHUNK = 60;
 
 /* v4.2 — 탭 알약 물리 스프링 (stiffness 320 · damping 26 · mass 1 · restDelta 0.005) */
 const PILL_SPRING = { stiffness: 320, damping: 26, mass: 1, restDelta: 0.005, restSpeed: 0.5 };
@@ -297,6 +300,9 @@ const state = {
   restoreY: 0,                // 앱 재오픈 시 첫 렌더 뒤 1회 복원할 스크롤 위치
   lastViewPersistAt: 0,       // 스크롤 중 lastView 저장 쓰로틀
   topicTipShown: false,       // '지금 화제 = 주제 필터' 첫 토스트 1회 표시 여부
+  /* v4.6.1 */
+  feedLimit: 60,              // 지금 화면에 그리는 카드 상한 (더 보기 누를 때마다 +60)
+  feedKey: '',                // 탭·칩·정렬·필터·피드 갱신이 바뀌면 feedLimit 를 60으로 되돌린다
 };
 
 /* 좌우 스와이프·당겨서 새로고침이 공유하는 터치 축 잠금 상태 (v3.3.1 Axis Lock) */
@@ -1498,13 +1504,19 @@ function renderFeed(items, tab, trendBase) {
   if (risingGuide) html.push(risingGuide);
   // 화제·내 키워드 새 글 필터·최신순에서는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
   const ranked = tab !== 'saved' && !state.topic && !state.kwNewOnly && state.sortMode !== 'latest';
+  /* v4.6.1 — 분할 렌더: 처음 FEED_CHUNK 장만 그리고 나머지는 '더 보기' 버튼으로 60장씩 이어 붙인다 */
+  const limit = Math.min(items.length, Math.max(FEED_CHUNK, state.feedLimit || FEED_CHUNK));
   let shown = 0;
-  for (let i = 0; i < items.length; i++) {
+  for (let i = 0; i < limit; i++) {
     const item = items[i];
     if (ranked) shown += 1;
     const rank = ranked ? shown : null;
     html.push(cardHTML(item, rank, state.saved.has(item.id), i < staggerCount ? i : -1));
     if (ranked && shown === 10) html.push(adNativeHTML()); // 피드 중간 네이티브 광고 자리 (10번째 뒤 · 하단 배너 슬롯과 겹침 방지)
+  }
+  if (items.length > limit) {
+    const rest = items.length - limit;
+    html.push(`<button class="feed-more" type="button" data-feed-more aria-label="글 더 보기 (남은 ${rest}건)">더 보기 <span class="feed-more-count">${rest}건</span></button>`);
   }
   html.push(NOTICE_HTML);
   el.feed.innerHTML = html.join('');
@@ -1721,6 +1733,13 @@ function render() {
     ? (state.savedSeg === 'recent' ? state.recent.length : list.length)
     : list.length;
   el.totalCount.textContent = `${shownCount}건`;
+
+  /* v4.6.1 — 화면 조건(탭·칩·정렬·필터·피드 갱신)이 바뀌면 분할 렌더 상한을 처음 60장으로 되돌린다 */
+  const feedViewKey = [state.tab, state.site, state.sortMode, state.topic || '', state.kwNewOnly ? 1 : 0, state.hideSensitive ? 1 : 0, state.savedSeg, data.meta?.updatedAt || ''].join('|');
+  if (feedViewKey !== state.feedKey) {
+    state.feedKey = feedViewKey;
+    state.feedLimit = FEED_CHUNK;
+  }
 
   renderChips();
   renderTabs();
@@ -3267,6 +3286,15 @@ function bindEvents() {
   /* ── v3.2.1 '지금 화제' 칩 필터 (칩은 피드 안에 렌더됨) ── */
   el.feed.addEventListener('click', (e) => {
     if (Date.now() < (state.suppressClickUntil || 0)) return;
+    /* v4.6.1 — 분할 렌더 '더 보기' (60장씩 추가) */
+    const feedMore = e.target.closest('[data-feed-more]');
+    if (feedMore) {
+      e.preventDefault();
+      state.feedLimit = (state.feedLimit || FEED_CHUNK) + FEED_CHUNK;
+      haptic(6);
+      renderPreservingScroll();
+      return;
+    }
     /* v4.5 — 급상승 빈 상태의 '인기순으로 보기' 버튼 */
     const sortJump = e.target.closest('[data-sort-jump]');
     if (sortJump) { e.preventDefault(); applySortMode(sortJump.dataset.sortJump); return; }

@@ -37,6 +37,9 @@ import {
   DOMESTIC_CURL_UA,
   buildSkipOutcome,
   buildSites,
+  collectPaged,
+  SITE_CAP,
+  MAX_PAGES,
   isAdultNsfw,
   NSFW_ADULT_RE,
   NSFW_ADULT_WORDS,
@@ -917,4 +920,94 @@ test('v4.6.0 국내 전용 curl 폴백 인자: 갤럭시북에서 5곳 모두 20
   assert.equal(args[args.length - 1], 'https://damoang.net/best');
   // 쿼리스트링이 있는 오늘의유머 URL 도 그대로 끝 인자로
   assert.equal(domesticCurlArgs('https://www.todayhumor.co.kr/board/list.php?table=bestofbest').at(-1), 'https://www.todayhumor.co.kr/board/list.php?table=bestofbest');
+});
+
+/* ───────────── v4.6.1 글 수 확장: 사이트당 상한 80건 · 공개 목록 1~3페이지 순차 수집 ───────────── */
+const mkItem = (id) => ({ id, title: `글 ${id}` });
+
+test('v4.6.1 사이트 상한 80건 · 최대 3페이지 · 페이지 이어받기 대상 사이트', () => {
+  assert.equal(SITE_CAP, 80);
+  assert.equal(MAX_PAGES, 3);
+  const byId = Object.fromEntries(buildSites().map((s) => [s.id, s]));
+  // 1~3페이지 순차 수집 대상 (실측·국내 HTML에서 페이지 파라미터 확인된 곳)
+  for (const id of ['dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream', 'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'etoland', 'coolenjoy', 'eomisae', 'todayhumor']) {
+    assert.equal(byId[id].pages, 3, `${id} pages`);
+  }
+  // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트
+  for (const id of ['fmkorea', 'damoang', 'quasarzone', 'teamblind', 'instiz', 'mlbpark', 'ppomppu']) {
+    assert.equal(byId[id].pages, undefined, `${id} 는 1페이지 유지`);
+  }
+});
+
+test('v4.6.1 collectPaged: 1~3페이지를 합치고 id 중복 제거 · 상한 도달 시 더 요청하지 않음', async () => {
+  const asked = [];
+  const pages = {
+    1: [mkItem('a'), mkItem('b')],
+    2: [mkItem('b'), mkItem('c'), mkItem('d')],
+    3: [mkItem('e')],
+  };
+  const out = await collectPaged({
+    pageUrl: (p) => `https://x.test/list?page=${p}`,
+    fetchPage: async (u) => { asked.push(u); return { text: String(new URL(u).searchParams.get('page')), status: 200, bytes: 100, ms: 5 }; },
+    parse: (t) => pages[Number(t)] || [],
+    pageDelay: () => 0,
+  });
+  assert.deepEqual(out.items.map((i) => i.id), ['a', 'b', 'c', 'd', 'e']);
+  assert.equal(out.pages, 3);
+  assert.equal(out.httpStatus, 200);
+  assert.equal(out.bytes, 300);
+  assert.equal(asked.length, 3);
+
+  const asked2 = [];
+  const out2 = await collectPaged({
+    pageUrl: (p) => `https://x.test/list?page=${p}`,
+    fetchPage: async (u) => { asked2.push(u); return { text: String(new URL(u).searchParams.get('page')), status: 200, bytes: 10, ms: 1 }; },
+    parse: (t) => (Number(t) === 1 ? [mkItem('a'), mkItem('b')] : [mkItem('c'), mkItem('d')]),
+    cap: 3, pageDelay: () => 0,
+  });
+  assert.deepEqual(out2.items.map((i) => i.id), ['a', 'b', 'c', 'd']);
+  assert.equal(asked2.length, 2, '2페이지에서 상한(3)을 넘으면 3페이지는 요청하지 않는다');
+});
+
+test('v4.6.1 collectPaged: 1페이지 실패는 그대로 throw · 2페이지 이후 실패는 1페이지 결과를 보존하고 조용히 멈춤', async () => {
+  await assert.rejects(
+    collectPaged({
+      pageUrl: (p) => `https://x.test/?page=${p}`,
+      fetchPage: async () => { throw Object.assign(new Error('HTTP 435 보안 챌린지'), { httpStatus: 435 }); },
+      parse: () => [mkItem('a')], pageDelay: () => 0,
+    }),
+    (err) => err.httpStatus === 435 && /435/.test(err.message),
+  );
+  const out = await collectPaged({
+    pageUrl: (p) => `https://x.test/?page=${p}`,
+    fetchPage: async (u) => {
+      if (u.endsWith('page=1')) return { text: '1', status: 200, bytes: 50, ms: 3 };
+      throw new Error('시간 초과');
+    },
+    parse: () => [mkItem('a'), mkItem('b')], pageDelay: () => 0,
+  });
+  assert.deepEqual(out.items.map((i) => i.id), ['a', 'b']);
+  assert.equal(out.pages, 1);
+  assert.equal(out.httpStatus, 200);
+});
+
+test('v4.6.1 collectPaged: 같은 목록을 돌려주는 페이지(새 항목 0건)는 거기서 멈춘다 · 1페이지 0건은 실패', async () => {
+  let calls = 0;
+  const out = await collectPaged({
+    pageUrl: (p) => `https://x.test/?page=${p}`,
+    fetchPage: async () => { calls += 1; return { text: 'same', status: 200, bytes: 10, ms: 1 }; },
+    parse: () => [mkItem('a'), mkItem('b')], pageDelay: () => 0,
+  });
+  assert.deepEqual(out.items.map((i) => i.id), ['a', 'b']);
+  assert.equal(calls, 2, '2페이지가 새 항목 0건이면 3페이지는 요청하지 않는다');
+  assert.equal(out.pages, 2);
+
+  await assert.rejects(
+    collectPaged({
+      pageUrl: (p) => `https://x.test/?page=${p}`,
+      fetchPage: async () => ({ text: '', status: 200, bytes: 10, ms: 1 }),
+      parse: () => [], pageDelay: () => 0,
+    }),
+    /게시글 0건/,
+  );
 });

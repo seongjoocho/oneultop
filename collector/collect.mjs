@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 22개 커뮤니티 통합 수집기 (v4.6.0)
+ * 오늘의탑 — 22개 커뮤니티 통합 수집기 (v4.6.1)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
@@ -16,6 +16,8 @@
  *
  * 원칙
  *  - 사이트에 부담을 주지 않도록 "순차 실행 + 1.5~2초 딜레이 + 15초 타임아웃".
+ *  - v4.6.1 — 글 수 확장: 사이트별 상한 30 → 80건 · 안전한 공개 목록은 1~3페이지를 순차 요청(페이지 간 1.0~1.5초 딜레이).
+ *    1페이지가 실패하면 기존처럼 직전 수집분 유지 · 2페이지 이후 실패·빈 페이지·새 항목 0건은 조용히 멈추고 1페이지 결과를 보존.
  *  - 차단(403/430/435/타임아웃)을 억지로 우회하지 않고 그대로 meta.status 에 기록.
  *  - 한 사이트가 실패해도 다른 사이트 결과는 보존. 실패한 사이트는
  *    (1) 직전 feed.json 에 실제 수집분이 있으면 stale: true 로 유지하고 (연속 실패에도 계속 유지),
@@ -59,6 +61,7 @@ const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
   node collect.mjs                      22개 사이트 전체 수집 → ../app/data/feed.json
+  (v4.6.1: 사이트당 상한 80건 · 안전한 공개 목록은 1~3페이지를 1.0~1.5초 간격으로 순차 요청)
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
@@ -80,8 +83,11 @@ const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML,
 const CURL_BIN = process.platform === 'win32' ? 'curl.exe' : 'curl';
 const TIMEOUT_MS = 15000;
 const DEFAULT_DELAY = [1500, 2000];
-/* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) */
-const SITE_CAP = 30;
+/* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) → v4.6.1 — 80건으로 확장 (공개 목록 1~3페이지 순차 수집) */
+const SITE_CAP = 80;
+/* v4.6.1 — 사이트당 최대 페이지 수(1~3) · 페이지 요청 사이 1.0~1.5초 딜레이 (사이트 간 딜레이 --delay 와 별개) */
+const MAX_PAGES = 3;
+const PAGE_DELAY = [1000, 1500];
 /* v3.5 — 교차 사이트 중복·재탕 병합: 정규화 제목 유사도 80% 이상 또는 정규화 URL 동일 */
 const TITLE_DUP_THRESHOLD = 0.8;
 
@@ -338,6 +344,57 @@ async function fetchText(url, { headers = {}, charset = '', allowEmpty = false, 
   }
 
   return { text, ms, status: res.status, bytes: buf.length };
+}
+
+/* ─────────────────────────── v4.6.1 페이지 이어받기 ─────────────────────────── */
+
+const pageSleepMs = () => PAGE_DELAY[0] + Math.random() * (PAGE_DELAY[1] - PAGE_DELAY[0]);
+
+/**
+ * v4.6.1 — 공개 목록 페이지 1~maxPages 를 순차 요청해 사이트당 상한(SITE_CAP=80)까지 모은다.
+ *  - pageUrl(1) 은 기존 1페이지 URL 그대로, pageUrl(2..) 는 각 사이트의 페이지 파라미터.
+ *  - 1페이지 실패는 그대로 throw → 기존 실패 처리(직전 수집분 유지 · 차단·스킵 기록)가 그대로 동작한다.
+ *  - 2페이지 이후 실패 · 빈 페이지 · 새 항목 0건(같은 목록 반환) 은 조용히 멈추고 지금까지 모은 항목을 반환.
+ *  - 상한(merged.length >= cap) 에 닿으면 더 요청하지 않는다.
+ *  - 페이지 요청 사이 1.0~1.5초 딜레이(고정 --delay 와 무관하게 적용).
+ */
+async function collectPaged({ pageUrl, fetchPage, parse, maxPages = MAX_PAGES, cap = SITE_CAP, pageDelay = pageSleepMs }) {
+  const merged = [];
+  const seen = new Set();
+  let bytes = 0;
+  let ms = 0;
+  let httpStatus = null;
+  let pagesFetched = 0;
+  let via = null;
+  for (let p = 1; p <= maxPages; p++) {
+    if (p > 1) await sleep(pageDelay());
+    let res;
+    try {
+      res = await fetchPage(pageUrl(p));
+    } catch (err) {
+      if (p === 1) throw err;
+      break; // 추가 페이지 실패는 무시 — 1페이지 결과는 그대로 보존
+    }
+    const parsed = parse(res.text);
+    let added = 0;
+    for (const it of parsed) {
+      if (!it || !it.id || seen.has(it.id)) continue;
+      seen.add(it.id);
+      merged.push(it);
+      added += 1;
+    }
+    bytes += res.bytes || 0;
+    ms += res.ms || 0;
+    if (httpStatus == null) httpStatus = res.httpStatus ?? res.status ?? null;
+    if (res.via) via = res.via;
+    pagesFetched = p;
+    if (!parsed.length || added === 0) break; // 빈 페이지·같은 목록 → 더 받지 않는다
+    if (merged.length >= cap) break;          // 상한 도달
+  }
+  if (!merged.length && pagesFetched === 1) {
+    throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus, bytes }), { ms });
+  }
+  return { items: merged, httpStatus, bytes, ms, pages: pagesFetched, ...(via ? { via } : {}) };
 }
 
 /* ─────────────────────────── 파서 ─────────────────────────── */
@@ -2095,13 +2152,13 @@ async function curlFetchDomestic(url) {
   return { ...parsed, ms: Date.now() - started, via: 'curl' };
 }
 
-/** 국내 전용 사이트 1회 수집 — Node fetch → (차단·타임아웃·0B·보안 확인 페이지) 국내용 curl 폴백 1회 → 그래도 막히면 err.skip=true 로 건너뜀 */
-async function collectDomestic(url, parser) {
+/** 국내 전용 사이트 1페이지 요청 — Node fetch → (차단·타임아웃·0B·보안 확인 페이지) 국내용 curl 폴백 1회 → 그래도 막히면 err.skip=true 로 건너뜀 */
+async function fetchDomesticOnce(url) {
   let firstErr = null;
   try {
     const res = await fetchText(url, { curlFallback: false });
     if (!looksChallengePage(res.text, res.bytes)) {
-      return { items: parser(res.text), httpStatus: res.status, bytes: res.bytes, ms: res.ms };
+      return { text: res.text, httpStatus: res.status, bytes: res.bytes, ms: res.ms };
     }
     firstErr = Object.assign(new CollectError('보안 확인 페이지 응답 (Cloudflare challenge)', { httpStatus: res.status, bytes: res.bytes, hint: '해외 IP 차단 — 국내 IP(갤럭시북)에서만 수집' }), { ms: res.ms, skip: true });
   } catch (err) {
@@ -2110,11 +2167,22 @@ async function collectDomestic(url, parser) {
   try {
     const c = await curlFetchDomestic(url);
     if (c.status === 200 && c.text.trim() && !looksChallengePage(c.text, c.bytes)) {
-      return { items: parser(c.text), httpStatus: c.status, bytes: c.bytes, ms: c.ms, via: 'curl' };
+      return { text: c.text, httpStatus: c.status, bytes: c.bytes, ms: c.ms, via: 'curl' };
     }
   } catch { /* curl 없음·실패 → 원래 오류로 건너뜀 */ }
   if (isDomesticBlockError(firstErr)) firstErr.skip = true;
   throw firstErr;
+}
+
+/** 국내 전용 사이트 1페이지 수집 (기존 시그니처 유지) */
+async function collectDomestic(url, parser) {
+  const res = await fetchDomesticOnce(url);
+  return { items: parser(res.text), httpStatus: res.httpStatus, bytes: res.bytes, ms: res.ms, ...(res.via ? { via: res.via } : {}) };
+}
+
+/** v4.6.1 — 국내 전용 사이트도 공개 목록 1~3페이지 순차 수집 (1페이지 차단 시 기존처럼 skipped 처리) */
+async function collectDomesticPaged(pageUrl, parser) {
+  return collectPaged({ pageUrl, fetchPage: (url) => fetchDomesticOnce(url), parse: parser });
 }
 
 /* ─────────────────────────── 사이트 정의 ─────────────────────────── */
@@ -2156,9 +2224,9 @@ function buildSites() {
       short: '개드립',
       group: 'humor',
       url: 'https://www.dogdrip.net/dogdrip',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseDogdrip(text), httpStatus: status, bytes, ms };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}?page=${p}`), fetchPage: (u) => fetchText(u), parse: parseDogdrip });
       },
     },
     {
@@ -2167,9 +2235,9 @@ function buildSites() {
       short: '루리웹',
       group: 'humor',
       url: 'https://bbs.ruliweb.com/best/humor',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseRuliweb(text), httpStatus: status, bytes, ms };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}?page=${p}`), fetchPage: (u) => fetchText(u), parse: parseRuliweb });
       },
     },
     {
@@ -2178,10 +2246,11 @@ function buildSites() {
       short: '더쿠',
       group: 'humor',
       url: 'https://theqoo.net/hot',
+      pages: 3,
       async collect() {
-        // 더쿠가 공식 제공하는 "정치 카테고리 제외" 토글 쿠키
-        const { text, ms, status, bytes } = await fetchText(this.url, { headers: { Cookie: 'THEQOO_SQUARE_NO_POLITICS=1' } });
-        return { items: parseTheqoo(text), httpStatus: status, bytes, ms };
+        // 더쿠가 공식 제공하는 "정치 카테고리 제외" 토글 쿠키 — 1~3페이지 모두 같은 쿠키로 요청
+        const headers = { Cookie: 'THEQOO_SQUARE_NO_POLITICS=1' };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}?page=${p}`), fetchPage: (u) => fetchText(u, { headers }), parse: parseTheqoo });
       },
     },
     {
@@ -2190,9 +2259,9 @@ function buildSites() {
       short: '네이트판',
       group: 'humor',
       url: 'https://pann.nate.com/talk/ranking',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseNatepann(text), httpStatus: status, bytes, ms };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}?page=${p}`), fetchPage: (u) => fetchText(u), parse: parseNatepann });
       },
     },
     {
@@ -2234,25 +2303,29 @@ function buildSites() {
       short: '클리앙',
       group: 'humor',
       url: 'https://www.clien.net/service/board/park?od=T33',
+      pages: 3,
       async collect() {
-        // 1순위: 모두의공원 '공감순'(od=T33) — 최근 24시간 안에 공감을 많이 받은 인기 글 30건
+        // 1순위: 모두의공원 '공감순'(od=T33) 1~3페이지 (페이지 파라미터 po=0,1,2) — 최근 24시간 안에 공감을 많이 받은 인기 글
         let firstErr = null;
         try {
-          const { text, ms, status, bytes } = await fetchText(this.url);
-          const items = parseClien(text);
-          if (items.length) return { items, httpStatus: status, bytes, ms, source: '공감순' };
-          firstErr = new CollectError(`공감순 페이지는 응답했지만 게시글 0건 (${bytes} bytes)`, { httpStatus: status, bytes });
+          const out = await collectPaged({
+            pageUrl: (p) => (p === 1 ? this.url : `https://www.clien.net/service/board/park?od=T33&po=${p - 1}`),
+            fetchPage: (u) => fetchText(u), parse: parseClien,
+          });
+          if (out.items.length) return { ...out, source: '공감순' };
+          firstErr = new CollectError(`공감순 페이지는 응답했지만 게시글 0건 (${out.bytes} bytes)`, { httpStatus: out.httpStatus, bytes: out.bytes });
         } catch (e) {
           firstErr = e;
         }
         // 2순위: 정렬 파라미터 없는 기본 목록(등록일순)
         await sleep(1200);
-        const baseUrl = 'https://www.clien.net/service/board/park';
         try {
-          const { text, ms, status, bytes } = await fetchText(baseUrl);
-          const items = parseClien(text);
-          if (items.length) return { items, httpStatus: status, bytes, ms, source: '등록일순' };
-          throw firstErr || new CollectError('게시글 0건 (마크업 변경 가능성)', { httpStatus: status, bytes });
+          const out = await collectPaged({
+            pageUrl: (p) => (p === 1 ? 'https://www.clien.net/service/board/park' : `https://www.clien.net/service/board/park?po=${p - 1}`),
+            fetchPage: (u) => fetchText(u), parse: parseClien,
+          });
+          if (out.items.length) return { ...out, source: '등록일순' };
+          throw firstErr || new CollectError('게시글 0건 (마크업 변경 가능성)', { httpStatus: out.httpStatus, bytes: out.bytes });
         } catch (e2) {
           throw firstErr || e2;
         }
@@ -2264,9 +2337,9 @@ function buildSites() {
       short: '보배드림',
       group: 'humor',
       url: 'https://www.bobaedream.co.kr/list?code=best',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseBobaedream(text), httpStatus: status, bytes, ms };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}&page=${p}`), fetchPage: (u) => fetchText(u), parse: parseBobaedream });
       },
     },
     /* ── v3.5 신규: 해외 GitHub Actions 5곳 ── */
@@ -2299,9 +2372,10 @@ function buildSites() {
       short: '인벤',
       group: 'humor',
       url: 'https://www.inven.co.kr/board/webzine/2097',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseInven(text), httpStatus: status, bytes, ms };
+        // 인벤 목록 페이지 파라미터는 ?p=N (1페이지 50건)
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}?p=${p}`), fetchPage: (u) => fetchText(u), parse: parseInven });
       },
     },
     {
@@ -2310,9 +2384,9 @@ function buildSites() {
       short: '82쿡',
       group: 'humor',
       url: 'https://www.82cook.com/entiz/enti.php?bn=15',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parse82cook(text), httpStatus: status, bytes, ms };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}&page=${p}`), fetchPage: (u) => fetchText(u), parse: parse82cook });
       },
     },
     {
@@ -2321,9 +2395,9 @@ function buildSites() {
       short: 'SLR',
       group: 'humor',
       url: 'https://www.slrclub.com/bbs/zboard.php?id=hot_article',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseSlrclub(text), httpStatus: status, bytes, ms };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}&page=${p}`), fetchPage: (u) => fetchText(u), parse: parseSlrclub });
       },
     },
     /* ── v3.5 신규: 국내 갤럭시북 (해외 IP 차단 → 국내 IP에서만 수집) ──
@@ -2334,12 +2408,21 @@ function buildSites() {
       short: '웃대',
       group: 'humor',
       url: 'https://web.humoruniv.com/board/humor/list.html?table=pds',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        if (/msg\.html\?mode=|브라우저 쿠키 발행이 필요/i.test(text.slice(0, 4000))) {
-          throw Object.assign(new CollectError('보안 쿠키(WAF) 안내 페이지 응답', { httpStatus: status, bytes, hint: '해외 IP는 WAF로 빈 페이지 — 국내 IP(갤럭시북)에서 수집' }), { ms });
-        }
-        return { items: parseHumoruniv(text), httpStatus: status, bytes, ms };
+        // 웃긴대학 목록 페이지 파라미터는 &pg=N (0부터 시작: 2페이지 = pg=1)
+        const out = await collectPaged({
+          pageUrl: (p) => (p === 1 ? this.url : `${this.url}&pg=${p - 1}`),
+          fetchPage: async (u) => {
+            const res = await fetchText(u);
+            if (/msg\.html\?mode=|브라우저 쿠키 발행이 필요/i.test(res.text.slice(0, 4000))) {
+              throw Object.assign(new CollectError('보안 쿠키(WAF) 안내 페이지 응답', { httpStatus: res.status, bytes: res.bytes, hint: '해외 IP는 WAF로 빈 페이지 — 국내 IP(갤럭시북)에서 수집' }), { ms: res.ms });
+            }
+            return res;
+          },
+          parse: parseHumoruniv,
+        });
+        return out;
       },
     },
     /* ── v4.5 신규: 와이고수 (ygosu.com/board/real_article) — 해외 IP에서도 200 열림 ── */
@@ -2349,9 +2432,9 @@ function buildSites() {
       short: '와고',
       group: 'humor',
       url: 'https://ygosu.com/board/real_article',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseYgosu(text), httpStatus: status, bytes, ms };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}?page=${p}`), fetchPage: (u) => fetchText(u), parse: parseYgosu });
       },
     },
     /* ── v4.5.9 신규: 블라인드 (teamblind.com/kr) — 해외 IP에서도 200 · 로그인 없는 SSR 목록 ── */
@@ -2373,9 +2456,9 @@ function buildSites() {
       short: '이토랜드',
       group: 'humor',
       url: 'https://etoland.co.kr/hit/list',
+      pages: 3,
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseEtoland(text), httpStatus: status, bytes, ms };
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}?page=${p}`), fetchPage: (u) => fetchText(u), parse: parseEtoland });
       },
     },
     /* ── v4.6.0 신규 5곳 (국내 IP 전용 · skipOnBlock) — 해외 IP 차단은 skipped:true 로 건너뛰고 직전 수집분 유지 ── */
@@ -2386,8 +2469,9 @@ function buildSites() {
       group: 'hotdeal',
       url: 'https://coolenjoy.net/bbs/jirum',
       skipOnBlock: true,
+      pages: 3,
       async collect() {
-        return collectDomestic(this.url, parseCoolenjoy);
+        return collectDomesticPaged((p) => (p === 1 ? this.url : `${this.url}?page=${p}`), parseCoolenjoy);
       },
     },
     {
@@ -2408,8 +2492,9 @@ function buildSites() {
       group: 'humor',
       url: 'https://eomisae.co.kr/fe',
       skipOnBlock: true,
+      pages: 3,
       async collect() {
-        return collectDomestic(this.url, parseEomisae);
+        return collectDomesticPaged((p) => (p === 1 ? this.url : `${this.url}?page=${p}`), parseEomisae);
       },
     },
     {
@@ -2430,8 +2515,9 @@ function buildSites() {
       group: 'humor',
       url: 'https://www.todayhumor.co.kr/board/list.php?table=bestofbest',
       skipOnBlock: true,
+      pages: 3,
       async collect() {
-        return collectDomestic(this.url, parseTodayhumor);
+        return collectDomesticPaged((p) => (p === 1 ? this.url : `${this.url}&page=${p}`), parseTodayhumor);
       },
     },
   ];
@@ -2473,7 +2559,7 @@ function toKst(iso) {
 }
 
 function withRank(items, site) {
-  /* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) · 전용 핫딜 소스(뽐뿌)는 hotdeal: true */
+  /* v3.5 — 사이트별 상한 30건 (네이트판 등 쏠림 방지) · v4.6.1 — 80건 · 전용 핫딜 소스(뽐뿌 등)는 hotdeal: true */
   return items.slice(0, SITE_CAP).map((it, idx) => ({
     ...it, title: dedupeTitleTags(it.title), siteName: site.name, short: site.short, group: site.group, rank: idx + 1,
     ...(site.group === 'hotdeal' ? { hotdeal: true, category: it.category || '핫딜' } : {}),
@@ -2796,6 +2882,9 @@ export {
   parseDamoang,
   parseAlgumon,
   mergeCrossSiteDuplicates,
+  collectPaged,
+  SITE_CAP,
+  MAX_PAGES,
   titleSimilarity,
   normalizeTitleForDup,
   normalizeUrlForDup,
