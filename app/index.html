@@ -29,7 +29,7 @@
   <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./css/styles.css?v=462">
+  <link rel="stylesheet" href="./css/styles.css?v=463">
 </head>
 <body>
   <!-- ───────── v3.6 「15점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · v4.3 탭하면 바로 스킵 · v4.5 15점) ───────── -->
@@ -158,25 +158,25 @@
       <nav class="tabbar" id="tabbar" aria-label="메인 탭">
         <!-- v4.1 — 물방울(Liquid Pill) 슬라이딩 인디케이터 -->
         <span class="dock-pill" id="dockPill" aria-hidden="true"><span class="dock-pill-liquid"></span></span>
-        <button class="tab is-active" type="button" data-tab="all" aria-current="page">
+        <button class="tab is-active" type="button" data-tab="all" aria-current="page" aria-label="전체">
           <span class="tab-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"/></svg>
           </span>
           <span class="tab-label">전체</span>
         </button>
-        <button class="tab" type="button" data-tab="humor">
+        <button class="tab" type="button" data-tab="humor" aria-label="웃긴글">
           <span class="tab-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle class="ico-fill" cx="12" cy="12" r="9"/><path class="ico-line" d="M8.4 14.2a4.3 4.3 0 0 0 7.2 0"/><path class="ico-line" d="M9 9.4h.01M15 9.4h.01"/></svg>
           </span>
           <span class="tab-label">웃긴글</span>
         </button>
-        <button class="tab" type="button" data-tab="hotdeal">
+        <button class="tab" type="button" data-tab="hotdeal" aria-label="핫딜">
           <span class="tab-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle class="ico-dot" cx="7.5" cy="7.5" r="1.3"/></svg>
           </span>
           <span class="tab-label">핫딜</span>
         </button>
-        <button class="tab" type="button" data-tab="saved">
+        <button class="tab" type="button" data-tab="saved" aria-label="저장함">
           <span class="tab-ico" aria-hidden="true">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path class="ico-fill" d="M6 3h12a1 1 0 0 1 1 1v17l-7-4.2L5 21V4a1 1 0 0 1 1-1z"/></svg>
             <span class="tab-dot" id="savedTabDot" hidden></span>
@@ -327,6 +327,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=462"></script>
+  <script type="module" src="./js/app.js?v=463"></script>
 </body>
 </html>

@@ -1,5 +1,5 @@
 {
-  "version": { "name": "1.0.0", "build": 1 },
+  "version": { "name": "1.1.0", "build": 2 },
   "siteUrl": "https://oneultop.vercel.app",
   "linkMode": "inapp",
   "admob": {

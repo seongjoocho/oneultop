@@ -109,6 +109,20 @@ function decorateFeed() {
   notice.append(legal);
 }
 
+/* ───────── 상태줄(SystemBars)을 지금 화면 테마에 맞춥니다 (라이트/다크 자동) ───────── */
+function syncSystemBars() {
+  if (!Capacitor.isNativePlatform()) return;
+  const dark = root.dataset.theme === 'dark';
+  // SystemBarsStyle.Dark = 어두운 배경 위 밝은 아이콘, Light = 밝은 배경 위 어두운 아이콘
+  const style = dark ? SystemBarsStyle.Dark : SystemBarsStyle.Light;
+  const apply = () => SystemBars.setStyle({ style }).catch(() => {});
+  apply();
+  // v4.6.3 — 설정의 초기 style(LIGHT) / 테마 전환 직후 레이아웃이 한 프레임 늦을 수 있어 다음 프레임 + 잠시 뒤 한 번 더 맞춘다
+  requestAnimationFrame(apply);
+  clearTimeout(syncSystemBars._t);
+  syncSystemBars._t = setTimeout(apply, 240);
+}
+
 /* ───────── Android 뒤로가기: 다른 탭 → 전체 TOP → 앱 내리기 ───────── */
 function handleBack() {
   const home = document.querySelector('.tab[data-tab="all"]');
@@ -121,7 +135,11 @@ document.addEventListener('DOMContentLoaded', () => {
   decorateFeed();
   if (!Capacitor.isNativePlatform()) return;
 
-  SystemBars.setStyle({ style: SystemBarsStyle.Light }).catch(() => {});
+  /* v4.6.3 — 예전에는 SystemBarsStyle.Light 를 1회만 호출해 앱 다크에서 상태줄 아이콘이 묻혔음.
+     html[data-theme] 변경을 감시해 테마가 바뀔 때마다 Dark/Light 를 즉시 다시 맞춘다. */
+  syncSystemBars();
+  new MutationObserver(syncSystemBars).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSystemBars(); });
   if (platform === 'android') App.addListener('backButton', handleBack);
   const adIds = CONFIG.ads[platform];
   if (!adIds) return; // 이 플랫폼은 아직 AdMob ID 미입력(보류) — 광고 없이 동작

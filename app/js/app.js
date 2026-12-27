@@ -1,5 +1,6 @@
 /* ============================================================
-   오늘의탑 v4.6.2 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.6.3 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.6.3: QA 3건 — 큰 글씨 독(≥1.8배 html.font-x2) · 테마 color-scheme · 와이드 화면 · ?v=463
    - v4.6.2: 24곳 라인업 — 긱뉴스(공식 RSS) · OKKY(홈 '오늘의 인기글') 추가
            (사이트 목록·배지 색·톤 · ?v=462)
    - v4.6.1: 글 수 확장(사이트당 30→80건) 대비 분할 렌더 — 처음 60장 + '더 보기' 60장씩 · ?v=461
@@ -403,6 +404,23 @@ function applyTheme(mode, { persist = true } = {}) {
   if (meta) meta.setAttribute('content', resolved === 'dark' ? '#0B0F19' : '#F5F7FA');
   if (persist) storageSet(THEME_KEY, m);
   renderThemeSeg();
+}
+
+/* v4.6.3 — 루트 font-size(15px) 대비 1rem 글자의 실제 렌더 높이를 잰다 — Android WebView 글자 확대(textZoom)와 루트 글자 확대 모두 잡는다. */
+function detectFontScale() {
+  const html = document.documentElement;
+  if (!document.body) return;
+  let probe = document.getElementById('fsProbe');
+  if (!probe) {
+    probe = document.createElement('span');
+    probe.id = 'fsProbe';
+    probe.setAttribute('aria-hidden', 'true');
+    probe.style.cssText = 'position:fixed;left:-9999px;top:0;visibility:hidden;pointer-events:none;display:inline-block;padding:0;margin:0;border:0;font-size:1rem;line-height:1;white-space:nowrap;';
+    probe.textContent = '가Ag';
+    document.body.appendChild(probe);
+  }
+  const ratio = probe.getBoundingClientRect().height / 15;
+  html.classList.toggle('font-x2', ratio >= 1.8);
 }
 
 function renderThemeSeg() {
@@ -3658,6 +3676,11 @@ async function init() {
 
   /* v3.5 — 화면 모드 복원 (시스템 / 라이트 / 다크) */
   applyTheme(storageGet(THEME_KEY, THEME_DEFAULT), { persist: false });
+  /* v4.6.3 — 시스템 글자 1.8배 이상 확대 감지 → html.font-x2 (하단 독 라벨을 시각적으로 숨기고 아이콘만 · aria-label 유지) */
+  detectFontScale();
+  window.addEventListener('resize', detectFontScale, { passive: true });
+  window.addEventListener('orientationchange', detectFontScale, { passive: true });
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', detectFontScale, { passive: true });
   try {
     const mq = window.matchMedia('(prefers-color-scheme: dark)');
     const onChange = () => { if (state.themeMode === 'system') applyTheme('system', { persist: false }); };
