@@ -5,8 +5,9 @@
 import { Capacitor, CapacitorHttp, SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
+import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { mountNativeSlot, showPrivacyOptions, startAds } from './ads.js';
-import { createFeedLoader, isFeedUrl } from './feed.js';
+import { FEED_CACHE_KEY, createFeedLoader, isFeedUrl } from './feed.js';
 
 const CONFIG = __APP_CONFIG__;
 const platform = Capacitor.getPlatform();
@@ -24,8 +25,15 @@ const loadFeed = createFeedLoader({
   },
   // 네이티브 HTTP 를 쓰므로 CORS 설정에 의존하지 않습니다.
   getRemote: async () => {
+    const url = `${CONFIG.siteUrl}/data/feed.json?t=${Date.now()}`;
+    if (!Capacitor.isNativePlatform()) {
+      // 웹 미리보기(v4.6.4): CapacitorHttp 웹 구현이 window.fetch 를 다시 타 무한 재귀가 나지 않도록 원래 fetch 를 씁니다.
+      const res = await webFetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return res.json();
+    }
     const res = await CapacitorHttp.get({
-      url: `${CONFIG.siteUrl}/data/feed.json?t=${Date.now()}`,
+      url,
       responseType: 'json',
       connectTimeout: 8000,
       readTimeout: 8000,
@@ -39,6 +47,49 @@ const loadFeed = createFeedLoader({
 window.fetch = async (input, init) => {
   if (!isFeedUrl(input?.url ?? input)) return webFetch(input, init);
   return new Response(JSON.stringify(await loadFeed()), { status: 200, headers: { 'Content-Type': 'application/json' } });
+};
+
+/* v4.6.4 — 콜드스타트 선렌더용 스냅샷: 마지막 캐시 → 앱에 포함된 번들 순서로 즉시 돌려준다 (원격 3초 대기 없음) */
+const isOtFeed = (d) => !!d && Array.isArray(d.items) && d.items.length > 0;
+window.__appFeedSnapshot = async () => {
+  try {
+    const cached = JSON.parse(window.localStorage.getItem(FEED_CACHE_KEY) || 'null');
+    if (isOtFeed(cached)) return cached;
+  } catch { /* 무시 */ }
+  try {
+    const res = await webFetch('./data/feed.json');
+    const bundled = await res.json();
+    return isOtFeed(bundled) ? bundled : null;
+  } catch {
+    return null;
+  }
+};
+
+/* v4.6.4 — Capacitor Haptics 브리지: selection(칩·탭) · impact(버튼) · success(저장·완료) · 35ms 연타 쓰로틀 · reduced-motion 존중
+   웹 미리보기에서는 navigator.vibrate 로 폴백합니다. */
+const HAPTIC_THROTTLE_MS = 35;
+let lastHapticAt = -Infinity;
+window.__appHaptic = (kind = 'impact') => {
+  try {
+    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) return false;
+    const now = performance.now();
+    if (now >= lastHapticAt && now - lastHapticAt < HAPTIC_THROTTLE_MS) return false;
+    lastHapticAt = now;
+    if (!Capacitor.isNativePlatform()) {
+      const pattern = kind === 'success' ? [12, 30, 16] : kind === 'selection' ? 8 : 10;
+      try { navigator.vibrate?.(pattern); } catch { /* 미지원 무시 */ }
+      return true;
+    }
+    if (kind === 'selection') Haptics.selectionChanged().catch(() => {});
+    else if (kind === 'success') Haptics.notification({ type: NotificationType.Success }).catch(() => {});
+    else if (kind === 'warning') Haptics.notification({ type: NotificationType.Warning }).catch(() => {});
+    else if (platform === 'android') Haptics.vibrate({ duration: 12 }).catch(() => Haptics.impact({ style: ImpactStyle.Light }).catch(() => {}));
+    else Haptics.impact({ style: ImpactStyle.Light }).catch(() => Haptics.vibrate({ duration: 12 }).catch(() => {}));
+    return true;
+  } catch {
+    return false;
+  }
 };
 
 /** v3.5 — 원문 링크에서 추적 파라미터(utm_* · ref · fbclid · gclid) 제거 */
@@ -123,8 +174,16 @@ function syncSystemBars() {
   syncSystemBars._t = setTimeout(apply, 240);
 }
 
-/* ───────── Android 뒤로가기: 다른 탭 → 전체 TOP → 앱 내리기 ───────── */
+/* ───────── Android 뒤로가기: 열린 시트 → 다른 탭 → 전체 TOP → 앱 내리기 ─────────
+   v4.6.4 — 웹의 window.__appBack() 이 한 단계라도 처리하면 true 를 돌려주므로 그때는 앱을 내리지 않는다.
+   닫힘 애니메이션(240ms) 중 연타로 앱이 내려가지 않도록 320ms 중복 호출 플래그를 둔다. */
+let backLockUntil = 0;
 function handleBack() {
+  const now = performance.now();
+  if (now < backLockUntil) return;
+  let handled = false;
+  try { handled = typeof window.__appBack === 'function' && window.__appBack() === true; } catch (err) { console.warn('[오늘의탑] 뒤로가기 처리 실패', err); }
+  if (handled) { backLockUntil = now + 320; return; }
   const home = document.querySelector('.tab[data-tab="all"]');
   if (home && !home.classList.contains('is-active')) home.click();
   else App.minimizeApp();

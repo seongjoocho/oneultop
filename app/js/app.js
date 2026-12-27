@@ -1,5 +1,6 @@
 /* ============================================================
-   오늘의탑 v4.6.3 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.6.4 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.6.4: 손맛 패치 — Capacitor 햅틱 브리지 · 뒤로가기 시트 스택 · iOS 배경 스크롤 잠금 · 콜드스타트 캐시 선렌더 · ?v=464
    - v4.6.3: QA 3건 — 큰 글씨 독(≥1.8배 html.font-x2) · 테마 color-scheme · 와이드 화면 · ?v=463
    - v4.6.2: 24곳 라인업 — 긱뉴스(공식 RSS) · OKKY(홈 '오늘의 인기글') 추가
            (사이트 목록·배지 색·톤 · ?v=462)
@@ -335,13 +336,49 @@ const fmtCompact = (n) => {
   return v.toLocaleString('ko-KR');
 };
 
-function haptic(ms = 10) {
-  try { navigator.vibrate?.(ms); } catch { /* 미지원 기기 무시 */ }
+/* v4.6.4 — 햅틱 브리지(window.__appHaptic) 우선: selection(칩·탭) · impact(버튼) · success(저장·완료) · 웹은 navigator.vibrate 폴백 */
+let lastWebHapticAt = -Infinity;
+function haptic(ms = 10, kind = '') {
+  try {
+    const k = kind || (ms <= 6 ? 'selection' : ms >= 12 ? 'impact' : 'selection');
+    if (typeof window.__appHaptic === 'function') { window.__appHaptic(k); return; }
+    if (reducedMotion()) return;
+    const now = performance.now();
+    if (now >= lastWebHapticAt && now - lastWebHapticAt < 35) return;
+    lastWebHapticAt = now;
+    navigator.vibrate?.(ms);
+  } catch { /* 미지원 기기 무시 */ }
 }
 
 /** v3.3 — 모션 최소화 설정이면 JS 드래그·전환 모션도 즉시 해제 */
 function reducedMotion() {
   try { return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches); } catch { return false; }
+}
+
+/* v4.6.4 — iOS 안전망: 시트가 열린 동안 body 를 position:fixed 로 완전히 잠그고 닫힘 뒤 scrollY 를 즉시 복원 */
+let sheetScrollY = 0;
+let bodyLocked = false;
+const OT_SHEET_CHECK = () => ['siteSheet', 'actionSheet', 'onboarding'].some((id) => {
+  const b = document.getElementById(id);
+  return b && !b.hidden && b.classList.contains('is-open');
+});
+function lockBodyScroll() {
+  if (bodyLocked) return;
+  sheetScrollY = Math.max(0, window.scrollY || 0);
+  document.documentElement.style.scrollBehavior = 'auto';
+  document.body.style.top = `-${sheetScrollY}px`;
+  document.body.classList.add('sheet-open');
+  bodyLocked = true;
+}
+function unlockBodyScroll() {
+  if (!bodyLocked || OT_SHEET_CHECK()) return;
+  const y = sheetScrollY;
+  document.documentElement.style.scrollBehavior = 'auto';
+  document.body.classList.remove('sheet-open');
+  document.body.style.top = '';
+  window.scrollTo(0, y);
+  bodyLocked = false;
+  requestAnimationFrame(() => { document.documentElement.style.scrollBehavior = ''; });
 }
 
 function storageGet(key, fallback) {
@@ -1039,6 +1076,23 @@ async function fetchFeedData() {
   const data = await fetchFeedJson(`${FEED_URL_LOCAL}?t=${Date.now()}`);
   document.documentElement.dataset.feedBranch = 'local';
   return { data, branch: 'local' };
+}
+
+/* v4.6.4 — 콜드스타트 선렌더: 앱 캐시/번들(native 스냅샷) → 웹 캐시 → 로컬 번들 순으로 즉시 돌려준다 */
+function cleanFeedData(data) {
+  if (!data || !Array.isArray(data.items)) return null;
+  const items = stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample));
+  return items.length ? { ...data, items } : null;
+}
+async function preloadFeedSnapshot() {
+  if (typeof window.__appFeedSnapshot === 'function') {
+    try { const snap = cleanFeedData(await window.__appFeedSnapshot()); if (snap) return snap; } catch { /* 무시 */ }
+    return null;   // 앱에서 로컬 경로는 native fetch 가로채기로 원격을 기다리므로 스냅샷이 없으면 바로 원격으로
+  }
+  if (isNativeApp()) return null;
+  const cached = readCache();
+  if (cached) return cached;
+  try { return cleanFeedData(await fetchFeedJson(`${FEED_URL_LOCAL}?t=${Date.now()}`)); } catch { return null; }
 }
 
 async function loadFeed() {
@@ -1864,7 +1918,7 @@ function toggleBookmark(id) {
     state.popBookmarkId = null;
     for (const b of el.feed?.querySelectorAll('.bm-btn.pop') || []) b.classList.remove('pop');
   }, 240);
-  haptic(8);
+  haptic(10, 'success');
   storageSet(SAVED_KEY, [...state.saved.values()]);
   render();
   if (!wasSaved && state.tab !== 'saved') renderSavedDot({ pop: true });
@@ -2358,7 +2412,7 @@ function openActionSheet(id) {
   const bm = el.actionSheet.querySelector('[data-sheet-action="bookmark"]');
   if (bm) bm.textContent = state.saved.has(id) ? '저장 취소' : '저장';
   el.actionSheet.hidden = false;
-  document.body.classList.add('sheet-open');
+  lockBodyScroll();
   requestAnimationFrame(() => {
     el.actionSheet.classList.add('is-open');
     el.actionSheet.querySelector('.sheet')?.focus({ preventScroll: true });
@@ -2369,9 +2423,11 @@ function closeActionSheet() {
   if (!el.actionSheet || el.actionSheet.hidden) return;
   state.menuId = null;
   el.actionSheet.classList.remove('is-open');
-  document.body.classList.remove('sheet-open');
   setTimeout(() => {
-    if (!el.actionSheet.classList.contains('is-open')) el.actionSheet.hidden = true;
+    if (!el.actionSheet.classList.contains('is-open')) {
+      el.actionSheet.hidden = true;
+      unlockBodyScroll();
+    }
   }, 240);
 }
 
@@ -2394,21 +2450,23 @@ function openSiteSheet() {
   state.siteSheetOpen = true;
   renderSiteGrid();
   el.siteSheet.hidden = false;
-  document.body.classList.add('sheet-open');
+  lockBodyScroll();
   requestAnimationFrame(() => {
     el.siteSheet.classList.add('is-open');
     el.siteSheet.querySelector('.sheet')?.focus({ preventScroll: true });
   });
-  haptic(8);
+  haptic(8, 'selection');
 }
 
 function closeSiteSheet() {
   if (!el.siteSheet || el.siteSheet.hidden) return;
   state.siteSheetOpen = false;
   el.siteSheet.classList.remove('is-open');
-  document.body.classList.remove('sheet-open');
   setTimeout(() => {
-    if (!state.siteSheetOpen) el.siteSheet.hidden = true;
+    if (!state.siteSheetOpen) {
+      el.siteSheet.hidden = true;
+      unlockBodyScroll();
+    }
   }, 240);
 }
 
@@ -2885,7 +2943,7 @@ function openOnboarding(mode = 'settings') {
   if (!isFirst) el.onbSheet.scrollTop = 0;
 
   el.onboarding.hidden = false;
-  document.body.classList.add('sheet-open');
+  lockBodyScroll();
   requestAnimationFrame(() => {
     el.onboarding.classList.add('is-open');
     el.onbSheet.focus({ preventScroll: true });
@@ -2895,9 +2953,11 @@ function openOnboarding(mode = 'settings') {
 function closeOnboarding() {
   state.onboardingOpen = false;
   el.onboarding.classList.remove('is-open');
-  document.body.classList.remove('sheet-open');
   setTimeout(() => {
-    if (!state.onboardingOpen) el.onboarding.hidden = true;
+    if (!state.onboardingOpen) {
+      el.onboarding.hidden = true;
+      unlockBodyScroll();
+    }
   }, 240);
 }
 
@@ -2934,9 +2994,31 @@ function applyOnboarding({ skip = false } = {}) {
   closeOnboarding();
   state.animateNext = true;
   render();
-  haptic(10);
+  haptic(10, 'success');
   toast(wasSettings ? '설정을 저장했어요' : '오늘의탑을 시작해요');
 }
+
+/* v4.6.4 — Android 뒤로가기 스택: 열린 시트(커뮤니티·카드 액션·설정/온보딩) → 전체 TOP 홈 탭. 처리했으면 true */
+window.__appBack = function appBack() {
+  if (el.onboarding && !el.onboarding.hidden) {
+    if (state.onboardingOpen) {
+      if (state.onboardingMode === 'first') applyOnboarding({ skip: true });
+      else closeOnboarding();
+    }
+    return true;   // 닫힘 애니메이션 중이어도 true — 앱을 내리거나 탭을 바꾸지 않는다
+  }
+  if (el.siteSheet && !el.siteSheet.hidden) {
+    if (state.siteSheetOpen) closeSiteSheet();
+    return true;
+  }
+  if (el.actionSheet && !el.actionSheet.hidden) {
+    if (state.menuId) closeActionSheet();
+    return true;
+  }
+  const home = document.querySelector('.tab[data-tab="all"]');
+  if (home && !home.classList.contains('is-active')) { home.click(); return true; }
+  return false;
+};
 
 /* ─────────────────────────── 당겨서 새로고침 ─────────────────────────── */
 
@@ -3032,7 +3114,7 @@ function bindPullToRefresh() {
     startY = null;
     pulling = false;
     dist = 0;
-    haptic(10);
+    haptic(10, 'impact');
     el.ptr.classList.add('show', 'loading');
     el.ptr.classList.remove('ready');
     el.ptrText.textContent = '업데이트 중…';
@@ -3786,12 +3868,25 @@ async function init() {
   bindScrollFx();
   state.tickTimer = setInterval(renderUpdatedAt, 60000);
 
-  const res = await loadFeed();
-  state.animateNext = true; // v3.3 — 첫 화면 카드 스태거 페이드 업(첫 10장)
-  if (res.ok || res.kept) {
+  /* v4.6.4 — 콜드스타트 캐시/번들 선렌더(원격 3초 대기 제거) → 원격 도착 시 교체 */
+  let early = null;
+  try { early = await preloadFeedSnapshot(); } catch { /* 무시 */ }
+  if (early) {
+    applyFeed(early, true);
+    state.animateNext = true; // v3.3 — 첫 화면 카드 스태거 페이드 업(첫 10장)
     render();
     restoreInitialScroll(); // v4.5.3 — 첫 렌더 완료 후 rAF 1회로 마지막 스크롤 위치 복원
-  } else renderLoadError();
+  }
+  const res = await loadFeed();
+  if (res.ok) {
+    state.animateNext = !early; // 선렌더 뒤 교체는 스태거를 다시 재생하지 않는다
+    render();
+    if (!early) restoreInitialScroll();
+  } else if (res.kept && !early) {
+    state.animateNext = true;
+    render();
+    restoreInitialScroll();
+  } else if (!res.ok && !res.kept) renderLoadError();
   // 웹폰트가 준비되면 칩 너비가 바뀔 수 있어 화제 토글 버튼 노출을 다시 맞춘다
   document.fonts?.ready?.then(() => syncTrendToggle()).catch(() => {});
   // 탭 선택 바는 첫 위치를 잡은 뒤에야 transition을 켠다 (초기 슬라이드 방지)
