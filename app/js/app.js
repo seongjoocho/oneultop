@@ -1,5 +1,7 @@
 /* ============================================================
-   오늘의탑 v4.6.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.6.2 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.6.2: 24곳 라인업 — 긱뉴스(공식 RSS) · OKKY(홈 '오늘의 인기글') 추가
+           (사이트 목록·배지 색·톤 · ?v=462)
    - v4.6.1: 글 수 확장(사이트당 30→80건) 대비 분할 렌더 — 처음 60장 + '더 보기' 60장씩 · ?v=461
    - v4.6.0: 22곳 라인업 — 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 추가
            (사이트 목록·배지 색·톤·핫딜 소스 3곳(뽐뿌·쿨엔조이·퀘이사존) · ?v=460)
@@ -34,7 +36,7 @@
            첫 화면 노이즈 다이어트(숨기기 스위치→설정, 최근 본 글→저장함) · ⋮ 1개 + 길게 누르기 액션 시트 ·
            '전체' 칩 맨 앞 복귀 + ∨ 3열 커뮤니티 시트 · 화제 스트립 라벨 '지금 화제'
    - v3.5: 앱 로직 (순수 ES 모듈, 의존성 없음)
-   - v3.6: 14곳 라인업(다모앙·알구몬 제외) · v4.5: 15곳(와이고수 추가) · v4.5.9: 17곳(블라인드·이토랜드 추가) · v4.6.0: 22곳(쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머 추가) · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
+   - v3.6: 14곳 라인업(다모앙·알구몬 제외) · v4.5: 15곳(와이고수 추가) · v4.5.9: 17곳(블라인드·이토랜드 추가) · v4.6.0: 22곳(쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머 추가) · v4.6.2: 24곳(긱뉴스·OKKY 추가) · 전체 칩 좌측 고정 + 로고 탭 = 전체/맨 위 복귀 · 첫 실행 온보딩 제거 ·
            0.8초 오탑 스플래시 인트로 · 상단 '최근 본 글' 1줄 바(탭 → 저장함>최근 본 글) ·
            저장함 세그먼트(북마크 | 최근 본 글 최대 50건) · 다크모드 3단(시스템/라이트/다크) ·
            원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 ·
@@ -123,7 +125,7 @@ const FEED_CHUNK = 60;
 /* v4.2 — 탭 알약 물리 스프링 (stiffness 320 · damping 26 · mass 1 · restDelta 0.005) */
 const PILL_SPRING = { stiffness: 320, damping: 26, mass: 1, restDelta: 0.005, restSpeed: 0.5 };
 
-/* 사이트별 포인트 색 (배지 점) — v4.6.0 22곳 */
+/* 사이트별 포인트 색 (배지 점) — v4.6.2 24곳 */
 const SITE_COLORS = {
   fmkorea: '#4263EB',
   dogdrip: '#F08C00',
@@ -147,6 +149,8 @@ const SITE_COLORS = {
   eomisae: '#5C6BF5',     // 어미새 페리윙클 (theme-color #747cfd)
   quasarzone: '#E67700',  // 퀘이사존 오렌지 (theme-color #ff9900)
   todayhumor: '#472F92',  // 오늘의유머 딥 인디고
+  geeknews: '#000065',    // 긱뉴스 딥 네이비 (theme-color #000065)
+  okky: '#0090F9',        // OKKY 블루 (favicon #0090f9)
 };
 
 /* 출처 배지 톤 */
@@ -173,6 +177,8 @@ const SITE_TONES = {
   eomisae: { bg: '#E8EAFF', fg: '#3E4BE0' },
   quasarzone: { bg: '#FFF3D6', fg: '#B85E00' },
   todayhumor: { bg: '#E7E2F7', fg: '#37246F' },
+  geeknews: { bg: '#E4E4FA', fg: '#000065' },
+  okky: { bg: '#DFF2FF', fg: '#0066B2' },
 };
 
 /* HOT 기준 (v3): 댓글 300+ 또는 조회 50,000+ — 진짜 폭발한 소수 글만 강조 */
@@ -234,6 +240,8 @@ const DEFAULT_SITES = [
   { id: 'eomisae', name: '어미새', short: '어미새', group: 'humor' },
   { id: 'quasarzone', name: '퀘이사존', short: '퀘이사', group: 'hotdeal' },
   { id: 'todayhumor', name: '오늘의유머', short: '오유', group: 'humor' },
+  { id: 'geeknews', name: '긱뉴스', short: '긱뉴스', group: 'humor' },
+  { id: 'okky', name: 'OKKY', short: 'OKKY', group: 'humor' },
 ];
 
 /* v3.0까지의 기본 6곳 — 이전에 '전체'로 저장한 사람은 새로 추가된 2곳까지 자동 포함 */
@@ -243,7 +251,7 @@ const state = {
   feed: null,
   tab: 'all',
   site: 'all',
-  enabled: null,      // null = 22곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
+  enabled: null,      // null = 24곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
   hideSensitive: true,
   saved: new Map(),   // id -> { item, savedAt }
   loading: false,
@@ -1050,7 +1058,7 @@ async function loadFeed() {
 function siteList() {
   const sites = state.feed?.meta?.sites;
   if (!Array.isArray(sites) || !sites.length) return DEFAULT_SITES;
-  /* v4.5 — 피드 meta.sites 에 아직 없는 신규 커뮤니티(와이고수 · v4.5.9 블라인드·이토랜드 · v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머)도 라인업에 맞춰 보완 */
+  /* v4.5 — 피드 meta.sites 에 아직 없는 신규 커뮤니티(와이고수 · v4.5.9 블라인드·이토랜드 · v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머 · v4.6.2 긱뉴스·OKKY)도 라인업에 맞춰 보완 */
   const have = new Set(sites.map((s) => s && s.id));
   const missing = DEFAULT_SITES.filter((s) => !have.has(s.id));
   return missing.length ? [...sites, ...missing] : sites;
@@ -2349,7 +2357,7 @@ function closeActionSheet() {
   }, 240);
 }
 
-/** ∨ 칩 바 끝 버튼: 22곳 커뮤니티 3열 그리드 */
+/** ∨ 칩 바 끝 버튼: 24곳 커뮤니티 3열 그리드 */
 function renderSiteGrid() {
   if (!el.siteGrid) return;
   const enabled = new Set(enabledSiteIds());
@@ -3250,7 +3258,7 @@ function bindEvents() {
     setSite(site);
   });
 
-  /* v4.0 — 칩 바 오른쪽 끝 ∨: 22곳 커뮤니티 3열 선택 시트 / 카드 액션 시트 */
+  /* v4.0 — 칩 바 오른쪽 끝 ∨: 24곳 커뮤니티 3열 선택 시트 / 카드 액션 시트 */
   el.siteSheetBtn?.addEventListener('click', openSiteSheet);
   el.siteGrid?.addEventListener('click', (e) => {
     const cell = e.target.closest('[data-site-pick]');

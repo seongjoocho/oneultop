@@ -1,0 +1,62 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<!-- 긱뉴스 공식 Atom RSS(https://news.hada.io/rss/news) 실제 응답(2026-12-27 12:06 KST · 원본 20건)에서 feed 머리 + entry 4개만 발췌 -->
+<feed xmlns='http://www.w3.org/2005/Atom'>
+<title>GeekNews - 개발/기술/스타트업 뉴스 서비스</title>
+<subtitle>개발 뉴스, 기술 관련 새소식, 스타트업 정보와 노하우, 세상의 재미난 것들을 좋아하는 사람들을 위한 뉴스 사이트. 이메일 뉴스레터/X(Twitter)/Slack용 봇으로 구독 가능</subtitle>
+<link rel='alternate' type='text/html' href='https://news.hada.io' />
+<link rel='self' type='application/atom+xml' href='https://feeds.feedburner.com/geeknews-feed' />
+<id>https://news.hada.io/rss/news</id>
+<author>
+<name>GeekNews</name>
+<email>news@hada.io</email>
+<uri>https://news.hada.io</uri>
+</author>
+<updated>2026-12-27T11:12:56+09:00</updated>
+<icon>https://social.news.hada.io/favicon.png</icon>
+<logo>https://social.news.hada.io/WideLogo500.png</logo>
+<category term='technology'/>
+<entry>
+  <title><![CDATA[Show GN: 원리펀드(OneRefund) - 일본 면세 환급 QR 기록과 세관 확인 장소 안내]]></title>
+  <link rel='alternate' type='text/html' href='https://news.hada.io/topic?id=39766&amp;utm_source=geeknews&amp;utm_medium=rss&amp;utm_campaign=news' />
+  <id>https://news.hada.io/topic?id=39766</id>
+  <updated>2026-12-27T11:12:56+09:00</updated>
+  <published>2026-12-27T11:12:56+09:00</published>
+  <author>
+    <name>ibank</name>
+    <uri>https://news.hada.io/user/ibank</uri>
+  </author>
+  <content type='html' xml:lang='ko'><![CDATA[<div><p>안녕하세요.<br> 일본 면세점에서 받은 환급 QR을 찍어 기록하고, 해당 환급 서비스를 여는 앱 원리펀드(OneRefund)를 소개합니다.</p><p>저는 이 앱 제작에 직접 참여했습니다.<br> iOS와 Android에서 회원가입 없이 무료로 쓸 수 있는 앱입니다.<br> 환급 QR이 없어도 환급 서비스 목록과 세관 지도를 볼 수 있습니다.</p><p><strong>만든 이유</strong></p><p>일본의 면세 제도는 2026년 11월 1일 구매분부터 출국할 때 세관 확인을 거쳐 소비세 상당액을 돌려받는 방식으로 바뀌었습니다(<a href="https://www.mlit.go.jp/kankocho/tax-free/page01_000001_00021.html">일본 관광청 안내</a>). 면세점마다 쓰는 환급 서비스가 다를 수 있어서 여러 매장에서 구매하면</p></div>…]]></content>
+</entry><entry>
+  <title><![CDATA[골드만삭스, 월 1,500만 명이 쓰는 티맵 경영권 6,000억원에 인수]]></title>
+  <link rel='alternate' type='text/html' href='https://news.hada.io/topic?id=39765&amp;utm_source=geeknews&amp;utm_medium=rss&amp;utm_campaign=news' />
+  <id>https://news.hada.io/topic?id=39765</id>
+  <updated>2026-12-27T11:00:04+09:00</updated>
+  <published>2026-12-27T11:00:04+09:00</published>
+  <author>
+    <name>neo</name>
+    <uri>https://news.hada.io/user/neo</uri>
+  </author>
+  <content type='html' xml:lang='ko'><![CDATA[<div><ul><li>골드만삭스의 대체투자 부문이 티맵모빌리티(TMAP) <strong>지분 81.5%를 약 6,000억원에 인수</strong>하는 계약을 체결</li><li>SK스퀘어는 지분 10%를 보유한 2대 주주로 남을 예정이며, 이번 거래에서 평가된 티맵모빌리티의 기업가치는 약 7,300억원</li><li>티맵모빌리티는 최대주주 변경 이후에도 개인정보와 이동 데이터를 국내 법령에 따라 관리할 방침</li></ul><hr><h2>[GN⁺ 추가 정보] 티맵모빌리티의 사업 규모와 지분 매각 구조</h2><ul><li><a href="https://www.tmapmobility.com/story/pr/detail/290">티맵모빌리티의 2026년 3분기 실적 발표</a>에 따르면 <ul><li>월간 활성 이용자 <strong>1,500만 명 이상</strong>, 누적 가입자 2,780만 명 이상</li><li>연간 <strong>60억 건의 이동 데이터</strong>를</li></ul></li></ul></div>…]]></content>
+</entry><entry>
+  <title><![CDATA[네이버클라우드, 공공기관용 NKS 관리자 정보 일부 유출…전 고객 긴급 보안 조치]]></title>
+  <link rel='alternate' type='text/html' href='https://news.hada.io/topic?id=39764&amp;utm_source=geeknews&amp;utm_medium=rss&amp;utm_campaign=news' />
+  <id>https://news.hada.io/topic?id=39764</id>
+  <updated>2026-12-27T10:50:02+09:00</updated>
+  <published>2026-12-27T10:50:02+09:00</published>
+  <author>
+    <name>neo</name>
+    <uri>https://news.hada.io/user/neo</uri>
+  </author>
+  <content type='html' xml:lang='ko'><![CDATA[<div><ul><li>네이버클라우드의 공공기관용 관리형 쿠버네티스 서비스(NKS)에서 <a href="https://n.news.naver.com/mnews/article/417/0001169250">일부 고객사 관리자의 이메일 주소와 전화번호 일부가 유출됨</a></li><li>네이버클라우드는 12월 25일 <strong>민간·금융·공공 클라우드 전체 고객</strong>을 대상으로 긴급 보안 조치를 시행함</li><li>공지 시점에 <strong>기존 STS 임시 키를 모두 비활성화</strong>해, 임시 키를 사용하는 애플리케이션은 새 키를 발급받아 적용해야 함</li><li>별도 안내가 있을 때까지 API를 통한 Access Key 생성과 하위 계정 생성·수정·비밀번호 재설정을 제한하며, <strong>콘솔에서는 같은 작업을 계속할 수 있음</strong></li><li>기존 Access Key는 계속 사용할 수 </li></ul></div>…]]></content>
+</entry><entry>
+  <title><![CDATA[아리스토텔레스가 알렉산드로스를 가르친 학교에서 150㎡ 자갈 모자이크가 나왔다]]></title>
+  <link rel='alternate' type='text/html' href='https://news.hada.io/topic?id=39763&amp;utm_source=geeknews&amp;utm_medium=rss&amp;utm_campaign=news' />
+  <id>https://news.hada.io/topic?id=39763</id>
+  <updated>2026-12-27T10:32:21+09:00</updated>
+  <published>2026-12-27T10:32:21+09:00</published>
+  <author>
+    <name>neo</name>
+    <uri>https://news.hada.io/user/neo</uri>
+  </author>
+  <content type='html' xml:lang='ko'><![CDATA[<div><ul><li>고고학자들이 그리스 북부 미에자의 왕립 학교 연회장에서 기원전 4세기 중엽에 만든 <strong>150㎡ 규모의 자갈 모자이크</strong>를 발견함</li><li>장인들은 여러 색의 자갈 수천 개로 중앙의 흰 꽃과 주변의 꽃, 줄기, 잎사귀에 명암을 넣어 입체감을 살림</li><li>미에자 모자이크의 면적은 아이가이 왕궁에서 발견된 유사한 모자이크의 <strong>3배</strong>이며, 두 작품의 도안은 같은 사람이 그린 것으로 추정됨</li><li><a href="https://www.culture.gov.gr/el/Information/SitePages/view.aspx?nID=5875">그리스 문화부</a> 장관은 고전기 그리스의 자갈 모자이크 가운데 <strong>규모가 단연 가장 큰 작품</strong>으로 평가함</li><li>발굴팀은 지금까지 모자이크 표면의 약 절반에서 딱딱하게 굳은 재와</li></ul></div>…]]></content>
+</entry></feed>

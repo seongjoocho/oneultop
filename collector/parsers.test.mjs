@@ -31,6 +31,8 @@ import {
   parseQuasarzone,
   parseQuasarCount,
   parseTodayhumor,
+  parseGeeknews,
+  parseOkky,
   isDomesticBlockError,
   looksChallengePage,
   domesticCurlArgs,
@@ -821,18 +823,19 @@ test('v4.6.0 오늘의유머: table.table_list — 광고 행 제외 · 게시�
 
 /* ─────────────────────────── v4.6.0 국내 IP 전용 5곳 — 해외 IP 차단은 skipped(건너뜀)로 직전 수집분 유지 ─────────────────────────── */
 
-test('v4.6.0 사이트 정의 22곳: 신규 5곳은 끝에 추가 · 쿨엔조이·퀘이사존은 hotdeal · 5곳 모두 skipOnBlock', () => {
+test('v4.6.2 사이트 정의 24곳: 신규 긱뉴스·OKKY는 끝에 추가 · group humor · 해외 IP OK(skipOnBlock 없음)', () => {
   const sites = buildSites();
-  assert.equal(sites.length, 22);
+  assert.equal(sites.length, 24);
   assert.deepEqual(sites.map((s) => s.id), [
     'fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'ppomppu', 'clien', 'bobaedream', 'instiz', 'mlbpark',
     'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'teamblind', 'etoland',
     'coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor',
+    'geeknews', 'okky',
   ]);
   const byId = Object.fromEntries(sites.map((s) => [s.id, s]));
   assert.equal(byId.coolenjoy.group, 'hotdeal');
   assert.equal(byId.quasarzone.group, 'hotdeal');
-  for (const id of ['damoang', 'eomisae', 'todayhumor']) assert.equal(byId[id].group, 'humor');
+  for (const id of ['damoang', 'eomisae', 'todayhumor', 'geeknews', 'okky']) assert.equal(byId[id].group, 'humor');
   for (const id of ['coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor']) {
     assert.equal(byId[id].skipOnBlock, true, `${id} skipOnBlock`);
     assert.ok(/^https:\/\//.test(byId[id].url), `${id} url`);
@@ -842,6 +845,15 @@ test('v4.6.0 사이트 정의 22곳: 신규 5곳은 끝에 추가 · 쿨엔조�
   assert.equal(byId.eomisae.url, 'https://eomisae.co.kr/fe');
   assert.equal(byId.quasarzone.url, 'https://quasarzone.com/bbs/qb_saleinfo');
   assert.equal(byId.todayhumor.url, 'https://www.todayhumor.co.kr/board/list.php?table=bestofbest');
+  // v4.6.2 긱뉴스·OKKY — 해외 IP에서도 200(실측) 이므로 skipOnBlock 없음 · 1페이지(RSS/홈 SSR) 유지
+  assert.equal(byId.geeknews.url, 'https://news.hada.io/rss/news');
+  assert.equal(byId.okky.url, 'https://okky.kr/');
+  for (const id of ['geeknews', 'okky']) {
+    assert.equal(byId[id].skipOnBlock, undefined, `${id} skipOnBlock 없음`);
+    assert.equal(byId[id].pages, undefined, `${id} 1페이지 유지`);
+  }
+  assert.equal(typeof byId.geeknews.collect, 'function');
+  assert.equal(typeof byId.okky.collect, 'function');
   // 기존 17곳은 skipOnBlock 없음 (해외 IP 차단을 기존 실패/쿨다운 방식 그대로)
   assert.ok(sites.slice(0, 17).every((s) => s.skipOnBlock === undefined));
 });
@@ -934,7 +946,7 @@ test('v4.6.1 사이트 상한 80건 · 최대 3페이지 · 페이지 이어받�
     assert.equal(byId[id].pages, 3, `${id} pages`);
   }
   // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트
-  for (const id of ['fmkorea', 'damoang', 'quasarzone', 'teamblind', 'instiz', 'mlbpark', 'ppomppu']) {
+  for (const id of ['fmkorea', 'damoang', 'quasarzone', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'geeknews', 'okky']) {
     assert.equal(byId[id].pages, undefined, `${id} 는 1페이지 유지`);
   }
 });
@@ -1010,4 +1022,63 @@ test('v4.6.1 collectPaged: 같은 목록을 돌려주는 페이지(새 항목 0�
     }),
     /게시글 0건/,
   );
+});
+
+/* ─────────────────────────── v4.6.2 신규 2곳 파서 (긱뉴스 · OKKY) ─────────────────────────── */
+
+test('v4.6.2 긱뉴스: 공식 Atom RSS — CDATA 제목 · utm 뗀 링크 · published ISO · author · 요약(200자) · 지표 null', () => {
+  const items = parseGeeknews(fixture('geeknews-rss.xml'));
+  assert.equal(items.length, 4);
+  assert.deepEqual(items.map((it) => it.id), ['geeknews-39766', 'geeknews-39765', 'geeknews-39764', 'geeknews-39763']);
+  assert.ok(items.every((it) => /^geeknews-\d+$/.test(it.id)));
+  assert.ok(items.every((it) => /^https:\/\/news\.hada\.io\/topic\?id=\d+$/.test(it.url)), '링크에 utm_ 파라미터가 남음');
+  assert.ok(items.every((it) => !/utm_/.test(it.url)));
+  const first = items[0];
+  assert.equal(first.title, 'Show GN: 원리펀드(OneRefund) - 일본 면세 환급 QR 기록과 세관 확인 장소 안내');
+  assert.equal(first.url, 'https://news.hada.io/topic?id=39766');
+  assert.equal(first.time, '2026-12-27T11:12:56+09:00');
+  assert.equal(first.author, 'ibank');
+  assert.ok(first.summary && first.summary.startsWith('안녕하세요. 일본 면세점'), '요약이 비었음');
+  assert.ok(first.summary.length <= 200 && !/[<>]/.test(first.summary), '요약이 200자를 넘거나 HTML 태그가 남음');
+  assert.equal(items[1].title, '골드만삭스, 월 1,500만 명이 쓰는 티맵 경영권 6,000억원에 인수');
+  assert.equal(items[1].author, 'neo');
+  assert.equal(items[1].time, '2026-12-27T11:00:04+09:00');
+  assert.equal(items[2].author, 'neo');
+  assert.equal(items[3].author, 'neo');
+  assert.ok(items.every((it) => it.comments === null && it.views === null && it.votes === null && it.category === null));
+  assert.ok(items.every((it) => !/<!\[CDATA\[|\]\]>/.test(it.title) && !looksGarbled(it.title)));
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.summary || '')), '성인·NSFW 표시어가 남음');
+});
+
+test('v4.6.2 OKKY: 홈 SSR TODAY_BEST 패널만 — 데스크톱·모바일 중복 제거 10건 · 카테고리(community/spaces) · 댓글수 · 패널 밖 글 제외', () => {
+  const items = parseOkky(fixture('okky-home.html'));
+  assert.equal(items.length, 10);
+  assert.deepEqual(items.map((it) => it.id), [
+    'okky-1569601', 'okky-1569597', 'okky-1569578', 'okky-1569596', 'okky-1569607',
+    'okky-1569608', 'okky-1569581', 'okky-1569613', 'okky-1569592', 'okky-1569582',
+  ]);
+  assert.equal(new Set(items.map((it) => it.id)).size, 10, '중복 id 가 남음');
+  const first = items[0];
+  assert.equal(first.title, '비개발자가 바이브코딩으로 프로그램을 만들었는데, 어디서부터 공부해야 할까요?');
+  assert.equal(first.url, 'https://okky.kr/articles/1569601');
+  assert.equal(first.category, '사는 얘기');
+  assert.equal(first.comments, 3);
+  assert.equal(items[1].comments, 8);
+  assert.equal(items[2].category, 'AI');
+  assert.equal(items[2].comments, 3);
+  // 댓글 수 표시가 없는 글은 null
+  assert.equal(items[3].comments, null);
+  assert.equal(items[3].category, '사는 얘기');
+  // 스페이스 배지 (/spaces/codex, /spaces/infj) 도 카테고리로 읽는다
+  assert.equal(items.find((it) => it.id === 'okky-1569613').category, 's/Codex');
+  assert.equal(items.find((it) => it.id === 'okky-1569592').category, 's/INFJ');
+  assert.equal(items.find((it) => it.id === 'okky-1569592').comments, 1);
+  assert.equal(items.find((it) => it.id === 'okky-1569582').comments, null);
+  assert.ok(items.every((it) => /^https:\/\/okky\.kr\/articles\/\d+$/.test(it.url)));
+  assert.ok(items.every((it) => it.time === null && it.views === null && it.votes === null));
+  assert.ok(items.every((it) => it.title && it.title.length >= 2 && !looksGarbled(it.title)));
+  assert.ok(!items.some((it) => it.id === 'okky-1569617'), 'TODAY_BEST 밖 글(아래 목록)이 들어옴');
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+  // TODAY_BEST 패널이 없으면 0건 (다른 목록으로 대체하지 않는다)
+  assert.deepEqual(parseOkky('<html><body><a href="/articles/1">x</a></body></html>'), []);
 });

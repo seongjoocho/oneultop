@@ -1,16 +1,17 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 22개 커뮤니티 통합 수집기 (v4.6.1)
+ * 오늘의탑 — 24개 커뮤니티 통합 수집기 (v4.6.2)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
  *        · 블라인드(v4.5.9) · 이토랜드 HIT(v4.5.9 · 성인·약후 하드 필터)
  *        · 쿨엔조이(v4.6.0 핫딜) · 다모앙 베스트(v4.6.0) · 어미새(v4.6.0) · 퀘이사존 핫딜(v4.6.0 핫딜) · 오늘의유머 베오베(v4.6.0)
  *          — v4.6.0 5곳은 국내 IP(갤럭시북)에서만 열림: 해외 IP의 403·타임아웃·0B 는 skipped:true 로 건너뛰고 직전 수집분 유지
+ *        · 긱뉴스(v4.6.2 · news.hada.io 공식 Atom RSS 약 20건) · OKKY(v4.6.2 · okky.kr 홈 SSR '오늘의 인기글' TODAY_BEST 약 10건)
  *        (보류: 알구몬 — 봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
- * 출력 : ../app/data/feed.json  (+ 22곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
+ * 출력 : ../app/data/feed.json  (+ 24곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (22곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (24곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500
  *
@@ -60,7 +61,7 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      22개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      24개 사이트 전체 수집 → ../app/data/feed.json
   (v4.6.1: 사이트당 상한 80건 · 안전한 공개 목록은 1~3페이지를 1.0~1.5초 간격으로 순차 요청)
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
@@ -70,9 +71,10 @@ if (OPTS.help) {
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
            instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland,
-           coolenjoy, damoang, eomisae, quasarzone, todayhumor
+           coolenjoy, damoang, eomisae, quasarzone, todayhumor, geeknews, okky
   (보류: algumon — 봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)
-  (v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머는 국내 IP 전용 — 해외 IP 차단은 skipped:true 로 건너뜀)`);
+  (v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머는 국내 IP 전용 — 해외 IP 차단은 skipped:true 로 건너뜀)
+  (v4.6.2 긱뉴스·OKKY 는 해외 IP 에서도 200 — 긱뉴스는 공식 Atom RSS, OKKY 는 홈 SSR '오늘의 인기글' TODAY_BEST)`);
   process.exit(0);
 }
 
@@ -1828,6 +1830,132 @@ function parseTodayhumor(html) {
   return dedupe(items);
 }
 
+/* ─────────────────────────── v4.6.2 신규 2곳: 긱뉴스 · OKKY (해외 IP 에서도 200) ─────────────────────────── */
+
+/** Atom XML 필드 안의 <![CDATA[…]]> 를 벗긴다 (없으면 그대로) */
+function unwrapCdata(s) {
+  const t = String(s ?? '').trim();
+  const m = t.match(/^<!\[CDATA\[([\s\S]*?)\]\]>$/);
+  return m ? m[1] : t;
+}
+
+/**
+ * 긱뉴스 (news.hada.io) — 공식 Atom XML RSS (https://news.hada.io/rss/news · 200 · 약 20건)
+ * - <entry> 마다: <title><![CDATA[…]]></title> · <link href='https://news.hada.io/topic?id=…&utm_…'/> ·
+ *   <id> · <published>/<updated>(ISO) · <author><name> · <content> HTML(CDATA)
+ * - 링크의 utm_* 추적 파라미터는 떼고 https://news.hada.io/topic?id=<번호> 로 맞춘다.
+ * - RSS 에는 댓글·추천·조회 지표가 없다 → 전부 null (인기순은 작성 시각 감쇠로 정렬).
+ * - author · summary(본문 첫 200자) 를 함께 남긴다.
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseGeeknews(xml) {
+  const src = String(xml);
+  const items = [];
+  const seen = new Set();
+  const entryRe = /<entry\b[^>]*>([\s\S]*?)<\/entry>/gi;
+  let m;
+  while ((m = entryRe.exec(src))) {
+    const block = m[1];
+    const tM = block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i);
+    const title = tM ? cleanText(unwrapCdata(tM[1])).slice(0, 160) : '';
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+
+    const linkM = block.match(/<link\b[^>]*href\s*=\s*['"]([^'"]+)['"][^>]*\/?>/i);
+    const idUrlM = block.match(/<id\b[^>]*>\s*([^<]+?)\s*<\/id>/i);
+    const rawLink = decodeEntities((linkM ? linkM[1] : (idUrlM ? idUrlM[1] : '')).trim());
+    const idUrl = idUrlM ? decodeEntities(idUrlM[1].trim()) : '';
+    let docId = (rawLink.match(/[?&]id=(\d+)/) || [])[1] || (idUrl.match(/[?&]id=(\d+)/) || [])[1] || '';
+    let url = docId ? `https://news.hada.io/topic?id=${docId}` : rawLink.replace(/[?&]utm_[^=&]+=[^&]*/g, '').replace(/[?&]$/, '');
+    if (!docId) docId = (idUrl.match(/topic\?id=(\d+)/) || [])[1] || (idUrl || url).slice(-32);
+    if (!docId || !url) continue;
+    if (seen.has(docId)) continue;
+
+    const pubM = block.match(/<published\b[^>]*>\s*([^<]+?)\s*<\/published>/i) || block.match(/<updated\b[^>]*>\s*([^<]+?)\s*<\/updated>/i);
+    const time = pubM ? cleanText(pubM[1]) || null : null;
+    const authorM = block.match(/<author\b[^>]*>[\s\S]*?<name\b[^>]*>([\s\S]*?)<\/name>/i);
+    const author = authorM ? cleanText(unwrapCdata(authorM[1])) || null : null;
+    const contentM = block.match(/<content\b[^>]*>([\s\S]*?)<\/content>/i) || block.match(/<summary\b[^>]*>([\s\S]*?)<\/summary>/i);
+    const summaryText = contentM ? cleanText(unwrapCdata(contentM[1])) : '';
+    const summary = summaryText ? summaryText.slice(0, 200) : null;
+
+    if (isAdultNsfw(title, summary || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, '');
+    seen.add(docId);
+    items.push({
+      id: `geeknews-${docId}`,
+      site: 'geeknews',
+      title,
+      url,
+      comments: null,
+      views: null,
+      votes: null,
+      time,
+      category: null,
+      author,
+      summary,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * OKKY (okky.kr) — 홈 SSR HTML 의 "오늘의 인기글" 탭(TODAY_BEST) 패널 (약 10건)
+ * - /todays-best 는 CSR 이라 비어 있어서 홈 HTML(서버 렌더)을 읽는다.
+ * - 탭 패널 id="…-content-TODAY_BEST" 안(다음 role="tabpanel" 전까지)의 글만 읽는다:
+ *   · a[href="/articles/<번호>"] = 제목 (line-clamp-1 … font-semibold)
+ *   · 제목 뒤 span.ml-1.inline-block … (<!-- -->N<!-- -->) = 댓글 수 (없으면 0/비공개 → null)
+ *   · 옆 배지 a[href="/community/<…>" 또는 "/spaces/<…>"] 안 div[data-slot="badge"] = 카테고리/스페이스
+ * - 데스크톱 2열 그리드와 모바일 캐러셀에 같은 글이 두 번 들어 있어 id 로 중복을 제거한다.
+ * - 목록에는 작성 시각·조회·추천이 없다 → time·views·votes 는 null.
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseOkky(html) {
+  const src = String(html);
+  const pm = src.match(/id="[^"]*-content-TODAY_BEST"/i);
+  if (!pm) return [];
+  const rest = src.slice(pm.index + pm[0].length);
+  const endIdx = rest.search(/role="tabpanel"/i);
+  const panel = endIdx >= 0 ? rest.slice(0, endIdx) : rest.slice(0, 80000);
+  if (!panel) return [];
+
+  const anchors = [];
+  const aRe = /<a\b[^>]*href="\/articles\/(\d+)"[^>]*>([\s\S]*?)<\/a>/gi;
+  let m;
+  while ((m = aRe.exec(panel))) anchors.push({ id: m[1], titleRaw: m[2], idx: m.index, end: aRe.lastIndex });
+
+  const items = [];
+  const seen = new Set();
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i];
+    if (seen.has(a.id)) continue; // 데스크톱 그리드 ↔ 모바일 캐러셀 중복
+    const title = cleanText(a.titleRaw).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    const segEnd = i + 1 < anchors.length ? anchors[i + 1].idx : Math.min(panel.length, a.end + 3000);
+    const seg = panel.slice(a.end, segEnd);
+    const cM = seg.match(/<span\b[^>]*class="[^"]*\binline-block\b[^"]*\btracking-tight\b[^"]*"[^>]*>\s*\(([\s\S]*?)\)\s*<\/span>/i);
+    const comments = cM ? toInt(cleanText(cM[1])) : null;
+    const bM = seg.match(/<a\b[^>]*href="\/(?:community|spaces)\/[^"]*"[^>]*>[\s\S]{0,600}?data-slot="badge"[^>]*>([\s\S]*?)<\/div>/i);
+    const category = bM ? cleanText(bM[1]) || null : null;
+    if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+    seen.add(a.id);
+    items.push({
+      id: `okky-${a.id}`,
+      site: 'okky',
+      title,
+      url: `https://okky.kr/articles/${a.id}`,
+      comments,
+      views: null,
+      votes: null,
+      time: null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
 /**
  * 다모앙 자유게시판 (damoang.net/free) — 해외 IP는 Cloudflare 챌린지로 막혀
  * 한국 IP(갤럭시북)에서만 수집된다. 마크업이 바뀌어도 동작하도록
@@ -2520,6 +2648,29 @@ function buildSites() {
         return collectDomesticPaged((p) => (p === 1 ? this.url : `${this.url}&page=${p}`), parseTodayhumor);
       },
     },
+    /* ── v4.6.2 신규 2곳: 긱뉴스(news.hada.io 공식 Atom RSS) · OKKY(okky.kr 홈 SSR '오늘의 인기글') — 해외 IP 에서도 200 ── */
+    {
+      id: 'geeknews',
+      name: '긱뉴스',
+      short: '긱뉴스',
+      group: 'humor',
+      url: 'https://news.hada.io/rss/news',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseGeeknews(text), httpStatus: status, bytes, ms, source: 'RSS' };
+      },
+    },
+    {
+      id: 'okky',
+      name: 'OKKY',
+      short: 'OKKY',
+      group: 'humor',
+      url: 'https://okky.kr/',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseOkky(text), httpStatus: status, bytes, ms };
+      },
+    },
   ];
 }
 
@@ -2870,6 +3021,8 @@ export {
   parseQuasarzone,
   parseQuasarCount,
   parseTodayhumor,
+  parseGeeknews,
+  parseOkky,
   isDomesticBlockError,
   looksChallengePage,
   domesticCurlArgs,
