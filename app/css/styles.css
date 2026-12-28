@@ -3890,26 +3890,113 @@ button, a, [role="button"], [role="tab"], .chip, .tab, .card, .site-cell, .actio
   .is-pressing { transform: none !important; opacity: 0.72; transition-duration: 0.001s !important; }
 }
 
-/* ───────────────────────── v4.7 주제 카테고리 칩 · 커뮤니티별 보기 시트 ───────────────────────── */
-/* 주제 칩: 이모지 + 라벨 (칩엔 숫자 없음 · 선택 시 상태줄에 '연애·결혼 140건' · 0건 주제는 JS 가 숨김) */
-.chip-topic { gap: 4px; }
-.chip-topic .chip-emoji { flex: 0 0 auto; font-size: 13px; line-height: 1; }
-/* ∨ 버튼(커뮤니티별 보기) — 커뮤니티 필터가 켜지면 accent 점 표시 */
-.chips-more.is-filtered { color: var(--accent); }
-.chips-more.is-filtered::after {
-  content: "";
-  position: absolute;
-  top: 7px;
-  right: 7px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 2px var(--bg);
+/* ───────────────────────── v4.8 상단 이중 필터 [주제][커뮤니티] · 시트 · 활성 pill · 새 글 미니 pill ───────────────────────── */
+:root { --point: #B84300; --point-line: #F2701D; --point-tint: #FFF0E4; }
+html[data-theme="dark"] { --point: #FFA868; --point-line: #E9782F; --point-tint: #2E1D12; }
+
+/* ── 1) 50:50 버튼 2개 ── */
+.filter-bar { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 4px 16px 8px; }
+.filter-bar[hidden], .active-filters[hidden], .filter-x[hidden] { display: none; }
+.filter-slot {
+  display: flex;
+  min-width: 0;
+  height: 40px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+  color: var(--text);
+  overflow: hidden;
 }
-/* 커뮤니티 시트 부제: 주제 필터가 켜져 있을 때 무엇과 함께 적용되는지 */
+.filter-btn {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  min-width: 0;
+  padding: 0 10px 0 13px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  text-align: left;
+}
+.filter-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-caret { flex: 0 0 auto; width: 17px; height: 17px; color: var(--sub); }
+.filter-x { flex: 0 0 auto; display: grid; place-items: center; width: 38px; padding: 0; border: 0; background: transparent; color: inherit; }
+.filter-x svg { width: 17px; height: 17px; }
+.filter-slot.is-on { border-color: var(--point-line); background: var(--point-tint); color: var(--point); }
+.filter-slot.is-on .filter-btn { padding-right: 0; font-weight: 700; }
+.filter-slot.is-on .filter-caret { display: none; }
+.filter-btn:focus-visible, .filter-x:focus-visible { outline: 2px solid var(--point-line); outline-offset: -3px; border-radius: 11px; }
+
+/* ── 2) 목록 위 활성 pill 1줄 ── */
+.active-filters { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 8px 16px 2px; }
+.filter-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  flex: 0 1 auto;
+  min-width: 0;
+  height: 32px;
+  padding: 0 8px 0 12px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--point-tint);
+  color: var(--point);
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.filter-pill span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.filter-pill svg { flex: 0 0 auto; width: 15px; height: 15px; }
+.filter-reset { flex: 0 0 auto; margin-left: auto; height: 32px; padding: 0 4px; border: 0; background: transparent; color: var(--sub); font-size: 13px; font-weight: 600; white-space: nowrap; }
+
+/* ── 3) 주제 · 커뮤니티 시트 (이름 + 건수) ── */
 .site-sheet-sub { margin: 6px 0 0; padding-right: 44px; font-size: 12.5px; line-height: 1.45; }
 .site-sheet-sub b { color: var(--text); font-weight: 700; }
-/* v4.7 — 주제·커뮤니티 필터가 켜진 상태줄('연애·결혼 129건')은 길어서 갱신 시각을 숨긴다 (title 에는 시각 유지) */
-.header-sub.is-filtered .dot-sep,
-.header-sub.is-filtered > #updatedAt { display: none; }
+.site-grid { gap: 7px; }
+.site-grid .site-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 0 4px; font-size: 13px; }
+.site-grid .cell-name { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.theme-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 16px; }
+.theme-cell { display: flex; align-items: center; gap: 7px; padding: 0 12px; }
+.theme-cell .cell-emoji { flex: 0 0 auto; font-size: 15px; }
+.theme-cell .cell-name { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: left; }
+.cell-count { flex: 0 0 auto; color: var(--sub); font-size: 11.5px; font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.theme-cell .cell-count { font-size: 12.5px; }
+.filter-backdrop .site-cell { color: var(--text); }
+.filter-backdrop .site-cell.is-zero { color: var(--sub); }
+.filter-backdrop .site-cell.is-on,
+html[data-theme="dark"] .filter-backdrop .site-cell.is-on { background: var(--point-tint); color: var(--point); box-shadow: inset 0 0 0 1.5px var(--point-line); }
+.filter-backdrop .site-cell.is-on .cell-count { color: inherit; }
+
+/* PC: 바텀시트 대신 중앙 시트 (닫힘은 제자리 페이드) */
+@media (min-width: 768px) {
+  .filter-backdrop { align-items: center; }
+  .filter-backdrop .sheet { max-width: 560px; border-radius: 24px; padding: 22px 24px 24px; }
+  .filter-backdrop .sheet-grab { display: none; }
+  .filter-backdrop:not(.is-open) .sheet { opacity: 0 !important; transition: opacity 140ms ease !important; }
+}
+
+/* ── 4) 새 글 미니 pill (↑827) — 새로고침 버튼 옆 ── */
+.header-actions .new-pill {
+  position: relative;
+  gap: 2px;
+  width: auto;
+  height: 28px;
+  margin: 0 2px 0 0;
+  padding: 0 10px 0 7px;
+  border: 0;
+  border-radius: 9999px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+html[data-theme="dark"] .header-actions .new-pill { background: var(--elev-2); }
+.header-actions .new-pill::after { content: ""; position: absolute; inset: -8px 0; }
+.cell-count .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

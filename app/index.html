@@ -29,7 +29,7 @@
   <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./css/styles.css?v=470">
+  <link rel="stylesheet" href="./css/styles.css?v=480">
 </head>
 <body>
   <!-- ───────── v3.6 「15점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · v4.3 탭하면 바로 스킵 · v4.5 15점) ───────── -->
@@ -63,6 +63,11 @@
           <h1 class="brand-name">오늘의탑</h1>
         </button>
         <div class="header-actions">
+          <!-- v4.8 — 새 글 미니 pill (↑827) : 큰 배너 대신 새로고침 버튼 옆 · 세로 공간 0 -->
+          <button class="new-pill" id="newPostBtn" type="button" tabindex="-1" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
+            <span id="newPostText">0</span>
+          </button>
           <button class="icon-btn" id="refreshBtn" type="button" aria-label="새로고침" title="새로고침">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M21 12a9 9 0 1 1-2.64-6.36"/><polyline points="21 3 21 9 15 9"/>
@@ -98,16 +103,16 @@
         </div>
       </div>
 
-      <!-- v4.0 — 칩 바 + 오른쪽 끝 ∨ (25곳 3열 선택 시트) -->
-      <!-- v4.1 — 가로 스크롤 칩(.site-chips)과 ∨ 버튼을 완전한 flex 형제로 분리 (PC 넓은 화면 침범 0) -->
-      <!-- v4.5.1 — '전체' 칩을 가로 스크롤 밖 왼쪽 고정 슬롯(#allChip)으로 분리 (스크롤 시 왼쪽 비침 0 · ∨ 버튼과 대칭) -->
-      <!-- v4.7 — B안: 상단 칩 바 = 주제 카테고리 10개(+기타) · '전체' 고정 · ∨ 시트 = 25곳 '커뮤니티별 보기' -->
-      <div class="chips-wrap chip-bar-wrap">
-        <button class="chip chip-all" id="allChip" type="button" data-site="all" aria-pressed="true" aria-label="전체 주제" title="전체 주제">전체</button>
-        <nav class="chips site-chips" id="siteChips" aria-label="주제 카테고리 필터"></nav>
-        <button class="chips-more" id="siteSheetBtn" type="button" aria-label="커뮤니티별 보기 (전체 25곳)" title="커뮤니티별 보기">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
-        </button>
+      <!-- v4.8 — 이중 필터: [주제 ∨] [커뮤니티 ∨] 50:50 고정 1줄 (가로 스크롤 칩 바 제거 · 각각 별도 시트 · AND 결합) -->
+      <div class="filter-bar" id="filterBar" role="group" aria-label="글 필터">
+        <div class="filter-slot" id="themeSlot">
+          <button class="filter-btn" id="themeBtn" type="button" aria-haspopup="dialog"><span class="filter-text" id="themeBtnText">주제: 전체</span><svg class="filter-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button class="filter-x" id="themeClear" type="button" data-filter-clear="theme" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+        </div>
+        <div class="filter-slot" id="siteSlot">
+          <button class="filter-btn" id="siteBtn" type="button" aria-haspopup="dialog"><span class="filter-text" id="siteBtnText">커뮤니티: 전체</span><svg class="filter-caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+          <button class="filter-x" id="siteClear" type="button" data-filter-clear="site" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+        </div>
       </div>
     </header>
 
@@ -132,17 +137,14 @@
       <i class="offline-dot" aria-hidden="true"></i>인터넷 연결이 끊겨 있어요 · 저장된 목록을 보여 드려요
     </div>
 
-    <!-- ───────── 새 글 알림 칩 ───────── -->
-    <button class="new-pill" id="newPostBtn" type="button" tabindex="-1" aria-hidden="true">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg>
-      <span id="newPostText">새 글 0개</span>
-    </button>
-
     <!-- ───────── 당겨서 새로고침 표시 ───────── -->
     <div class="ptr" id="ptr" aria-hidden="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>
       <span id="ptrText">당겨서</span>
     </div>
+
+    <!-- ───────── v4.8 선택된 필터 pill 1줄 (× 개별 해제 · 둘 다 켜졌을 때만 '모두 해제') ───────── -->
+    <div class="active-filters" id="activeFilters" role="group" aria-label="선택된 필터" hidden></div>
 
     <!-- ───────── 피드 ───────── -->
     <main class="feed" id="feed" aria-live="polite"></main>
@@ -205,15 +207,24 @@
 
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
-    <!-- ───────── v4.0 커뮤니티 3열 선택 시트 (칩 바 ∨) · v4.4 제목 '커뮤니티 선택' + × 닫기 · v4.7 '커뮤니티별 보기' + 주제 필터 부제 ───────── -->
-    <div class="sheet-backdrop" id="siteSheet" hidden>
+    <!-- ───────── v4.8 주제 시트 (전체 + 주제 10개 + 기타 · 건수) ───────── -->
+    <div class="sheet-backdrop filter-backdrop" id="themeSheet" hidden>
+      <div class="sheet site-sheet" role="dialog" aria-modal="true" aria-labelledby="themeSheetTitle" tabindex="-1">
+        <div class="sheet-grab" aria-hidden="true"></div>
+        <h2 class="sheet-title site-sheet-title" id="themeSheetTitle">주제</h2>
+        <p class="sheet-desc site-sheet-sub" id="themeSheetSub" hidden></p>
+        <button class="sheet-close" type="button" data-filter-close aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <div class="theme-grid" id="themeGrid" role="group" aria-label="주제 선택"></div>
+      </div>
+    </div>
+
+    <!-- ───────── v4.8 커뮤니티 시트 (전체 + 25곳 · 건수) ───────── -->
+    <div class="sheet-backdrop filter-backdrop" id="siteSheet" hidden>
       <div class="sheet site-sheet" role="dialog" aria-modal="true" aria-labelledby="siteSheetTitle" tabindex="-1">
         <div class="sheet-grab" aria-hidden="true"></div>
-        <h2 class="sheet-title site-sheet-title" id="siteSheetTitle">커뮤니티별 보기</h2>
+        <h2 class="sheet-title site-sheet-title" id="siteSheetTitle">커뮤니티</h2>
         <p class="sheet-desc site-sheet-sub" id="siteSheetSub" hidden></p>
-        <button class="sheet-close" id="siteSheetClose" type="button" aria-label="닫기" title="닫기">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-        </button>
+        <button class="sheet-close" type="button" data-filter-close aria-label="닫기" title="닫기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="site-grid" id="siteGrid" role="group" aria-label="커뮤니티 선택"></div>
       </div>
     </div>
@@ -329,6 +340,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=471"></script>
+  <script type="module" src="./js/app.js?v=480"></script>
 </body>
 </html>
