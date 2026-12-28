@@ -43,6 +43,17 @@ import {
   fmtCount,
   charLen,
   threadsLen,
+  stripProductCode,
+  kstDateStamp,
+  slotKeyOf,
+  isSlotPosted,
+  markSlot,
+  claimSlot,
+  recordPostedSlot,
+  renderThreadsCardImage,
+  threadsImageRelPath,
+  threadsImageUrl,
+  POSTED_RECORD_PATH,
   isExcludedItem,
   isDuplicate,
   hotScore,
@@ -639,8 +650,8 @@ test('v4.8 오늘의쇼핑: 실제 스키마(cols+row·site 인덱스)를 풀고
   const lines = res.text.split('\n');
   assert.equal(lines[0], '🛒 오늘 저녁 가장 많이 담긴 상품이에요');
   assert.equal(lines[1], '');
-  assert.equal(lines[2], '1. 러블리 부클 반팔 니트 가디건 (GQDCK… (29CM · 24,900원 · 77%↓)');
-  assert.equal(lines[3], '2. 크록스 클래식 플랫폼 퍼즈 라인드 클로그… (폴더 · 49,000원 · 48%↓)');
+  assert.equal(lines[2], '1. 러블리 부클 반팔 니트 가디건 (29CM · 24,900원 · 77%↓)');
+  assert.equal(lines[3], '2. 크록스 클래식 플랫폼 퍼즈 라인드 클로그 (폴더 · 49,000원 · 48%↓)');
   assert.equal(lines[4], '3. 캐시미어 터치 하이넥 니트 (코오롱몰 · 45,410원 · 50%↓)');
   assert.equal(lines[5], '');
   assert.equal(lines[6], EVENING_QUESTIONS[0]);
@@ -1094,7 +1105,11 @@ test('v4.7.1 publishThread: 컨테이너 ERROR는 게시하지 않고 중단 / �
 /* ────────────────────── CLI · main ────────────────────── */
 
 test('parseArgs: 슬롯·드라이런·쇼핑 feed 옵션 해석', () => {
-  assert.deepEqual(parseArgs([]), { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, shoppingFeedUrl: null, help: false });
+  assert.deepEqual(parseArgs([]), { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, shoppingFeedUrl: null, force: false, noImage: false, help: false });
+  assert.equal(parseArgs(['--force']).force, true);
+  assert.equal(parseArgs(['--force=true']).force, true);
+  assert.equal(parseArgs(['--force=false']).force, false);
+  assert.equal(parseArgs(['--no-image']).noImage, true);
   assert.equal(parseArgs(['--slot', 'morning']).slot, 'morning');
   assert.equal(parseArgs(['--slot=evening']).slot, 'evening');
   assert.equal(parseArgs(['--dry-run']).dryRun, true);
@@ -1159,7 +1174,7 @@ test('main: --dry-run=false 라도 환경변수가 없으면 드라이런 종료
       if (url.endsWith('/threads_publish')) return { ok: true, status: 200, json: async () => ({ id: 'p1' }) };
       return { ok: false, status: 404, json: async () => ({}) };
     };
-    const quiet = { stdout: () => {}, stderr: () => {}, fetchImpl: fakeFetch, sleep: async () => {}, now: () => new Date('2026-12-28T01:30:00Z') };
+    const quiet = { stdout: () => {}, stderr: () => {}, fetchImpl: fakeFetch, sleep: async () => {}, now: () => new Date('2026-12-28T01:30:00Z'), feedStore: null, attachImage: null };
     const publishCalls = () => calls.filter((c) => String(c.url).endsWith('/threads_publish')).length;
 
     assert.equal(await main(['--slot=morning', '--dry-run=false', `--out=${outPath}`], envOff, quiet), 0);
@@ -1210,6 +1225,8 @@ test('v4.8 main: 첫 댓글 권한 오류(reply_to_id 실패)여도 본문 발�
       stderr: (s) => logs.push(String(s)),
       fetchImpl,
       sleep: async () => {},
+      feedStore: null,
+      attachImage: null,
     });
     assert.equal(code, 0, '첫 댓글 실패여도 종료코드 0');
     assert.equal(replyCreateCalls, 1, '첫 댓글 생성은 시도한다');
@@ -1241,6 +1258,8 @@ test('v4.8 main: 첫 댓글 발행 성공 로그 + 본문 발행 실패는 종�
       stderr: (s) => logs.push(String(s)),
       fetchImpl: fetchOk,
       sleep: async () => {},
+      feedStore: null,
+      attachImage: null,
     });
     assert.equal(code, 0);
     const joined = logs.join('\n');
@@ -1263,6 +1282,8 @@ test('v4.8 main: 첫 댓글 발행 성공 로그 + 본문 발행 실패는 종�
       stderr: (s) => logs2.push(String(s)),
       fetchImpl: fetchFail,
       sleep: async () => {},
+      feedStore: null,
+      attachImage: null,
     });
     assert.equal(code2, 1);
     assert.equal(replyTried, 0, '본문이 실패하면 첫 댓글은 시도하지 않는다');
@@ -1439,4 +1460,338 @@ test('v4.8 main: 저녁 쇼핑 feed 실패·상품 없음 → 오늘의탑 피�
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/* ────────────────────── v4.9 상품코드 정제 · 카드 이미지 첨부 · 중복 발행 가드 ────────────────────── */
+
+test('v4.9 stripProductCode: 괄호 대문자 모델/상품코드 제거, 용량·수량·옵션 표기는 그대로', () => {
+  // 실제 Threads 캡처에서 나온 꼬리 코드
+  assert.equal(cleanProductName('러블리 *부클* 반팔 니트 가디건 (GQDCK009D)'), '러블리 부클 반팔 니트 가디건');
+  assert.equal(cleanProductName('크록스 클래식 플랫폼 퍼즈 라인드 클로그 [CRS212854/0118127]'), '크록스 클래식 플랫폼 퍼즈 라인드 클로그');
+  assert.equal(cleanProductName('무선 청소기 (GQDCK1234)'), '무선 청소기');
+  assert.equal(cleanProductName('가습기 [ABC123]'), '가습기');
+  assert.equal(cleanProductName('니트 (GQDCK…)'), '니트');       // 괄호 안에서 잘린 코드
+  assert.equal(cleanProductName('니트 (GQDCK...'), '니트');      // 닫히지 않은 채 잘린 꼬리
+  assert.equal(cleanProductName('가디건 (A1B2C3) 라운드'), '가디건 라운드'); // 가운데 코드
+  assert.equal(stripProductCode('패딩 [ABC123] 점퍼'), '패딩 점퍼');
+  // 정상 용량·수량·옵션·프로모션 표기는 건드리지 않는다
+  for (const [input, expected] of [
+    ['비타민 (80ml 2개)', '비타민 (80ml 2개)'],
+    ['단백질 (500g)', '단백질 (500g)'],
+    ['세트 (6종 골라담기)', '세트 (6종 골라담기)'],
+    ['니트 (2개입)', '니트 (2개입)'],
+    ['크림 (50ML)', '크림 (50ML)'],
+    ['음료 (300ML)', '음료 (300ML)'],
+    ['[Premium] Cashmere V-neck Knit Pullover_4color', '[Premium] Cashmere V-neck Knit Pullover 4color'],
+    ['[카밍크림20g 증정]블루 진정 시트 마스크 30매', '[카밍크림20g 증정]블루 진정 시트 마스크 30매'],
+    ['신발 (FREE)', '신발 (FREE)'],
+    ['캠핑 (2박 3일)', '캠핑 (2박 3일)'],
+  ]) {
+    assert.equal(cleanProductName(input), expected, input);
+  }
+  // 실제 피드 샘플: 코드가 사라져 24자 안에 들어오므로 잘림(…)도 사라진다
+  const res = buildShoppingPost(sampleShopFeed(), { now: DAY_ROT0 });
+  assert.ok(!/GQDCK|CRS212854/.test(res.text), res.text);
+  assert.ok(res.text.includes('1. 러블리 부클 반팔 니트 가디건 (29CM · 24,900원 · 77%↓)'), res.text);
+  assert.ok(res.text.includes('2. 크록스 클래식 플랫폼 퍼즈 라인드 클로그 (폴더 · 49,000원 · 48%↓)'), res.text);
+});
+
+test('v4.9 renderThreadsCardImage: 아침 피드 → 1080×1350 JPEG (canvas·Pretendard 있을 때)', async () => {
+  const card = await import('./ig_card.mjs');
+  const fontsDir = card.resolveFontsDir();
+  if (!fontsDir) return; // 폰트 없는 오프라인 환경에선 건너뜀
+  let jpg;
+  try {
+    ({ jpg } = await renderThreadsCardImage({ slot: 'morning', kind: 'top', feed: morningFeed('해리포터'), now: DAY_ROT0, fontsDir }));
+  } catch (err) {
+    if (/@napi-rs\/canvas|Cannot find package|Cannot find module/.test(String(err))) return;
+    throw err;
+  }
+  assert.ok(Buffer.isBuffer(jpg) && jpg.length > 10000, `jpg ${jpg?.length}`);
+  assert.equal(jpg[0], 0xFF); // JPEG SOI
+  assert.equal(jpg[1], 0xD8);
+  // 저녁 슬롯의 오늘의탑 폴백(kind='top')은 카드 모델이 없어 throw → 호출부가 TEXT 로 폴백
+  await assert.rejects(renderThreadsCardImage({ slot: 'evening', kind: 'top', feed: morningFeed('해리포터'), now: DAY_ROT1, fontsDir }), /카드 모델/);
+});
+
+test('v4.9 publishThread: imageUrl 을 주면 media_type=IMAGE + image_url + text 로 컨테이너를 만든다', async () => {
+  const env = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+  const calls = [];
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    if (url.endsWith('/threads')) return { ok: true, status: 200, json: async () => ({ id: 'c7' }) };
+    if (url.includes('/c7?fields=status,error_message')) return { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) };
+    if (url.endsWith('/threads_publish')) return { ok: true, status: 200, json: async () => ({ id: 'p7' }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const imgUrl = 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg?v=1';
+  const res = await publishThread('오늘의탑 이미지 글', { env, fetchImpl, sleep: async () => {}, imageUrl: imgUrl });
+  assert.equal(res.ok, true);
+  assert.equal(res.mediaType, 'IMAGE');
+  const body = new URLSearchParams(calls[0].init.body);
+  assert.equal(body.get('media_type'), 'IMAGE');
+  assert.equal(body.get('image_url'), imgUrl);
+  assert.equal(body.get('text'), '오늘의탑 이미지 글');
+  assert.equal(body.get('reply_to_id'), null);
+
+  // http 이미지 URL 은 거부(skip, fetch 호출 없음)
+  const bad = await publishThread('x', { env, fetchImpl, imageUrl: 'http://insecure/x.jpg' });
+  assert.equal(bad.skipped, true);
+  // 이미지 URL 없으면 기존 TEXT 그대로
+  const txt = await publishThread('텍스트 글', { env, fetchImpl, sleep: async () => {} });
+  assert.equal(txt.ok, true);
+  assert.equal(txt.mediaType, 'TEXT');
+  assert.equal(new URLSearchParams(calls[calls.length - 3].init.body).get('media_type'), 'TEXT');
+
+  // threadsImageRelPath / threadsImageUrl: 인스타 경로(ig/morning.jpg)와 분리된 전용 경로
+  assert.equal(threadsImageRelPath('morning'), 'ig/threads_morning.jpg');
+  assert.equal(threadsImageRelPath('evening'), 'ig/threads_evening.jpg');
+  assert.equal(threadsImageUrl('morning'), 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg');
+  assert.notEqual(threadsImageRelPath('morning'), 'ig/morning.jpg');
+});
+
+test('v4.9 slotKeyOf · markSlot · isSlotPosted: KST 날짜+슬롯 키와 불변 갱신', () => {
+  assert.equal(kstDateStamp(new Date('2025-12-31T15:00:00Z')), '2026-01-01'); // KST 자정
+  assert.equal(kstDateStamp(new Date('2026-12-28T14:59:59Z')), '2026-12-28'); // KST 23:59:59
+  assert.equal(slotKeyOf(new Date('2026-12-28T01:30:00Z'), 'morning'), '2026-12-28:morning');
+  assert.equal(slotKeyOf(new Date('2026-12-27T15:30:00Z'), 'evening'), '2026-12-28:evening');
+  assert.equal(isSlotPosted(null, '2026-12-28:morning'), false);
+  assert.equal(isSlotPosted({}, '2026-12-28:morning'), false);
+  const rec = markSlot(null, '2026-12-28:morning', { state: 'posting' });
+  assert.equal(isSlotPosted(rec, '2026-12-28:morning'), true);
+  assert.equal(isSlotPosted(rec, '2026-12-28:evening'), false);
+  const rec2 = markSlot(rec, '2026-12-28:morning', { state: 'posted', postId: 'p1' });
+  assert.equal(rec2.posted['2026-12-28:morning'].state, 'posted');
+  assert.equal(rec2.posted['2026-12-28:morning'].postId, 'p1');
+  assert.equal(rec.posted['2026-12-28:morning'].state, 'posting', '원본 불변');
+});
+
+/** 메모리 feed 저장소 (git 없이 가드·기록 테스트) */
+function memoryFeedStore(initialRecord = null, opts = {}) {
+  const state = { record: initialRecord, files: {}, writes: [], conflictsLeft: opts.conflicts ?? 0 };
+  return {
+    async readJson(rel) {
+      if (rel !== POSTED_RECORD_PATH) return null;
+      return state.record ? JSON.parse(JSON.stringify(state.record)) : null;
+    },
+    async writeJson(rel, obj) {
+      state.writes.push({ rel, obj });
+      if (state.conflictsLeft > 0) {
+        state.conflictsLeft--;
+        if (opts.applyOnConflict) state.record = JSON.parse(JSON.stringify(obj));
+        return { ok: false, conflict: true };
+      }
+      state.record = JSON.parse(JSON.stringify(obj));
+      return { ok: true };
+    },
+    async writeFile(rel, buf) { state.files[rel] = buf; return { ok: true }; },
+    close() {},
+    _state: state,
+  };
+}
+
+test('v4.9 claimSlot: 처음이면 posting 선점, 기록 있으면 SKIP, force·동시 충돌 처리', async () => {
+  const store = memoryFeedStore();
+  const c1 = await claimSlot(store, '2026-12-28:morning', { slot: 'morning' }, { now: new Date('2026-12-28T01:30:00Z') });
+  assert.equal(c1.proceed, true);
+  assert.equal(c1.claimed, true);
+  assert.equal(store._state.record.posted['2026-12-28:morning'].state, 'posting');
+  // 같은 슬롯 다시 → SKIP
+  const c2 = await claimSlot(store, '2026-12-28:morning', { slot: 'morning' });
+  assert.equal(c2.proceed, false);
+  assert.equal(c2.reason, 'already posted');
+  // 다른 슬롯은 통과
+  const c3 = await claimSlot(store, '2026-12-28:evening', { slot: 'evening' });
+  assert.equal(c3.proceed, true);
+  // force 는 기록이 있어도 통과
+  const c4 = await claimSlot(store, '2026-12-28:morning', {}, { force: true });
+  assert.equal(c4.proceed, true);
+  // 동시 선점 충돌: writeJson conflict 후 다시 읽었을 때 키가 있으면 SKIP
+  const conflictStore = memoryFeedStore(null, { conflicts: 1, applyOnConflict: true });
+  const c5 = await claimSlot(conflictStore, '2026-12-28:morning', {});
+  assert.equal(c5.proceed, false);
+  assert.match(c5.reason, /concurrent/);
+  // store 없으면 통과
+  assert.equal((await claimSlot(null, 'k')).proceed, true);
+  // recordPostedSlot: posted 로 마무리
+  const rec = await recordPostedSlot(store, '2026-12-28:morning', { postId: 'p1', mediaType: 'IMAGE' });
+  assert.equal(rec.ok, true);
+  assert.equal(store._state.record.posted['2026-12-28:morning'].state, 'posted');
+  assert.equal(store._state.record.posted['2026-12-28:morning'].postId, 'p1');
+});
+
+/** Graph API 가짜 fetch — 컨테이너 id 를 c1, c2… 게시 id 를 p1, p2… 로 돌려준다 */
+function threadFetchMock({ imageFail = false } = {}) {
+  const calls = [];
+  let n = 0;
+  const fetchImpl = async (url, init = {}) => {
+    const body = String(init.body || '');
+    calls.push({ url, body });
+    if (url.endsWith('/threads')) {
+      if (imageFail && /media_type=IMAGE/.test(body)) {
+        return { ok: false, status: 400, json: async () => ({ error: { message: 'image download failed' } }) };
+      }
+      n++;
+      return { ok: true, status: 200, json: async () => ({ id: `c${n}` }) };
+    }
+    if (/\/c\d+\?fields=status,error_message/.test(url)) return { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) };
+    if (url.endsWith('/threads_publish')) return { ok: true, status: 200, json: async () => ({ id: `p${n}` }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  return { calls, fetchImpl };
+}
+
+test('v4.9 main: 이미지 첨부 발행 성공 + 기록(posted) 저장, 같은 슬롯 재실행은 [SKIP] already posted', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-v49-'));
+  try {
+    const envOn = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+    const store = memoryFeedStore();
+    const { calls, fetchImpl } = threadFetchMock();
+    const logs = [];
+    let attachCalls = 0;
+    const attach = async ({ store: s, slot }) => {
+      attachCalls++;
+      const w = await s.writeFile(threadsImageRelPath(slot), Buffer.from([0xFF, 0xD8, 0xFF]));
+      assert.equal(w.ok, true);
+      return { imageUrl: 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg?v=123' };
+    };
+    const code = await main(['--slot=morning', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'img.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)),
+      stderr: (s) => logs.push(String(s)),
+      fetchImpl, sleep: async () => {}, feedStore: store, attachImage: attach,
+    });
+    assert.equal(code, 0);
+    const first = new URLSearchParams(calls[0].body);
+    assert.equal(first.get('media_type'), 'IMAGE');
+    assert.equal(first.get('image_url'), 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg?v=123');
+    assert.ok(logs.join('\n').includes('발행 완료(이미지 첨부): Threads post id p1'));
+    assert.ok(store._state.files['ig/threads_morning.jpg']?.length > 0, 'feed 브랜치 카드 업로드');
+    const rec = store._state.record.posted['2026-12-28:morning'];
+    assert.equal(rec.state, 'posted');
+    assert.equal(rec.postId, 'p1');
+    assert.equal(rec.replyId, 'p2');
+    assert.equal(rec.mediaType, 'IMAGE');
+    assert.equal(rec.imagePath, 'ig/threads_morning.jpg');
+
+    // 같은 날짜+슬롯 재실행 → [SKIP] already posted, Graph API 호출 0, attach 도 시도 안 함
+    const logs2 = [];
+    const m2 = threadFetchMock();
+    const code2 = await main(['--slot=morning', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'img2.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:40:00Z'),
+      stdout: (s) => logs2.push(String(s)), stderr: (s) => logs2.push(String(s)),
+      fetchImpl: m2.fetchImpl, sleep: async () => {}, feedStore: store, attachImage: attach,
+    });
+    assert.equal(code2, 0);
+    assert.equal(m2.calls.length, 0, '이미 발행한 슬롯은 API 호출 0');
+    assert.equal(attachCalls, 1, 'SKIP 이면 카드도 다시 안 만든다');
+    assert.ok(logs2.join('\n').includes('[SKIP] already posted: 2026-12-28:morning'), logs2.join('\n'));
+
+    // --force=true → 가드 우회해서 다시 발행
+    const logs3 = [];
+    const m3 = threadFetchMock();
+    const store2 = memoryFeedStore(null);
+    const code3 = await main(['--slot=morning', '--dry-run=false', '--force=true', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'force.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:50:00Z'),
+      stdout: (s) => logs3.push(String(s)), stderr: (s) => logs3.push(String(s)),
+      fetchImpl: m3.fetchImpl, sleep: async () => {}, feedStore: memoryFeedStore(store._state.record), attachImage: attach,
+    });
+    assert.equal(code3, 0);
+    assert.ok(m3.calls.some((c) => String(c.url).endsWith('/threads_publish')), 'force 는 다시 발행');
+    assert.ok(logs3.join('\n').includes('--force → 중복 발행 가드 건너뜀'), logs3.join('\n'));
+    void store2;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v4.9 main: IMAGE 컨테이너 실패 → TEXT 전용 자동 폴백 (본문·첫 댓글 정상 발행 · 기록 mediaType=TEXT)', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-v49-'));
+  try {
+    const envOn = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+    const store = memoryFeedStore();
+    const { calls, fetchImpl } = threadFetchMock({ imageFail: true });
+    const logs = [];
+    const attach = async () => ({ imageUrl: 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg?v=1' });
+    const code = await main(['--slot=morning', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'fallback.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)), stderr: (s) => logs.push(String(s)),
+      fetchImpl, sleep: async () => {}, feedStore: store, attachImage: attach,
+    });
+    assert.equal(code, 0);
+    assert.match(calls[0].body, /media_type=IMAGE/, '먼저 이미지로 시도');
+    assert.match(calls[1].body, /media_type=TEXT/, '실패 후 TEXT 전용으로 폴백');
+    const joined = logs.join('\n');
+    assert.ok(joined.includes('이미지 발행 실패(create): image download failed → 텍스트 전용으로 폴백'), joined);
+    assert.ok(joined.includes('발행 완료: Threads post id p1'), joined);
+    assert.ok(joined.includes('첫 댓글 발행 완료'), joined);
+    assert.equal(store._state.record.posted['2026-12-28:morning'].mediaType, 'TEXT');
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v4.9 main: 카드 렌더·업로드가 throw 해도 TEXT 전용으로 폴백하고 발행은 성공', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-v49-'));
+  try {
+    const envOn = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+    const { calls, fetchImpl } = threadFetchMock();
+    const logs = [];
+    const code = await main(['--slot=morning', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'noimg.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)), stderr: (s) => logs.push(String(s)),
+      fetchImpl, sleep: async () => {}, feedStore: null,
+      attachImage: async () => { throw new Error('Pretendard 폰트를 찾지 못했습니다'); },
+    });
+    assert.equal(code, 0);
+    assert.match(calls[0].body, /media_type=TEXT/);
+    assert.equal(calls.filter((c) => String(c.url).endsWith('/threads_publish')).length, 2, '본문+첫 댓글');
+    const joined = logs.join('\n');
+    assert.ok(joined.includes('카드 이미지 준비 실패 → 텍스트 전용으로 발행: Pretendard 폰트를 찾지 못했습니다'), joined);
+    assert.ok(joined.includes('발행 완료: Threads post id p1'), joined);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v4.9 main: --no-image 면 카드 첨부를 아예 시도하지 않는다(attach 미호출)', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-v49-'));
+  try {
+    const envOn = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+    const { calls, fetchImpl } = threadFetchMock();
+    let attachCalls = 0;
+    const code = await main(['--slot=morning', '--dry-run=false', '--no-image', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'noimgflag.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: () => {}, stderr: () => {},
+      fetchImpl, sleep: async () => {}, feedStore: null,
+      attachImage: async () => { attachCalls++; return { imageUrl: 'https://x/y.jpg' }; },
+    });
+    assert.equal(code, 0);
+    assert.equal(attachCalls, 0);
+    assert.match(calls[0].body, /media_type=TEXT/);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v4.9 verifyImageUrlPublic: 공개 이미지 URL 반영 대기 재시도, 실패·비이미지는 ok:false', async () => {
+  const { verifyImageUrlPublic } = await import('./threads_draft.mjs');
+  const imgRes = { ok: true, status: 200, headers: { get: (k) => (k.toLowerCase() === 'content-type' ? 'image/jpeg' : null) } };
+  const htmlRes = { ok: true, status: 200, headers: { get: () => 'text/html' } };
+  const sleeps = [];
+  let n = 0;
+  let ok = await verifyImageUrlPublic('https://raw.githubusercontent.com/x/y.jpg?v=1', {
+    attempts: 4, intervalMs: 10, sleep: async (ms) => sleeps.push(ms),
+    fetchImpl: async () => { n++; return n < 3 ? { ok: false, status: 404 } : imgRes; },
+  });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.attempts, 3);
+  assert.deepEqual(sleeps, [10, 10]);
+  ok = await verifyImageUrlPublic('https://raw.githubusercontent.com/x/y.jpg', { attempts: 2, intervalMs: 1, sleep: async () => {}, fetchImpl: async () => htmlRes });
+  assert.equal(ok.ok, false);
+  assert.match(ok.error, /이미지가 아닙니다/);
+  ok = await verifyImageUrlPublic('http://insecure/x.jpg');
+  assert.equal(ok.ok, false);
+  ok = await verifyImageUrlPublic('https://x/y.jpg', { fetchImpl: null });
+  assert.equal(ok.ok, false);
 });

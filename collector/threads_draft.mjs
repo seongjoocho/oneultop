@@ -12,6 +12,17 @@
  *      권한(threads_manage_replies)이 없어 답글 발행이 실패해도 본문 성공은 지키고 종료코드 0.
  *   ④ 길이 제한은 Threads 기준(이모지 = 4바이트 보수 계산)으로 재서 본문·첫 댓글 모두 <= 500.
  *
+ * v4.9 — 카드 이미지 자동 첨부 + 상품코드 정제 + 같은 슬롯 중복 발행 가드:
+ *   ① 실제 발행 시 인스타 카드 생성기(collector/ig_card.mjs · 1080×1350)를 그대로 렌더해
+ *      feed 브랜치 ig/threads_<slot>.jpg 로 올리고(raw.githubusercontent.com 공개 URL + ?v= 캐시버스터),
+ *      Threads API 에 media_type=IMAGE · image_url · text 로 본문을 발행한다.
+ *      카드 렌더·업로드·IMAGE 컨테이너가 실패하면 기존 TEXT 전용 발행으로 자동 폴백(본문 발행은 절대 안 죽는다).
+ *   ② 상품명 괄호 안 대문자 모델/상품코드((GQDCK009D) · [CRS212854/0118127] · 잘린 (GQDCK…)는 정제하고
+ *      용량·수량 표기(80ml 2개 · 500g · 6종 골라담기 등)는 건드리지 않는다.
+ *   ③ 같은 KST 날짜+슬롯(YYYY-MM-DD:morning|evening)을 이미 발행했으면 [SKIP] already posted 로 exit 0.
+ *      기록은 feed 브랜치 threads/posted.json 에 'posting'(선점) → 'posted'(완료) 로 남긴다. --force 로 우회.
+ *   ④ Threads 발행에는 인스타 카드와 다른 경로(ig/threads_<slot>.jpg)를 써서 ig-autopost 와 경쟁하지 않는다.
+ *
  * - 기본 동작은 항상 드라이런(dry-run): 콘솔에 [본문]·[첫 댓글] 미리보기 출력 + downloads/oneultop_threads_sample.txt 저장.
  * - 실제 발행은 아래 3개가 "모두" 준비되고 --dry-run=false(--publish) 로 실행했을 때만
  *   공식 Threads Graph API(v1.0)를 호출한다. 하나라도 없으면 조용히 드라이런으로 끝난다(종료코드 0).
@@ -31,7 +42,9 @@
  *      오래됐으면 feed 브랜치 원격 JSON 으로 폴백한다(원격 실패 시 로컬 유지).
  */
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { CROSS_STOPWORDS } from './crosshot.mjs';
@@ -67,6 +80,18 @@ export const MORNING_TITLE_MAX = 22;
 export const SHOPPING_NAME_MAX = 24;
 export const GRAPH_BASE = 'https://graph.threads.net/v1.0';
 export const SLOTS = ['morning', 'evening'];
+
+/* v4.9 — Threads 카드 이미지(feed 브랜치) · 같은 슬롯 중복 발행 기록 */
+export const FEED_BRANCH = 'feed';
+export const THREADS_IMAGE_PREFIX = 'ig';
+export const POSTED_RECORD_PATH = 'threads/posted.json';
+export const THREADS_IMAGE_URL_BASE = 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed';
+export function threadsImageRelPath(slot) {
+  return `${THREADS_IMAGE_PREFIX}/threads_${normalizeSlot(slot) || 'morning'}.jpg`;
+}
+export function threadsImageUrl(slot) {
+  return `${THREADS_IMAGE_URL_BASE}/${threadsImageRelPath(slot)}`;
+}
 
 /* 아침 오늘의탑 — 질문 3종 (KST 날짜 % 3 로테이션) */
 export const MORNING_QUESTIONS = [
@@ -555,10 +580,33 @@ export function buildPost(feed, opts = {}) {
 
 /* ────────────────────────── 오늘의쇼핑 (저녁 슬롯) ────────────────────────── */
 
-/** 상품명 정제 — 마크다운 링크·기호·이모지·느낌표 제거, < >는 낫표 */
+/* v4.9 — 상품명에 섞인 모델/상품코드 제거: (GQDCK009D) · [CRS212854/0118127] · [ABC123] · 잘린 꼬리 (GQDCK… / (GQDCK...
+   대문자로 시작하는 영숫자 코드만 지운다 — 80ml 2개 · 500g · 6종 골라담기 · [Premium] · (2개입) 같은 용량/수량/옵션 표기는 그대로 둔다. */
+function looksLikeProductCode(code, truncated = false) {
+  const s = String(code ?? '').replace(/[^A-Z0-9]/g, '');
+  if (s.length < 4) return false;
+  if (!/[A-Z]/.test(s)) return false;
+  /* GQDCK… 처럼 잘린 코드는 숫자가 안 보일 수 있다 — 잘린 경우에만 허용 */
+  if (!/[0-9]/.test(s) && !truncated) return false;
+  return true;
+}
+
+export function stripProductCode(raw) {
+  let s = String(raw ?? '');
+  /* 닫힌 괄호/대괄호: (GQDCK009D) [CRS212854/0118127] [ABC123] (GQDCK009D...) (GQDCK…) */
+  s = s.replace(/[\s]*[\(\[]\s*([A-Z][A-Z0-9/\-_]{2,})\s*(…|\.\.\.)?\s*[\)\]]/g, (m, code, dots) => (
+    looksLikeProductCode(code, Boolean(dots)) ? ' ' : m));
+  /* 닫히지 않은 채 끝이 잘린 꼬리 코드: "... 가디건 (GQDCK…" / "... [GQDCK..." */
+  s = s.replace(/[\s]*[\(\[]\s*([A-Z][A-Z0-9/\-_]{2,})\s*(?:…|\.\.\.)\s*$/, (m, code) => (
+    looksLikeProductCode(code, true) ? '' : m));
+  return s.replace(/[ \t]{2,}/g, ' ');
+}
+
+/** 상품명 정제 — 마크다운 링크·기호·이모지·느낌표·상품코드 제거, < >는 낫표 */
 export function cleanProductName(raw) {
   const noMdLink = String(raw ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
-  return cleanTitle(noMdLink)
+  /* 잘린 꼬리 코드((GQDCK...)의 말줄임을 cleanTitle 이 먼저 지우지 않게 코드 제거를 먼저 한다 */
+  return cleanTitle(stripProductCode(noMdLink))
     .replace(/[!！]+/g, ' ')
     .replace(/[©®™|]/g, ' ')
     .replace(/\s+/g, ' ')
@@ -942,6 +990,7 @@ async function waitForContainerReady(creationId, {
  */
 async function publishContent(text, {
   replyToId = null,
+  imageUrl = null,
   env = process.env,
   fetchImpl = globalThis.fetch,
   sleep = defaultSleep,
@@ -963,9 +1012,16 @@ async function publishContent(text, {
   const userId = encodeURIComponent(String(env.THREADS_USER_ID).trim());
   const token = String(env.THREADS_ACCESS_TOKEN).trim();
   const headers = { Authorization: `Bearer ${token}` };
+  const image = imageUrl == null ? null : String(imageUrl).trim();
+  if (image && !/^https:\/\//i.test(image)) {
+    return { ok: false, skipped: true, reason: '이미지 URL은 공개 https 주소여야 합니다' };
+  }
+  const mediaType = image ? 'IMAGE' : 'TEXT';
 
-  // 1) 미디어 컨테이너 생성 (텍스트 글 · replyToId 가 있으면 답글)
-  const params = { media_type: 'TEXT', text: body };
+  // 1) 미디어 컨테이너 생성 (텍스트 글 · 이미지 글 · replyToId 가 있으면 답글)
+  const params = image
+    ? { media_type: 'IMAGE', image_url: image, text: body }
+    : { media_type: 'TEXT', text: body };
   if (replyToId != null && String(replyToId).trim()) params.reply_to_id = String(replyToId).trim();
   params.access_token = token;
   const createRes = await fetchImpl(`${GRAPH_BASE}/${userId}/threads`, {
@@ -978,6 +1034,7 @@ async function publishContent(text, {
     return {
       ok: false,
       step: 'create',
+      mediaType,
       replyToId: replyToId ?? null,
       status: createRes.status,
       error: created?.error?.message || `HTTP ${createRes.status}`,
@@ -992,6 +1049,7 @@ async function publishContent(text, {
     return {
       ok: false,
       step: 'container',
+      mediaType,
       replyToId: replyToId ?? null,
       status: ready.status,
       creationId: created.id,
@@ -1015,6 +1073,7 @@ async function publishContent(text, {
         ok: true,
         id: published.id,
         creationId: created.id,
+        mediaType,
         replyToId: replyToId ?? null,
         attempts: attempt,
         waitedPolls: ready.attempts || 0,
@@ -1030,6 +1089,7 @@ async function publishContent(text, {
   return {
     ok: false,
     step: 'publish',
+    mediaType,
     replyToId: replyToId ?? null,
     status: lastErr?.status,
     creationId: created.id,
@@ -1038,9 +1098,10 @@ async function publishContent(text, {
   };
 }
 
-/** 본문 글 발행 (기존 API 그대로) */
+/** 본문 글 발행 — imageUrl 을 주면 media_type=IMAGE(image_url + text)로 첨부한다 */
 export async function publishThread(text, opts = {}) {
-  return publishContent(text, { ...opts, replyToId: null });
+  const { imageUrl = null, ...rest } = opts || {};
+  return publishContent(text, { ...rest, replyToId: null, imageUrl });
 }
 
 /** 첫 댓글(답글) 발행 — reply_to_id=<부모 글 id>. 스레드 관리 권한(threads_manage_replies)이 필요 */
@@ -1137,16 +1198,250 @@ export async function loadFeed({
   return { ok: false, feed: null, source: null, errors };
 }
 
+/* ────────────────────────── v4.9 같은 슬롯 중복 발행 가드 · 카드 이미지 첨부 ────────────────────────── */
+
+/** KST 날짜 YYYY-MM-DD */
+export function kstDateStamp(now = new Date()) {
+  const t = now instanceof Date ? now.getTime() : Date.parse(now);
+  const ms = Number.isFinite(t) ? t : Date.now();
+  const d = new Date(ms + 9 * 3600 * 1000);
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}-${p(d.getUTCMonth() + 1)}-${p(d.getUTCDate())}`;
+}
+
+/** 같은 슬롯 키 — "2026-12-28:morning" / "2026-12-28:evening" */
+export function slotKeyOf(now, slot) {
+  return `${kstDateStamp(now)}:${normalizeSlot(slot) || 'morning'}`;
+}
+
+function postedEntries(record) {
+  return record && typeof record === 'object' && record.posted && typeof record.posted === 'object'
+    ? record.posted
+    : {};
+}
+
+/** 이미 이 날짜+슬롯 기록이 있나 (posting 선점 포함) */
+export function isSlotPosted(record, key) {
+  return Object.prototype.hasOwnProperty.call(postedEntries(record), key);
+}
+
+/** 기록에 슬롯 상태를 합쳐 새 기록 객체를 돌려준다 (원본 불변) */
+export function markSlot(record, key, patch = {}) {
+  const entries = postedEntries(record);
+  const next = { ...entries, [key]: { ...(entries[key] || {}), ...patch } };
+  return { version: 1, updatedAt: new Date().toISOString(), posted: next };
+}
+
+/**
+ * git worktree 로 feed 브랜치 파일 읽기·쓰기.
+ *   - raw.githubusercontent.com 은 CDN 캐시(~5분)가 있어 가드 판단에는 쓰지 않고 origin/feed 를 직접 fetch 해서 읽는다.
+ *   - Actions checkout 자격증명을 그대로 사용하고, push 가 거절되면(동시 수정) conflict 로 돌려준다.
+ */
+export function createGitFeedStore({
+  repoRoot = REPO_ROOT,
+  worktree = path.join(os.tmpdir(), `oneultop-threads-feed-${process.pid}`),
+  gitBin = 'git',
+  timeoutMs = 60000,
+} = {}) {
+  const run = (args, cwd = repoRoot) => execFileSync(gitBin, args, {
+    cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'], timeout: timeoutMs,
+  });
+  let ready = false;
+
+  const cleanup = () => {
+    if (!ready) return;
+    try { run(['worktree', 'remove', '--force', worktree]); } catch { try { rmSync(worktree, { recursive: true, force: true }); } catch {} }
+    try { run(['worktree', 'prune']); } catch {}
+    ready = false;
+  };
+  const sync = () => {
+    cleanup();
+    try { rmSync(worktree, { recursive: true, force: true }); } catch {}
+    run(['fetch', '--depth=1', 'origin', `+refs/heads/${FEED_BRANCH}:refs/remotes/origin/${FEED_BRANCH}`]);
+    run(['worktree', 'add', '--detach', worktree, `origin/${FEED_BRANCH}`]);
+    ready = true;
+  };
+  const ensure = () => { if (!ready) sync(); };
+
+  const commitAndPush = (relPath, content, message) => {
+    ensure();
+    const full = path.join(worktree, relPath);
+    mkdirSync(path.dirname(full), { recursive: true });
+    writeFileSync(full, content);
+    run(['add', '--', relPath], worktree);
+    try {
+      run(['diff', '--cached', '--quiet'], worktree);
+      return { ok: true, unchanged: true };
+    } catch { /* 변경 있음 */ }
+    run(['-c', 'user.name=oneultop-threads[bot]', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com', 'commit', '-m', message], worktree);
+    try {
+      run(['push', 'origin', `HEAD:${FEED_BRANCH}`], worktree);
+      return { ok: true };
+    } catch (err) {
+      const detail = String(err?.stderr || err?.message || err).trim().split('\n').slice(-2).join(' ');
+      cleanup();
+      return { ok: false, conflict: true, error: detail.slice(0, 300) };
+    }
+  };
+
+  return {
+    readJson(relPath) {
+      ensure();
+      const full = path.join(worktree, relPath);
+      if (!existsSync(full)) return null;
+      try { return JSON.parse(readFileSync(full, 'utf8')); } catch { return null; }
+    },
+    writeJson(relPath, obj, { message = 'threads: record' } = {}) {
+      return commitAndPush(relPath, Buffer.from(`${JSON.stringify(obj, null, 2)}\n`, 'utf8'), message);
+    },
+    writeFile(relPath, buffer, { message = 'threads: image' } = {}) {
+      return commitAndPush(relPath, buffer, message);
+    },
+    refresh() { cleanup(); try { sync(); return true; } catch { return false; } },
+    close() { cleanup(); },
+  };
+}
+
+/**
+ * 중복 발행 가드 — 오늘 슬롯 기록이 이미 있으면 proceed:false(SKIP).
+ * 없으면 기록에 'posting' 으로 먼저 선점(claim)해 동시 실행끼리도 한 번만 발행하게 한다.
+ */
+export async function claimSlot(store, key, info = {}, { force = false, now = new Date(), log = () => {} } = {}) {
+  if (!store) return { proceed: true, claimed: false, reason: 'store 없음' };
+  if (force) return { proceed: true, claimed: false, reason: 'force' };
+  let record = null;
+  try {
+    record = await store.readJson(POSTED_RECORD_PATH);
+  } catch (err) {
+    log(`중복 가드 기록 읽기 실패(${err?.message || err}) → 가드 없이 진행`);
+    return { proceed: true, claimed: false, reason: 'read-error' };
+  }
+  if (isSlotPosted(record, key)) {
+    return { proceed: false, already: true, entry: postedEntries(record)[key], reason: 'already posted' };
+  }
+  const next = markSlot(record, key, { state: 'posting', startedAt: now.toISOString(), ...info });
+  const w = await store.writeJson(POSTED_RECORD_PATH, next, { message: `threads: claim ${key}` });
+  if (w?.conflict) {
+    let record2 = null;
+    try { record2 = await store.readJson(POSTED_RECORD_PATH); } catch {}
+    if (isSlotPosted(record2, key)) {
+      return { proceed: false, already: true, entry: postedEntries(record2)[key], reason: 'already posted (concurrent)' };
+    }
+    log('선점 기록 push 충돌 → 기록 없음 확인, 가드 없이 진행');
+    return { proceed: true, claimed: false, reason: 'conflict' };
+  }
+  if (w && w.ok === false) {
+    log(`선점 기록 저장 실패(${w.error || '알 수 없음'}) → 가드 없이 진행`);
+    return { proceed: true, claimed: false, reason: 'write-error' };
+  }
+  return { proceed: true, claimed: Boolean(w?.ok) };
+}
+
+/** 발행 성공 후 기록을 'posted' 로 마무리한다 (best-effort — 실패해도 발행 결과는 유지) */
+export async function recordPostedSlot(store, key, patch = {}, { log = () => {} } = {}) {
+  if (!store || typeof store.writeJson !== 'function') return { ok: false, skipped: true };
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const record = await store.readJson(POSTED_RECORD_PATH);
+      const next = markSlot(record, key, { state: 'posted', postedAt: new Date().toISOString(), ...patch });
+      const w = await store.writeJson(POSTED_RECORD_PATH, next, { message: `threads: posted ${key}` });
+      if (w?.ok) return { ok: true };
+      if (!w?.conflict) { log(`발행 기록 저장 실패(${w?.error || '알 수 없음'})`); return { ok: false, error: w?.error }; }
+    } catch (err) {
+      log(`발행 기록 저장 실패(${err?.message || err})`);
+    }
+  }
+  return { ok: false };
+}
+
+/**
+ * Threads 첨부용 카드 이미지 — 인스타 카드 생성기(ig_card.mjs)를 그대로 재활용해 1080×1350 JPEG 를 만든다.
+ *   - 아침 slot + 오늘의탑 글 → buildMorningModel / 저녁 slot + 오늘의쇼핑 글 → buildEveningModel
+ *   - 저녁 슬롯이 오늘의탑 피드로 폴백한 날(kind='top')은 카드 모델이 없어 텍스트 전용으로 넘긴다.
+ */
+export async function renderThreadsCardImage({ slot, kind, feed, now = new Date(), fontsDir = null } = {}) {
+  const card = await import('./ig_card.mjs');
+  let model;
+  if (kind === 'shopping') model = card.buildEveningModel(feed, { now });
+  else if (slot === 'morning') model = card.buildMorningModel(feed, { now });
+  else throw new Error('저녁 슬롯의 오늘의탑 폴백 글은 카드 모델이 없습니다');
+  if (!model?.ok) throw new Error(model?.reason || '카드 모델을 만들지 못했습니다');
+  const rendered = await card.renderCard(model, { fontsDir });
+  return { jpg: rendered.jpg, png: rendered.png, model };
+}
+
+/* v4.9 — 카드 이미지 공개 URL 확인(방금 feed 브랜치에 올린 파일이 raw CDN 에 반영될 때까지 재시도) */
+export const THREADS_IMAGE_CHECK_ATTEMPTS = 6;
+export const THREADS_IMAGE_CHECK_INTERVAL_MS = 2500;
+
+/** 카드 이미지 URL 이 공개로 열리고 이미지인지 확인한다(실패하면 호출부가 TEXT 로 폴백) */
+export async function verifyImageUrlPublic(imageUrl, {
+  fetchImpl = globalThis.fetch,
+  attempts = THREADS_IMAGE_CHECK_ATTEMPTS,
+  intervalMs = THREADS_IMAGE_CHECK_INTERVAL_MS,
+  sleep = defaultSleep,
+  timeoutMs = 15000,
+} = {}) {
+  if (typeof fetchImpl !== 'function') return { ok: false, attempts: 0, error: 'fetch를 쓸 수 없습니다' };
+  if (!/^https:\/\//i.test(String(imageUrl ?? ''))) return { ok: false, attempts: 0, error: 'https:// 공개 이미지 URL 이어야 합니다' };
+  let last = { ok: false, attempts: 0, error: '확인하지 못했습니다' };
+  for (let attempt = 1; attempt <= Math.max(1, attempts); attempt++) {
+    try {
+      const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(timeoutMs)
+        : undefined;
+      const res = await fetchImpl(imageUrl, {
+        method: 'GET',
+        headers: { accept: 'image/jpeg,image/*;q=0.8,*/*;q=0.5', 'user-agent': 'Mozilla/5.0 (compatible; oneultop-threads-draft/1.0)' },
+        signal,
+      });
+      if (res?.ok) {
+        const ct = String(res.headers?.get?.('content-type') || '');
+        if (!ct || /^image\//i.test(ct)) return { ok: true, status: res.status, contentType: ct || 'image/*', attempts: attempt };
+        last = { ok: false, status: res.status, contentType: ct, attempts: attempt, error: `이미지가 아닙니다(content-type: ${ct})` };
+      } else {
+        last = { ok: false, status: res?.status ?? null, attempts: attempt, error: `HTTP ${res?.status ?? '?'}` };
+      }
+    } catch (err) {
+      last = { ok: false, attempts: attempt, error: err?.message || String(err) };
+    }
+    if (attempt < attempts) await sleep(intervalMs);
+  }
+  return { ...last, ok: false, timedOut: true };
+}
+
+/** 실제 발행 시 기본 카드 첨부: 렌더 → downloads 저장 → feed 브랜치 업로드 → 공개 URL 리턴 */
+async function defaultAttachImage({ slot, kind, feed, now, store, deps, stdout }) {
+  const { jpg } = await renderThreadsCardImage({ slot, kind, feed, now, fontsDir: deps.fontsDir });
+  const outDir = path.resolve(deps.imageOutDir || path.join(process.cwd(), 'downloads'));
+  const localPath = path.join(outDir, `threads_${slot}.jpg`);
+  mkdirSync(path.dirname(localPath), { recursive: true });
+  writeFileSync(localPath, jpg);
+  stdout(`[threads_draft] 카드 이미지 저장: ${localPath} (${jpg.length.toLocaleString('en-US')} bytes)`);
+  if (!store || typeof store.writeFile !== 'function') throw new Error('feed 브랜치 이미지 업로드 수단이 없습니다');
+  const rel = threadsImageRelPath(slot);
+  const message = `threads: ${slot} card ${kstDateStamp(now)}`;
+  let w = await store.writeFile(rel, jpg, { message });
+  for (let i = 0; i < 2 && w && w.conflict; i++) w = await store.writeFile(rel, jpg, { message });
+  if (!w?.ok) throw new Error(`feed 브랜치 업로드 실패(${w?.error || '알 수 없음'})`);
+  const imageUrl = `${threadsImageUrl(slot)}?v=${Math.floor(Date.now() / 1000)}`;
+  stdout(`[threads_draft] 카드 이미지 업로드: ${rel} → ${imageUrl}`);
+  return { imageUrl, localPath };
+}
+
 /* ────────────────────────── CLI ────────────────────────── */
 
 export function parseArgs(argv = []) {
-  const out = { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, shoppingFeedUrl: null, help: false };
+  const out = { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, shoppingFeedUrl: null, force: false, noImage: false, help: false };
   const tokens = argv.map(String);
   for (let i = 0; i < tokens.length; i++) {
     const a = tokens[i];
     if (a === '--dry-run') out.dryRun = true;
     else if (a === '--dry-run=false' || a === '--publish') out.dryRun = false;
     else if (a === '--help' || a === '-h') out.help = true;
+    else if (a === '--force' || a === '--force=true') out.force = true;
+    else if (a === '--force=false') out.force = false;
+    else if (a === '--no-image') out.noImage = true;
     else if (a.startsWith('--slot=')) out.slot = normalizeSlot(a.slice('--slot='.length));
     else if (a === '--slot') out.slot = normalizeSlot(tokens[++i]);
     else if (a.startsWith('--out=')) out.out = a.slice('--out='.length);
@@ -1163,11 +1458,14 @@ export function parseArgs(argv = []) {
 
 function usage() {
   return [
-    '오늘의탑 Threads 초안 생성기 (기본 드라이런 · v4.8 터지는 멘트 템플릿)',
+    '오늘의탑 Threads 초안 생성기 (기본 드라이런 · v4.9 카드 이미지 첨부 · 상품코드 정제 · 중복 가드)',
     '  node collector/threads_draft.mjs [--slot morning|evening] [--dry-run | --dry-run=false] [--out=경로] [--feed=경로] [--feed-url=URL] [--shopping-feed-url=URL]',
+    '       [--no-image] [--force=true]',
     `  오늘의탑 원격 feed(아침): ${DEFAULT_FEED_URL}`,
     `  오늘의쇼핑 원격 feed(저녁): ${DEFAULT_SHOPPING_FEED_URL}`,
     '  실제 발행: --dry-run=false + ENABLE_THREADS_PUBLISH=true + THREADS_USER_ID + THREADS_ACCESS_TOKEN',
+    '  v4.9: 발행 시 인스타 카드(1080×1350)를 feed 브랜치 ig/threads_<slot>.jpg 로 올려 IMAGE 로 첨부, 실패하면 TEXT 폴백',
+    '        같은 KST 날짜+슬롯을 이미 발행했으면 [SKIP] already posted (feed 브랜치 threads/posted.json) — --force 로 우회',
     '  첫 댓글 자동 발행에는 threads_manage_replies 권한이 필요하며, 없으면 본문만 남기고 경고 로그 후 종료코드 0',
   ].join('\n');
 }
@@ -1183,6 +1481,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   const now = typeof deps.now === 'function' ? deps.now() : new Date();
   const slot = args.slot || autoSlot(now);
   let result = null;
+  let resultFeed = null;
 
   /* 저녁 슬롯: 오늘의쇼핑(feed 브랜치) 인기 상품. 실패하면 오늘의탑 저녁 글로 폴백 */
   if (slot === 'evening') {
@@ -1194,6 +1493,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
       const shopRes = buildShoppingPost(shopFeed, { now });
       if (shopRes.ok) {
         result = shopRes;
+        resultFeed = shopFeed;
       } else {
         stderr(`[threads_draft] 오늘의쇼핑 초안 없음(${shopRes.reason}) → 오늘의탑 저녁 글로 폴백`);
       }
@@ -1229,6 +1529,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
       stdout(`[threads_draft] 초안 없음: ${result.reason}`);
       return 0;
     }
+    resultFeed = feed;
   }
 
   stdout('[본문]');
@@ -1251,22 +1552,105 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   if (verdict.publish) {
     // 발행 모드: 로그용으로 갱신본은 저장하되, 본문 발행 실패는 0이 아닌 코드로 알린다
     saveSample(outPath, result, stdout, stderr);
-    const pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
-    if (!pub.ok) {
-      stderr(`[threads_draft] 발행 실패(${pub.step || 'guard'}): ${pub.error || pub.reason || '알 수 없음'}`);
-      return pub.skipped ? 0 : 1;
-    }
-    stdout(`[threads_draft] 발행 완료: Threads post id ${pub.id}`);
-    /* 첫 댓글은 본문 성공 뒤에만 시도. 실패(권한 없음 등)해도 본문 성공을 지키고 종료코드 0 */
-    if (result.reply) {
-      const rep = await publishReply(result.reply, pub.id, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
-      if (rep.ok) {
-        stdout(`[threads_draft] 첫 댓글 발행 완료: Threads post id ${rep.id} (reply_to_id=${pub.id})`);
-      } else {
-        stderr(`[threads_draft] 첫 댓글 생략(권한 확인 필요): ${rep.error || rep.reason || '알 수 없음'}`);
+    /* node --test 러너에서는 실제 feed 브랜치·git 을 건드리지 않는다(주입한 deps.feedStore·deps.attachImage 만 사용) */
+    const inTestRunner = Boolean(process.env.NODE_TEST_CONTEXT);
+    const store = deps.feedStore !== undefined ? deps.feedStore : (inTestRunner ? null : createGitFeedStore());
+    const key = slotKeyOf(now, slot);
+    const guardLog = (msg) => stderr(`[threads_draft] ${msg}`);
+    try {
+      /* v4.9 — 같은 KST 날짜+슬롯 중복 발행 가드: 이미 기록이 있으면 [SKIP] 으로 exit 0 */
+      if (args.force) {
+        stdout('[threads_draft] --force → 중복 발행 가드 건너뜀');
+      } else if (store) {
+        try {
+          const claim = await claimSlot(store, key, { slot, kind: result.kind }, { force: false, now, log: guardLog });
+          if (!claim.proceed) {
+            stdout(`[threads_draft] [SKIP] already posted: ${key} (${claim.reason})`);
+            return 0;
+          }
+        } catch (err) {
+          guardLog(`중복 가드 확인 실패(${err?.message || err}) → 가드 없이 진행`);
+        }
       }
+
+      /* v4.9 — 카드 이미지 자동 첨부. 렌더·업로드가 실패해도 본문은 TEXT 전용으로 계속 발행된다 */
+      let imageUrl = null;
+      if (!args.noImage) {
+        try {
+          const attach = deps.attachImage !== undefined ? deps.attachImage : (inTestRunner ? null : defaultAttachImage);
+          if (attach) {
+            const att = await attach({ slot, kind: result.kind, feed: resultFeed, now, store, deps, env, stdout, stderr });
+            if (att?.imageUrl) imageUrl = att.imageUrl;
+            else stderr('[threads_draft] 카드 이미지 없음 → 텍스트 전용으로 발행');
+          }
+        } catch (err) {
+          stderr(`[threads_draft] 카드 이미지 준비 실패 → 텍스트 전용으로 발행: ${err?.message || err}`);
+        }
+      }
+
+      /* 본문 발행: 이미지(IMAGE) 우선 → 실패하면 기존 TEXT 전용으로 자동 폴백 */
+      let pub = null;
+      if (imageUrl) {
+        /* 방금 올린 raw.githubusercontent.com 이미지가 공개로 열리는지 먼저 확인(실패하면 TEXT 폴백) */
+        const verify = deps.verifyImage !== undefined ? deps.verifyImage : (inTestRunner ? null : verifyImageUrlPublic);
+        if (verify) {
+          try {
+            const check = await verify(imageUrl, { fetchImpl: deps.fetchImpl, sleep: deps.sleep });
+            if (!check?.ok) {
+              stderr(`[threads_draft] 카드 이미지 URL 확인 실패(${check?.error || '알 수 없음'}) → 텍스트 전용으로 폴백`);
+              imageUrl = null;
+            } else {
+              stdout(`[threads_draft] 카드 이미지 URL 확인: HTTP ${check.status} · ${check.contentType} (${check.attempts}회차)`);
+            }
+          } catch (err) {
+            stderr(`[threads_draft] 카드 이미지 URL 확인 오류(${err?.message || err}) → 텍스트 전용으로 폴백`);
+            imageUrl = null;
+          }
+        }
+      }
+      if (imageUrl) {
+        pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep, imageUrl });
+        if (pub.ok) {
+          stdout(`[threads_draft] 발행 완료(이미지 첨부): Threads post id ${pub.id}`);
+        } else if (pub.skipped) {
+          stderr(`[threads_draft] 이미지 발행 건너뜀(${pub.reason || '사유 없음'}) → 텍스트 전용으로 폴백`);
+          pub = null;
+        } else {
+          stderr(`[threads_draft] 이미지 발행 실패(${pub.step || 'guard'}): ${pub.error || pub.reason || '알 수 없음'} → 텍스트 전용으로 폴백`);
+          pub = null;
+        }
+      }
+      if (!pub) {
+        pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
+        if (pub.ok) stdout(`[threads_draft] 발행 완료: Threads post id ${pub.id}`);
+      }
+      if (!pub.ok) {
+        stderr(`[threads_draft] 발행 실패(${pub.step || 'guard'}): ${pub.error || pub.reason || '알 수 없음'}`);
+        return pub.skipped ? 0 : 1;
+      }
+      /* 첫 댓글은 본문 성공 뒤에만 시도. 실패(권한 없음 등)해도 본문 성공을 지키고 종료코드 0 */
+      let replyId = null;
+      if (result.reply) {
+        const rep = await publishReply(result.reply, pub.id, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
+        if (rep.ok) {
+          replyId = rep.id;
+          stdout(`[threads_draft] 첫 댓글 발행 완료: Threads post id ${rep.id} (reply_to_id=${pub.id})`);
+        } else {
+          stderr(`[threads_draft] 첫 댓글 생략(권한 확인 필요): ${rep.error || rep.reason || '알 수 없음'}`);
+        }
+      }
+      const usedImage = Boolean(pub.mediaType === 'IMAGE');
+      await recordPostedSlot(store, key, {
+        postId: pub.id,
+        replyId,
+        mediaType: pub.mediaType || (usedImage ? 'IMAGE' : 'TEXT'),
+        kind: result.kind,
+        imagePath: usedImage ? threadsImageRelPath(slot) : null,
+      }, { log: guardLog });
+      return 0;
+    } finally {
+      try { store?.close?.(); } catch {}
     }
-    return 0;
   }
 
   saveSample(outPath, result, stdout, stderr);

@@ -1,7 +1,12 @@
 name: 오늘의탑 Threads 자동 발행 (@oneultop.kr)
 
 # 오늘의탑 커뮤니티 인기글을 Threads(@oneultop.kr) 에 하루 2번(08:30 · 19:30 KST) 올린다.
-# - collector/threads_draft.mjs 를 feed 브랜치 원격 feed.json 으로 실행한다(24곳 · 500자 이내 · 민감 필터 내장 · App Store 링크 포함).
+# - collector/threads_draft.mjs 를 feed 브랜치 원격 feed.json 으로 실행한다(500자 이내 · 민감 필터 내장 · 첫 댓글에 links.html 링크).
+# - v4.9: 발행 시 인스타 카드 생성기(collector/ig_card.mjs · 1080×1350)로 같은 아침/저녁 카드를 렌더해
+#   feed 브랜치 ig/threads_<slot>.jpg 로 올리고 Threads API media_type=IMAGE(image_url+text)로 첨부 발행한다.
+#   카드 렌더·업로드·IMAGE 컨테이너가 실패하면 기존 TEXT 전용 발행으로 자동 폴백(본문 발행은 안 죽는다).
+#   인스타 전용 경로(ig/morning.jpg · ig/evening.jpg)와 파일명이 달라 ig-autopost 와 경쟁하지 않는다.
+# - v4.9 같은 KST 날짜+슬롯 중복 발행 가드: feed 브랜치 threads/posted.json 에 기록이 있으면 [SKIP] already posted 로 끝낸다.
 # - 실제 발행은 GitHub Secrets 3개(ENABLE_THREADS_PUBLISH=true, THREADS_USER_ID, THREADS_ACCESS_TOKEN)가
 #   모두 있을 때만 일어난다. 하나라도 없으면 초안만 만들고 종료코드 0으로 끝난다(드라이런).
 # - 수동 실행(workflow_dispatch): dry_run 기본값 true → 체크를 풀어야 실제 발행.
@@ -32,7 +37,7 @@ on:
         type: boolean
 
 permissions:
-  contents: read
+  contents: write   # feed 브랜치에 ig/threads_<slot>.jpg · threads/posted.json 커밋·푸시 (v4.9)
 
 concurrency:
   group: oneultop-threads-autopost
@@ -41,7 +46,7 @@ concurrency:
 jobs:
   threads:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     env:
       FEED_URL: https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json
       SLOT_INPUT: ${{ inputs.slot }}
@@ -57,7 +62,26 @@ jobs:
         with:
           node-version: '22'
 
-      - name: Threads 초안 생성 · 발행
+      - name: 카드 렌더러 설치 (@napi-rs/canvas)
+        run: npm install --no-save --no-package-lock @napi-rs/canvas@1.2.1
+
+      - name: Pretendard 폰트 준비 (한글 깨짐 0)
+        run: |
+          set -euo pipefail
+          mkdir -p .fonts
+          for w in Regular Medium SemiBold Bold ExtraBold; do
+            f=".fonts/Pretendard-${w}.otf"
+            curl -fsSL --retry 3 --retry-delay 2 -o "${f}" \
+              "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/public/static/Pretendard-${w}.otf" \
+            || curl -fsSL --retry 3 --retry-delay 2 -o "${f}" \
+              "https://raw.githubusercontent.com/orioncactus/pretendard/main/packages/pretendard/dist/public/static/Pretendard-${w}.otf"
+          done
+          ls -la .fonts
+
+      - name: 단위 테스트 (오프라인)
+        run: node --test collector/threads_draft.test.mjs collector/ig_card.test.mjs collector/ig_publish.test.mjs && node tools/test_sensitive_v451.mjs
+
+      - name: Threads 초안 생성 · 카드 이미지 첨부 · 발행
         env:
           ENABLE_THREADS_PUBLISH: ${{ secrets.ENABLE_THREADS_PUBLISH }}
           THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
@@ -77,11 +101,13 @@ jobs:
           fi
           node collector/threads_draft.mjs "${ARGS[@]}"
 
-      - name: 초안 텍스트 보관 (디버그용)
+      - name: 초안 텍스트·카드 이미지 아티팩트 보관 (디버그용)
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: threads-draft-${{ github.run_id }}
-          path: downloads/oneultop_threads_sample.txt
+          path: |
+            downloads/oneultop_threads_sample.txt
+            downloads/threads_*.jpg
           if-no-files-found: ignore
           retention-days: 14
