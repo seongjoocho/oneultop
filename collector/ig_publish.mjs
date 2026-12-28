@@ -80,7 +80,7 @@ export function addCacheBuster(imageUrl, stamp) {
     return raw;
   }
   if (u.hostname.toLowerCase() !== 'raw.githubusercontent.com') return raw;
-  if (!hasValue(stamp)) return raw;
+  if (stamp == null || String(stamp).trim() === '') return raw;
   u.searchParams.set('v', String(stamp));
   return u.toString();
 }

@@ -38,7 +38,8 @@ test('addCacheBuster — raw.githubusercontent.com 에만 v 를 붙인다', () =
   const other = 'https://cdn.example.com/a.jpg';
   assert.equal(addCacheBuster(other, '12345'), other);
   assert.equal(addCacheBuster(IMAGE, ''), IMAGE);
-  /* 기존 쿼리 유지 */
+  /* 숫자 타임스탬프도 허용 · 기존 쿼리 유지 */
+  assert.equal(addCacheBuster(IMAGE, 12345), `${IMAGE}?v=12345`);
   assert.equal(addCacheBuster(`${IMAGE}?x=1`, '9'), `${IMAGE}?x=1&v=9`);
 });
 
