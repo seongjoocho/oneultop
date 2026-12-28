@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TEST_ADS, loadConfig, resolveConfig } from '../scripts/config.mjs';
-import { FEED_CACHE_KEY, createFeedLoader, isFeedUrl } from '../src/feed.js';
+import { FEED_CACHE_KEY, RAW_FEED_URLS, createFeedLoader, fetchLatestFeed, isFeedUrl, pickLatestFeed } from '../src/feed.js';
 
 const feed = (updatedAt) => ({ meta: { updatedAt }, items: [{ id: 'a' }] });
 const OLD = feed('2026-01-01T00:00:00Z');
@@ -51,6 +51,33 @@ test('빈 원격 피드는 폴백 처리', async () => {
 test('피드 주소만 가로챔', () => {
   assert.ok(isFeedUrl('./data/feed.json?t=1'));
   assert.ok(!isFeedUrl('./manifest.json'));
+});
+
+test('앱(1.1.0)은 실시간 feed 브랜치 raw 를 먼저 읽는다', () => {
+  assert.equal(RAW_FEED_URLS[0], 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json');
+  assert.equal(RAW_FEED_URLS[1], 'https://raw.githubusercontent.com/seongjoocho/oneultop/main/app/data/feed.json');
+});
+
+test('feed·main raw 중 더 최신 피드를 고르고 깨진 응답은 버린다', async () => {
+  const calls = [];
+  const fetchJson = async (url) => {
+    calls.push(url);
+    if (url.startsWith(RAW_FEED_URLS[0])) return { items: [] };            // 형식 오류
+    if (url.startsWith(RAW_FEED_URLS[1])) return NEW;
+    throw new Error('HTTP 503');
+  };
+  assert.deepEqual(await fetchLatestFeed(fetchJson, { fallbackUrls: ['https://oneultop.vercel.app/data/feed.json'] }), NEW);
+  assert.equal(calls.length, 2);
+  assert.deepEqual(pickLatestFeed([OLD, NEW, { items: [] }]), NEW);
+  assert.equal(pickLatestFeed([null, { items: [] }]), null);
+});
+
+test('feed raw 둘 다 실패하면 사이트 폴백 피드를 사용한다', async () => {
+  const fetchJson = async (url) => {
+    if (url.startsWith('https://oneultop.vercel.app/')) return NEW;
+    throw new Error('offline');
+  };
+  assert.deepEqual(await fetchLatestFeed(fetchJson, { fallbackUrls: ['https://oneultop.vercel.app/data/feed.json'] }), NEW);
 });
 
 test('현재 app.config.json 은 유효함', () => {

@@ -1,10 +1,42 @@
-/* 피드 로더: 원격 최신본 → 마지막으로 받은 캐시 → 앱에 포함된 feed.json 순서로 사용합니다. */
+/* 피드 로더: 실시간 feed 브랜치 raw → main raw → 사이트 미러 → 마지막으로 받은 캐시 → 앱에 포함된 feed.json 순서로 사용합니다. */
 export const FEED_CACHE_KEY = 'oneultop.native.feed.v1';
 
 export const isFeedUrl = (url) => /(^|\/)data\/feed\.json(\?|$)/.test(String(url));
 
-const isFeed = (d) => !!d && Array.isArray(d.items) && d.items.length > 0;
-const updatedAt = (d) => Date.parse(d?.meta?.updatedAt) || 0;
+/* 1.1.0 — 웹과 앱 모두 실시간 피드(feed 브랜치 raw)를 우선 읽는다.
+   수집기는 feed 브랜치에만 커밋하고, main 미러(3시간)와 Vercel 정적 피드는 폴백일 뿐이다. */
+export const RAW_FEED_URLS = [
+  'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json',
+  'https://raw.githubusercontent.com/seongjoocho/oneultop/main/app/data/feed.json',
+];
+
+export const isFeed = (d) => !!d && Array.isArray(d.items) && d.items.length > 0;
+export const updatedAt = (d) => Date.parse(d?.meta?.updatedAt) || 0;
+
+/** 형식이 맞는 후보 중 갱신 시각이 가장 최신인 하나를 고릅니다. */
+export function pickLatestFeed(candidates) {
+  let best = null;
+  for (const data of candidates) {
+    if (!isFeed(data)) continue;
+    if (!best || updatedAt(data) > updatedAt(best)) best = data;
+  }
+  return best;
+}
+
+/** feed raw·main raw 를 함께 받아 최신을 고르고, 둘 다 실패하면 폴백(사이트 미러)을 시도합니다. */
+export async function fetchLatestFeed(fetchJson, { fallbackUrls = [], cacheBust = () => Date.now() } = {}) {
+  const t = cacheBust();
+  const settled = await Promise.allSettled(RAW_FEED_URLS.map((url) => fetchJson(`${url}?t=${t}`)));
+  const best = pickLatestFeed(settled.map((r) => (r.status === 'fulfilled' ? r.value : null)));
+  if (best) return best;
+  for (const url of fallbackUrls) {
+    try {
+      const data = await fetchJson(url);
+      if (isFeed(data)) return data;
+    } catch { /* 다음 폴백 */ }
+  }
+  throw new Error('원격 feed.json 을 받지 못했습니다');
+}
 
 /**
  * @param getRemote  () => Promise<feed>   원격 피드
