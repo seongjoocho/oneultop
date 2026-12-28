@@ -92,7 +92,7 @@ jobs:
             elif [ "${SCHEDULE_CRON}" = "30 10 * * *" ]; then
               MODE=evening
             else
-              H=$(TZ=Asia/Seoul date +%H)
+              H=$(TZ=Asia/Seoul date +%-H)
               if [ "${H}" -lt 12 ]; then MODE=morning; else MODE=evening; fi
             fi
           fi
