@@ -160,6 +160,18 @@ function loadVercelScript() {
   } catch { return false; }
 }
 
+/** Vercel Web Analytics 준비 확인 — 대시보드에서 아직 안 켰으면 /_vercel/insights/script.js 가 404 다.
+ *  스크립트 태그를 곧바로 넣으면 콘솔 404 가 찍히므로, HEAD 로 먼저 확인하고 200 일 때만 로드한다.
+ *  → 대시보드에서 Analytics 를 켜면(스크립트 제공됨) 다음 방문부터 자동으로 켜진다. */
+async function probeAndLoadVercelScript() {
+  try {
+    const res = await fetch(VERCEL_SCRIPT_SRC, { method: 'HEAD', cache: 'no-store' });
+    if (!res || !res.ok) return;               // 아직 꺼져 있음 — 요청 1회(본문 0)만 하고 조용히 끝
+    if (!state.inited) return;
+    if (loadVercelScript()) state.providers.vercel = true;
+  } catch { /* 오프라인·차단 — 무시 */ }
+}
+
 function loadGa4Script(id) {
   try {
     if (typeof document === 'undefined') return false;
@@ -188,7 +200,7 @@ export function initAnalytics(config = ANALYTICS_CONFIG) {
 
     const web = state.platform === 'web';
     const wantVercel = web && (config.vercel === true || (config.vercel === 'auto' && isVercelHost()));
-    if (wantVercel) state.providers.vercel = loadVercelScript();
+    if (wantVercel) probeAndLoadVercelScript();   // HEAD 확인 뒤 200 일 때만 로드 (대시보드에서 켜기 전엔 콘솔 404 없음)
 
     const gaId = String(config.ga4 || '').trim();
     if (web && isValidGa4Id(gaId)) state.providers.ga4 = loadGa4Script(gaId);
