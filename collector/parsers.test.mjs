@@ -893,6 +893,9 @@ test('v4.6.2 사이트 정의 25곳: 신규 긱뉴스·OKKY·리멤버는 끝에
   assert.equal(typeof byId.geeknews.collect, 'function');
   assert.equal(typeof byId.okky.collect, 'function');
   assert.equal(typeof byId.remember.collect, 'function');
+  // 2026-12-28 — 리멤버 게스트 댓글 로그인 벽 필터(commentCount 0 글만)로 정상 0건이 가능해 allowEmpty (다른 24곳은 없음)
+  assert.equal(byId.remember.allowEmpty, true);
+  assert.ok(sites.filter((s) => s.id !== 'remember').every((s) => s.allowEmpty === undefined));
   // 기존 17곳은 skipOnBlock 없음 (해외 IP 차단을 기존 실패/쿨다운 방식 그대로)
   assert.ok(sites.slice(0, 17).every((s) => s.skipOnBlock === undefined));
 });
@@ -1174,38 +1177,25 @@ test('v4.8.1 긱뉴스 HTML 목록(?page=2·3 보강용): topic_row — 제목·
   assert.ok(items.every((it) => !isAdultNsfw(it.title, it.summary || '')));
 });
 
-test('v4.6.6 리멤버 커뮤니티: __NEXT_DATA__(베스트글·추천글·새글피드) — 글 id·제목·링크·지표·커뮤니티명 category · 성인 본문 글 제외', () => {
+test('v4.6.6 리멤버 커뮤니티: __NEXT_DATA__(베스트글·추천글·새글피드) — 글 id·제목·링크·지표·커뮤니티명 category · 성인 본문 글 제외 · ★게스트 댓글 로그인 벽 필터(commentCount 0 글만)', () => {
   const items = parseRemember(fixture('remember-main.html'));
-  assert.equal(items.length, 16); // 베스트글 4건 중 성인 본문 1건 제외 = 3 · 추천글 10 · 새글피드 3
-  assert.deepEqual(items.map((it) => it.id), [
-    'remember-219028', 'remember-219133', 'remember-218956',
-    'remember-214249', 'remember-213759', 'remember-213724', 'remember-213064', 'remember-213062',
-    'remember-213049', 'remember-213026', 'remember-212564', 'remember-212509', 'remember-212379',
-    'remember-219445', 'remember-219468', 'remember-219502',
-  ]);
-  const first = items[0];
-  assert.equal(first.title, '평가 듣고 현타가 오네요');
-  assert.equal(first.url, 'https://community.rememberapp.co.kr/post/219028');
-  assert.equal(first.category, '회사생활');
-  assert.equal(first.comments, 21);
-  assert.equal(first.views, 13496);
-  assert.equal(first.votes, 149);
-  assert.equal(first.time, '2026-12-23T11:49:52.983+09:00');
-  // 추천글은 추천 레코드 id(2164)가 아니라 실제 글 id(postId 214249)로 링크한다
-  const rec = items.find((it) => it.id === 'remember-214249');
-  assert.equal(rec.title, '5억 파이어 준비중입니다');
-  assert.equal(rec.url, 'https://community.rememberapp.co.kr/post/214249');
-  assert.equal(rec.category, '재테크');
-  assert.equal(rec.comments, 76);
-  assert.equal(rec.views, 8817);
-  assert.equal(rec.votes, 273);
-  assert.equal(rec.time, null);
-  // 새글피드 · 좋아요 0 은 0 그대로 (null 아님)
-  const feed0 = items.find((it) => it.id === 'remember-219468');
-  assert.equal(feed0.category, '자유주제');
-  assert.equal(feed0.comments, 5);
-  assert.equal(feed0.views, 274);
-  assert.equal(feed0.votes, 0);
+  // 2026-12-28 실측: 게스트에게는 댓글이 1개 이상인 글(45건 중 40건 · 댓글 있는 글 전부)에
+  // '지금 바로 리멤버 회원이 되어 모든 댓글을 확인하세요' 로그인 벽이 뜨고 댓글 API 도 data:[] 를 준다.
+  // → 픽스처 16건 중 commentCount === 0 인 새글피드 1건(remember-219502)만 남는다.
+  assert.deepEqual(items.map((it) => it.id), ['remember-219502']);
+  const only = items[0];
+  assert.equal(only.site, 'remember');
+  assert.equal(only.title, '같은 게임도 플랫폼마다 반응이 다릅니다');
+  assert.equal(only.url, 'https://community.rememberapp.co.kr/post/219502');
+  assert.equal(only.category, '자유주제');
+  assert.equal(only.comments, 0);
+  assert.equal(only.views, 1);
+  assert.equal(only.votes, 0);
+  assert.equal(only.time, '2026-12-28T12:33:50.184+09:00');
+  // 댓글이 있는 베스트글·추천글(예: 219028 · 214249)은 게스트 댓글 로그인 벽 필터로 제외
+  assert.ok(!items.some((it) => it.id === 'remember-219028'), '베스트글(댓글 21)이 남음');
+  assert.ok(!items.some((it) => it.id === 'remember-214249'), '추천글(댓글 76)이 남음');
+  assert.ok(items.every((it) => it.comments === 0), '댓글 있는 글(로그인 벽)이 남음');
   // 성인 본문(모텔 …) 글은 하드 제외
   assert.ok(!items.some((it) => it.id === 'remember-219179'), '성인 본문 글이 남음');
   assert.ok(items.every((it) => /^remember-\d+$/.test(it.id)));

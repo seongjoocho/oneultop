@@ -8,7 +8,9 @@
  *        · 쿨엔조이(v4.6.0 핫딜) · 다모앙 베스트(v4.6.0) · 어미새(v4.6.0) · 퀘이사존 핫딜(v4.6.0 핫딜) · 오늘의유머 베오베(v4.6.0)
  *          — v4.6.0 5곳은 국내 IP(갤럭시북)에서만 열림: 해외 IP의 403·타임아웃·0B 는 skipped:true 로 건너뛰고 직전 수집분 유지
  *        · 긱뉴스(v4.6.2 · RSS 약 20건 + v4.8.1 HTML 목록 1~3페이지 보강 = 약 72건) · OKKY(v4.6.2 · 홈 SSR TODAY_BEST 10건 + v4.8.1 content-all 전체 탭 보강 = 약 20건)
- *        · 리멤버 커뮤니티(v4.6.6 · community.rememberapp.co.kr/main __NEXT_DATA__ 베스트글 20 · 추천글 10 · 새글피드 15 = 약 44건)
+ *        · 리멤버 커뮤니티(v4.6.6 · community.rememberapp.co.kr/main __NEXT_DATA__ 베스트글 20 · 추천글 10 · 새글피드 15 = 약 45건)
+ *          — 2026-12-28부터 비로그인 게스트 댓글 로그인 벽 필터: 게스트에게 댓글이 가려지는 글(commentCount ≥ 1)은 수집하지 않고
+ *            벽 없이 그대로 열리는 글(commentCount 0)만 수집한다(실측 45건 중 4~5건 · 정상 0건이면 allowEmpty)
  *        (보류: 알구몬 — 봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
  * 출력 : ../app/data/feed.json  (+ 25곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
@@ -2097,6 +2099,14 @@ function parseOkky(html) {
  * - category: ②의 community{id,name} 으로 만든 id→name 표에서 고르고(예: 회사생활·이직/커리어·결혼생활), 없으면 boardName.
  * - 성인·NSFW 하드 필터: 제목·분류(isAdultNsfw) + 본문 텍스트의 SENSITIVE_ADULT_RE (App Store 1.2).
  *   예: "도와주세요 ㅠㅠ 스웨디시가 무엇인가요?? ㅠㅠ" 는 본문에 '모텔' → 제외.
+ * - ★ 비로그인 게스트 댓글 로그인 벽 필터 (2026-12-28 45건 전수 실측):
+ *   리멤버는 게스트(isGuest: true)에게 전역 clientConfig `communityHideCommentsFromGuest: true` 를 적용해
+ *   댓글이 1개 이상인 글(45건 중 40건 · 댓글 있는 글 전부)에서 첫 '공감순' 댓글 1개 뒤를
+ *   "지금 바로 리멤버 회원이 되어 모든 댓글을 확인하세요" 오버레이(blur)로 덮는다.
+ *   댓글 API(https://community-api.rememberapp.co.kr/posts/<id>/comments)도 게스트에게 `data: []` 를 준다.
+ *   커뮤니티(회사생활·이직/커리어·결혼생활·연애·재테크·자유주제·이슈토론·서류/면접 팁)·게시판(라운지·Q&A) 구분 없이 동일하며,
+ *   달리 말하면 "공개 글 플래그" 같은 구분 필드는 없다. 댓글이 0개인 글(45건 중 5건)만 벽 없이 그대로 열린다.
+ *   → 오늘의탑 '로그인 없음' 원칙에 맞게 **commentCount === 0 인 글만 수집**한다(나머지는 제외).
  * - 같은 글이 두 목록에 겹치면 먼저 나온 것(베스트 → 추천 → 새글)만 남긴다 · sensitiveKind 는 제목·분류만 판정.
  */
 function parseRemember(html) {
@@ -2139,6 +2149,9 @@ function parseRemember(html) {
     if (!/^\d+$/.test(id) || seen.has(id)) return;
     const title = cleanText(p.title).slice(0, 160);
     if (!title || title.length < 2 || looksGarbled(title)) return;
+    // ★ 비로그인 게스트 댓글 로그인 벽 필터(2026-12-28 실측) — 댓글이 1개 이상이면 게스트에게
+    //   '모든 댓글을 확인하세요' 오버레이가 뜨고 댓글 API도 비어 있다. 벽 없이 열리는 댓글 0개 글만 통과.
+    if (count(p.commentCount) !== 0) return;
     const cid = p.communityId ?? p.community?.id;
     const communityName = cid != null ? communityNames.get(Number(cid)) : null;
     const category = cleanText(communityName || boardName || p.board?.name || '') || null;
@@ -2909,9 +2922,16 @@ function buildSites() {
       short: '리멤버',
       group: 'humor',
       url: 'https://community.rememberapp.co.kr/main',
+      // 2026-12-28 — 게스트 댓글 로그인 벽 필터(commentCount 0 글만 수집)로 정상 0건일 수 있어 allowEmpty
+      allowEmpty: true,
       async collect() {
         const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseRemember(text), httpStatus: status, bytes, ms };
+        const items = parseRemember(text);
+        // 필터로 0건인 정상 응답과 마크업 변경(목록 자체가 없음)을 구분한다
+        if (!items.length && !/"best_posts"/.test(text)) {
+          throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: status, bytes }), { ms });
+        }
+        return { items, httpStatus: status, bytes, ms };
       },
     },
   ];
@@ -3039,7 +3059,8 @@ async function main() {
     } else {
       try {
         const res = await site.collect();
-        if (!res.items.length) throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: res.httpStatus, bytes: res.bytes }), { ms: res.ms });
+        // allowEmpty 사이트(리멤버: 게스트 댓글 로그인 벽 필터)는 정상 0건을 오류로 보지 않는다
+        if (!res.items.length && site.allowEmpty !== true) throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: res.httpStatus, bytes: res.bytes }), { ms: res.ms });
         const ranked = withRank(res.items, site);
         items.push(...ranked);
         status[site.id] = {
