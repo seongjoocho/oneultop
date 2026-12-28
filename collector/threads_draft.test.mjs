@@ -10,6 +10,8 @@ import {
   DEFAULT_FEED_URL,
   DEFAULT_SHOPPING_FEED_URL,
   MAX_CHARS,
+  LINKS_HUB_URL,
+  APP_DOWNLOAD_LINE,
   APP_STORE_URL,
   SHOPPING_APP_STORE_URL,
   APP_WEB_URL,
@@ -109,15 +111,15 @@ function assertCleanMain(text, { emojiMax = 1 } = {}) {
   assert.ok(emojis.length <= emojiMax, `이모지 ${emojis.length}개(최대 ${emojiMax})`);
 }
 
-/* 첫 댓글 공통 불변식 — 500자 이하 · App Store 다운로드 링크 1개만(더 보기 줄·웹 주소 없음) */
-function assertCleanReply(reply, { appUrl, webHost, otherAppUrl = null }) {
+/* 첫 댓글 공통 불변식 — 500자 이하 · 통합 앱 링크 허브(links.html) 1개만(더 보기 줄·직접 스토어/앱 웹 주소 없음) */
+function assertCleanReply(reply, { hubUrl = LINKS_HUB_URL } = {}) {
   assert.ok(reply && reply.length > 0, '첫 댓글이 비어 있다');
   assert.ok(threadsLen(reply) <= MAX_CHARS, `첫 댓글 500자 초과: ${threadsLen(reply)}`);
-  assert.ok(reply.includes(appUrl), `첫 댓글에 ${appUrl} 누락`);
-  assert.ok(!reply.includes(webHost), `첫 댓글에 ${webHost} 웹 주소가 남아 있다`);
+  assert.ok(reply.includes(hubUrl), `첫 댓글에 ${hubUrl} 누락`);
   assert.ok(!/더\s*보기/.test(reply), '첫 댓글에 더 보기 줄이 남아 있다');
-  assert.equal(reply.split(appUrl).length - 1, 1, 'App Store 링크는 정확히 1개');
-  if (otherAppUrl) assert.ok(!reply.includes(otherAppUrl), '다른 앱 링크가 섞여 있다');
+  assert.equal(reply.split(hubUrl).length - 1, 1, '통합 앱 링크는 정확히 1개');
+  const withoutHub = reply.split(hubUrl).join('');
+  assert.ok(!/apps\.apple\.com|vercel\.app/.test(withoutHub), '통합 링크 외 다른 주소가 남아 있다');
   assert.ok(!/[!！]/.test(reply), '느낌표 없음');
   const emojis = (reply.match(EMOJI_RE) || []).length;
   assert.ok(emojis <= 1, `첫 댓글 이모지 ${emojis}개`);
@@ -424,14 +426,14 @@ test('v4.8 아침 본문: 훅(rot0 키워드) + 빈 줄 + 3개(댓글 지표 하
   assert.deepEqual(res.meta.replyPosts.map((p) => p.id), ['m4', 'm6']);
   assert.ok(res.text.length < 300, '500자 예산 여유');
 
-  // 첫 댓글: 4·5위 + 오늘의탑 App Store 링크 한 줄
-  assertCleanReply(res.reply, { appUrl: APP_STORE_URL, webHost: APP_WEB_URL, otherAppUrl: SHOPPING_APP_STORE_URL });
+  // 첫 댓글: 4·5위 + 통합 앱 설치 링크(links.html) 한 줄
+  assertCleanReply(res.reply);
   const rl = res.reply.split('\n');
   assert.match(rl[0], /^4\. .+ \(댓글 800\)$/);
   assert.match(rl[1], /^5\. .+ \(댓글 500\)$/);
   assert.equal(rl[2], '');
-  assert.equal(rl[3], `오늘의탑 앱 다운로드 👉 ${APP_STORE_URL}`);
-  assert.equal(rl.length, 4, '첫 댓글은 앱 다운로드 링크 한 줄로 끝난다(더 보기 줄 없음)');
+  assert.equal(rl[3], APP_DOWNLOAD_LINE);
+  assert.equal(rl.length, 4, '첫 댓글은 통합 앱 링크 한 줄로 끝난다(더 보기 줄 없음)');
   assert.equal(res.meta.replyCharCount, threadsLen(res.reply));
 });
 
@@ -503,9 +505,9 @@ test('v4.8 단일 지표: 댓글 없으면 추천 → 조회 하나만, 다 없�
   assert.ok(!/\(댓글 /.test(res.text), '댓글 지표 없음');
   // 4·5위가 없으면 첫 댓글 안내 줄도 없고, 첫 댓글은 링크만 남는다
   assert.ok(!res.text.includes(SUBTLE_REPLY_LINE));
-  assert.ok(res.reply.includes(APP_STORE_URL));
-  assert.ok(!res.reply.includes(APP_WEB_URL));
-  assert.equal(res.reply, `오늘의탑 앱 다운로드 👉 ${APP_STORE_URL}`);
+  assert.ok(res.reply.includes(LINKS_HUB_URL));
+  assert.ok(!res.reply.includes(APP_STORE_URL));
+  assert.equal(res.reply, APP_DOWNLOAD_LINE);
   assert.ok(!res.reply.includes('\n4. '));
 });
 
@@ -539,7 +541,7 @@ test('v4.8 실제 feed.json: 아침 초안 — 500자 이하, URL 0개, 3개+첫
   assert.equal(res.ok, true);
   assert.equal(res.slot, 'morning');
   assertCleanMain(res.text, { emojiMax: 1 });
-  assertCleanReply(res.reply, { appUrl: APP_STORE_URL, webHost: APP_WEB_URL, otherAppUrl: SHOPPING_APP_STORE_URL });
+  assertCleanReply(res.reply);
   assert.equal(res.meta.charCount, threadsLen(res.text));
   assert.equal(res.meta.rotation, 2);
   assert.equal(res.meta.posts.length, 3);
@@ -660,14 +662,14 @@ test('v4.8 오늘의쇼핑: 실제 스키마(cols+row·site 인덱스)를 풀고
   const brands = res.meta.products.map((p) => p.brand).filter(Boolean);
   assert.equal(new Set(brands).size, brands.length, '본문 브랜드 중복 없음');
 
-  // 첫 댓글: 4·5위 + 오늘의쇼핑 App Store 링크 한 줄
-  assertCleanReply(res.reply, { appUrl: SHOPPING_APP_STORE_URL, webHost: SHOPPING_APP_WEB_URL, otherAppUrl: APP_STORE_URL });
+  // 첫 댓글: 4·5위 + 통합 앱 설치 링크(links.html) 한 줄
+  assertCleanReply(res.reply);
   const rl = res.reply.split('\n');
   assert.ok(rl[0].startsWith('4. '), rl[0]);
   assert.ok(rl[1].startsWith('5. '), rl[1]);
   assert.ok(rl[0].includes('(W컨셉 · 67,276원)'), rl[0]);
-  assert.equal(rl[rl.length - 1], `오늘의쇼핑 앱 다운로드 👉 ${SHOPPING_APP_STORE_URL}`);
-  assert.equal(rl.length, 4, '첫 댓글은 앱 다운로드 링크 한 줄로 끝난다(더 보기 줄 없음)');
+  assert.equal(rl[rl.length - 1], APP_DOWNLOAD_LINE);
+  assert.equal(rl.length, 4, '첫 댓글은 통합 앱 링크 한 줄로 끝난다(더 보기 줄 없음)');
   assert.equal(res.meta.replyCharCount, threadsLen(res.reply));
 });
 
@@ -751,7 +753,7 @@ test('v4.8 오늘의쇼핑: 상품명이 아주 길어도 500자 이하·본문 
   assert.ok(threadsLen(res.reply) <= MAX_CHARS, `${threadsLen(res.reply)}자`);
   assertCleanMain(res.text);
   assert.ok(!res.text.includes('……'));
-  assert.ok(res.reply.includes(SHOPPING_APP_STORE_URL));
+  assert.ok(res.reply.includes(LINKS_HUB_URL));
 });
 
 test('v4.8 오늘의쇼핑: 빈 feed·유효 상품 없음은 예외 없이 ok:false', () => {
@@ -1131,7 +1133,7 @@ test('main: 기본 드라이런 — [본문]·[첫 댓글] 미리보기 출력 +
     const raw = readFileSync(outPath, 'utf8');
     const { main: mainPart, reply: replyPart } = splitSample(raw);
     assertCleanMain(mainPart);
-    assertCleanReply(replyPart, { appUrl: APP_STORE_URL, webHost: APP_WEB_URL, otherAppUrl: SHOPPING_APP_STORE_URL });
+    assertCleanReply(replyPart);
     // 콘솔 미리보기: [본문] · [첫 댓글] 라벨이 둘 다 보인다
     const joined = logs.join('\n');
     assert.ok(logs.includes('[본문]'), '[본문] 라벨');
@@ -1304,12 +1306,12 @@ test('main: --feed-url 로 원격 feed 를 읽어 초안 생성 (드라이런, �
     assert.deepEqual(calls, [DEFAULT_FEED_URL]);
     const saved = readFileSync(outPath, 'utf8');
     assert.ok(saved.includes('원격 피드에서 온 아침 인기글'));
-    assert.ok(saved.includes(APP_STORE_URL));
+    assert.ok(saved.includes(LINKS_HUB_URL));
     assert.ok(saved.startsWith('오늘 아침 가장 뜨거웠던 글 1개\n\n1. '), saved.split('\n')[0]);
     assert.ok(!OLD_SITE_COUNT_RE.test(saved));
     const { main: mainPart, reply: replyPart } = splitSample(saved);
     assertCleanMain(mainPart);
-    assertCleanReply(replyPart, { appUrl: APP_STORE_URL, webHost: APP_WEB_URL });
+    assertCleanReply(replyPart);
     assert.ok(logs.some((l) => l.includes('원격 feed 브랜치')));
     assert.ok(logs.includes('[본문]') && logs.includes('[첫 댓글]'));
   } finally {
@@ -1390,7 +1392,7 @@ test('v4.8 main: 저녁 슬롯은 기본 쇼핑 feed URL 을 읽어 오늘의쇼
     const { main: mainPart, reply: replyPart } = splitSample(raw);
     assert.ok(mainPart.startsWith('🛒 오늘 장바구니에 제일 많이 담긴 것들\n\n1. '), mainPart.split('\n')[0]);
     assertCleanMain(mainPart);
-    assertCleanReply(replyPart, { appUrl: SHOPPING_APP_STORE_URL, webHost: SHOPPING_APP_WEB_URL, otherAppUrl: APP_STORE_URL });
+    assertCleanReply(replyPart);
     assert.ok(logs.some((l) => l.includes('쇼핑 feed 출처') && l.includes(DEFAULT_SHOPPING_FEED_URL)));
     assert.ok(logs.some((l) => l.includes('slot=evening') && l.includes('상품 3개 + 첫 댓글 2개')));
   } finally {
@@ -1429,7 +1431,7 @@ test('v4.8 main: 저녁 쇼핑 feed 실패·상품 없음 → 오늘의탑 피�
       assert.ok(mainPart.startsWith('오늘 저녁 가장 뜨거웠던 글 1개\n\n1. '), `${mode}: ${mainPart.split('\n')[0]}`);
       assert.ok(mainPart.includes('폴백 오늘의탑 저녁 인기글'));
       assertCleanMain(mainPart);
-      assertCleanReply(replyPart, { appUrl: APP_STORE_URL, webHost: APP_WEB_URL, otherAppUrl: SHOPPING_APP_STORE_URL });
+      assertCleanReply(replyPart);
       assert.ok(!OLD_SITE_COUNT_RE.test(saved));
       assert.ok(logs.some((l) => l.includes('폴백')), `${mode} 로그에 폴백 안내`);
       assert.ok(logs.some((l) => l.includes(mode === 'http-fail' ? '오늘의쇼핑 feed 실패' : '오늘의쇼핑 초안 없음')), mode);

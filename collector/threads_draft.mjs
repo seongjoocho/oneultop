@@ -8,7 +8,7 @@
  *      · 본문 URL 0개 — 링크는 자동 첫 댓글에만.
  *   ② 훅·질문은 KST 날짜(일) % 3 로테이션. 훅 키워드는 실제 crossHot 키워드가
  *      일반어(아버지·누가·오늘·진짜 …)가 아닐 때만 쓰고 아니면 부드러운 폴백 훅으로.
- *   ③ 자동 첫 댓글: 4·5위 + 해당 앱 App Store 링크 + 앱 웹 주소 (게시 성공 후 reply_to_id 로 발행).
+ *   ③ 자동 첫 댓글: 4·5위 + 통합 앱 설치 링크 허브(links.html — 오늘의탑·오늘의쇼핑 한 곳) (게시 성공 후 reply_to_id 로 발행).
  *      권한(threads_manage_replies)이 없어 답글 발행이 실패해도 본문 성공은 지키고 종료코드 0.
  *   ④ 길이 제한은 Threads 기준(이모지 = 4바이트 보수 계산)으로 재서 본문·첫 댓글 모두 <= 500.
  *
@@ -44,6 +44,9 @@ export const DEFAULT_FEED_URL = 'https://raw.githubusercontent.com/seongjoocho/o
 export const DEFAULT_SHOPPING_FEED_URL = 'https://raw.githubusercontent.com/seongjoocho/oneulshopping/feed/app/data/feed.json';
 export const DEFAULT_OUT_NAME = 'oneultop_threads_sample.txt';
 export const MAX_CHARS = 500;
+/* 직접 App Store 링크 대신 통합 앱 설치 링크 허브(links.html · 오늘의탑+오늘의쇼핑)를 첫 댓글에 쓴다 */
+export const LINKS_HUB_URL = 'https://oneultop.vercel.app/links.html';
+export const APP_DOWNLOAD_LINE = `무료 앱 받기: ${LINKS_HUB_URL}`;
 export const APP_STORE_URL = 'https://apps.apple.com/kr/app/id6851751349';
 export const SHOPPING_APP_STORE_URL = 'https://apps.apple.com/kr/app/id6851916770';
 export const APP_WEB_URL = 'oneultop.vercel.app';
@@ -418,7 +421,7 @@ function composeMorningReply(replyPosts, titleMax) {
   const lines = [];
   replyPosts.forEach((it, i) => lines.push(postItemLine(it, i + MAIN_ITEMS + 1, titleMax)));
   if (lines.length) lines.push('');
-  lines.push(`오늘의탑 앱 다운로드 👉 ${APP_STORE_URL}`);
+  lines.push(APP_DOWNLOAD_LINE);
   return lines.join('\n');
 }
 
@@ -731,7 +734,7 @@ function composeShoppingReply(replyProducts, nameMax) {
   const lines = [];
   replyProducts.forEach((p, i) => lines.push(shoppingItemLine(p, i + MAIN_ITEMS + 1, nameMax)));
   if (lines.length) lines.push('');
-  lines.push(`오늘의쇼핑 앱 다운로드 👉 ${SHOPPING_APP_STORE_URL}`);
+  lines.push(APP_DOWNLOAD_LINE);
   return lines.join('\n');
 }
 
