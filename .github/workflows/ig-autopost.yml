@@ -1,0 +1,193 @@
+name: 오늘의탑·오늘의쇼핑 Instagram 자동 발행 (@oneultop.kr)
+
+# 매일 아침 08:30 KST(오늘의탑 TOP 5 카드) + 저녁 19:30 KST(오늘의쇼핑 TOP 5 상품 카드)를
+# @oneultop.kr 인스타그램에 자동 발행한다.
+# - collector/ig_card.mjs 가 1080×1350 (4:5) 카드 PNG/JPG 와 캡션(순수 텍스트 · URL 0)을 만들고,
+#   collector/ig_publish.mjs 가 Meta Instagram API (Instagram API with Instagram Login · graph.instagram.com)로 발행한다.
+# - 인스타 API 는 공개 HTTPS 이미지 URL 을 요구하고 JPEG 만 지원하므로, 발행 직전에 JPEG 를
+#   feed 브랜치 ig/<mode>.jpg 로 커밋·푸시한 뒤 raw.githubusercontent.com URL(+캐시 버스터 ?v=)로 컨테이너를 만든다.
+#   feed 브랜치의 app/data/feed.json 은 절대 건드리지 않는다(ig/ 폴더만 추가).
+# - 실제 발행은 GitHub Secrets 3개가 모두 있을 때만: ENABLE_IG_PUBLISH=true · IG_USER_ID · IG_ACCESS_TOKEN
+#   하나라도 없으면 카드/캡션만 만들고 드라이런으로 종료한다(네트워크 발행 0).
+# - workflow_dispatch: mode(auto/morning/evening) · dry_run(기본 true → 체크 해제해야 실제 발행)
+# ※ 이 파일은 .github/workflows/ig-autopost.yml 의 원본 사본이다(워크플로 스코프 없이 푸시할 때는 이 파일을 그 경로로 복사).
+
+on:
+  schedule:
+    # UTC 23:30 = KST 08:30 (아침 · 오늘의탑)
+    - cron: '30 23 * * *'
+    # UTC 10:30 = KST 19:30 (저녁 · 오늘의쇼핑)
+    - cron: '30 10 * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: '모드 (auto = 정기 실행과 같은 시각/크론 기준)'
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - morning
+          - evening
+      dry_run:
+        description: '드라이런만 (체크하면 실제 발행 안 함)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write   # feed 브랜치에 ig/<mode>.jpg 를 커밋·푸시하기 위해 필요
+
+concurrency:
+  group: oneultop-ig-autopost
+  cancel-in-progress: false
+
+jobs:
+  instagram:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      TOP_FEED_URL: https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json
+      SHOP_FEED_URL: https://raw.githubusercontent.com/seongjoocho/oneulshopping/feed/app/data/feed.json
+      MODE_INPUT: ${{ inputs.mode }}
+      DRY_RUN_INPUT: ${{ inputs.dry_run }}
+      EVENT_NAME: ${{ github.event_name }}
+      SCHEDULE_CRON: ${{ github.event.schedule }}
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: Node 22 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: 카드 렌더러 설치 (@napi-rs/canvas)
+        run: npm install --no-save --no-package-lock @napi-rs/canvas@1.2.1
+
+      - name: Pretendard 폰트 준비 (한글 깨짐 0)
+        run: |
+          set -euo pipefail
+          mkdir -p .fonts
+          for w in Regular Medium SemiBold Bold ExtraBold; do
+            f=".fonts/Pretendard-${w}.otf"
+            curl -fsSL --retry 3 --retry-delay 2 -o "${f}" \
+              "https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/packages/pretendard/dist/public/static/Pretendard-${w}.otf" \
+            || curl -fsSL --retry 3 --retry-delay 2 -o "${f}" \
+              "https://raw.githubusercontent.com/orioncactus/pretendard/main/packages/pretendard/dist/public/static/Pretendard-${w}.otf"
+          done
+          ls -la .fonts
+
+      - name: 단위 테스트 (오프라인)
+        run: node --test collector/ig_card.test.mjs collector/ig_publish.test.mjs
+
+      - name: 모드 결정 (morning / evening)
+        id: mode
+        run: |
+          set -euo pipefail
+          MODE="${MODE_INPUT:-auto}"
+          if [ -z "${MODE}" ] || [ "${MODE}" = "auto" ]; then
+            if [ "${SCHEDULE_CRON}" = "30 23 * * *" ]; then
+              MODE=morning
+            elif [ "${SCHEDULE_CRON}" = "30 10 * * *" ]; then
+              MODE=evening
+            else
+              H=$(TZ=Asia/Seoul date +%-H)
+              if [ "${H}" -lt 12 ]; then MODE=morning; else MODE=evening; fi
+            fi
+          fi
+          echo "mode=${MODE}" >> "${GITHUB_OUTPUT}"
+          echo "이번 실행 모드: ${MODE}"
+
+      - name: 카드 생성 (1080×1350 PNG/JPG + 캡션)
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          set -euo pipefail
+          node collector/ig_card.mjs \
+            --mode="${MODE}" \
+            --out="downloads/ig_${MODE}.png" \
+            --jpg-out="downloads/ig_${MODE}.jpg" \
+            --caption-out="downloads/ig_${MODE}_caption.txt" \
+            --meta-out="downloads/ig_${MODE}_meta.json" \
+            --feed-url="${TOP_FEED_URL}" \
+            --shopping-feed-url="${SHOP_FEED_URL}"
+
+      - name: feed 브랜치 이미지 업로드 + Instagram 발행
+        id: publish
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+          ENABLE_IG_PUBLISH: ${{ secrets.ENABLE_IG_PUBLISH }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          IG_GRAPH_BASE: ${{ vars.IG_GRAPH_BASE }}
+          IG_API_VERSION: ${{ vars.IG_API_VERSION }}
+        run: |
+          set -euo pipefail
+          SHOULD_PUBLISH=false
+          if [ "${ENABLE_IG_PUBLISH}" = "true" ] && [ -n "${IG_USER_ID:-}" ] && [ -n "${IG_ACCESS_TOKEN:-}" ]; then
+            if [ "${EVENT_NAME}" = "schedule" ] || [ "${DRY_RUN_INPUT}" = "false" ]; then
+              SHOULD_PUBLISH=true
+            fi
+          fi
+
+          if [ "${SHOULD_PUBLISH}" != "true" ]; then
+            echo "드라이런 또는 발행 스위치 OFF → feed 업로드·발행을 건너뜁니다"
+            node collector/ig_publish.mjs \
+              --image="downloads/ig_${MODE}.jpg" \
+              --caption-file="downloads/ig_${MODE}_caption.txt" \
+              --dry-run=true
+            exit 0
+          fi
+
+          # 1) feed 브랜치 ig/<mode>.jpg 커밋·푸시 (최대 3회 재시도 · app/data/feed.json 은 건드리지 않음)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          WT="${RUNNER_TEMP}/oneultop-feed-wt"
+          push_ok=0
+          for TRY in 1 2 3; do
+            if [ -d "${WT}" ]; then git worktree remove --force "${WT}" >/dev/null 2>&1 || rm -rf "${WT}"; fi
+            git worktree prune >/dev/null 2>&1 || true
+            rm -rf "${WT}"
+            git fetch --depth=1 origin +refs/heads/feed:refs/remotes/origin/feed
+            git worktree add --detach "${WT}" origin/feed
+            mkdir -p "${WT}/ig"
+            cp "downloads/ig_${MODE}.jpg" "${WT}/ig/${MODE}.jpg"
+            git -C "${WT}" add "ig/${MODE}.jpg"
+            if git -C "${WT}" diff --cached --quiet; then
+              echo "feed 브랜치 이미지가 이미 같습니다 — 커밋 생략"
+              push_ok=1
+              break
+            fi
+            git -C "${WT}" commit -m "ig: ${MODE} card $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
+            if git -C "${WT}" push origin HEAD:feed; then
+              push_ok=1
+              break
+            fi
+            echo "feed 푸시 실패 → origin/feed 재동기화 후 재시도 (${TRY}/3)"
+            sleep 3
+          done
+          if [ "${push_ok}" != "1" ]; then
+            echo "::error::feed 브랜치에 ig/${MODE}.jpg 를 올리지 못했습니다 (Settings → Actions → Workflow permissions 가 Read and write 인지 확인)"
+            exit 1
+          fi
+
+          # 2) Instagram 발행 — 공개 URL 확인 → 컨테이너 생성 → status_code 폴링 → media_publish
+          node collector/ig_publish.mjs \
+            --image-url="https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/${MODE}.jpg" \
+            --cache-bust="$(date +%s)" \
+            --caption-file="downloads/ig_${MODE}_caption.txt" \
+            --dry-run=false
+
+      - name: 카드·캡션 아티팩트 보관 (디버그용)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ig-card-${{ steps.mode.outputs.mode }}-${{ github.run_id }}
+          path: |
+            downloads/ig_${{ steps.mode.outputs.mode }}.png
+            downloads/ig_${{ steps.mode.outputs.mode }}.jpg
+            downloads/ig_${{ steps.mode.outputs.mode }}_caption.txt
+            downloads/ig_${{ steps.mode.outputs.mode }}_meta.json
+          if-no-files-found: ignore
+          retention-days: 14
