@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#F5F5F7" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <title>오늘 시리즈 — 오늘의탑 · 오늘의쇼핑 | 앱 다운로드 &amp; 웹 바로가기</title>
+  <meta name="description" content="오늘의 인기글·쇼핑 랭킹, 무료로 한눈에. 오늘의탑·오늘의쇼핑 앱 다운로드와 웹 바로가기를 한 곳에서.">
+  <link rel="canonical" href="https://oneultop.vercel.app/links.html">
+
+  <!-- OpenGraph · Twitter 카드 (카카오톡 · SNS 링크 미리보기) -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="오늘 시리즈">
+  <meta property="og:locale" content="ko_KR">
+  <meta property="og:title" content="오늘 시리즈 — 오늘의탑 · 오늘의쇼핑">
+  <meta property="og:description" content="오늘의 인기글·쇼핑 랭킹, 무료로 한눈에. 앱 다운로드와 웹 바로가기를 한 곳에서.">
+  <meta property="og:url" content="https://oneultop.vercel.app/links.html">
+  <meta property="og:image" content="https://oneultop.vercel.app/icons/icon-512.png">
+  <meta property="og:image:width" content="512">
+  <meta property="og:image:height" content="512">
+  <meta property="og:image:alt" content="오늘 시리즈 앱 아이콘">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="오늘 시리즈 — 오늘의탑 · 오늘의쇼핑">
+  <meta name="twitter:description" content="오늘의 인기글·쇼핑 랭킹, 무료로 한눈에. 앱 다운로드와 웹 바로가기를 한 곳에서.">
+  <meta name="twitter:image" content="https://oneultop.vercel.app/icons/icon-512.png">
+
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="오늘 시리즈">
+  <link rel="icon" href="./favicon.ico" sizes="any">
+  <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+
+  <style>
+    @font-face {
+      font-family: "Pretendard";
+      src: url("./fonts/PretendardVariable.woff2") format("woff2-variations"),
+           url("./fonts/PretendardVariable.woff2") format("woff2");
+      font-weight: 100 900;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light dark;
+      --bg: #F5F5F7;
+      --card: #FFFFFF;
+      --text: #1D1D1F;
+      --sub: #6E6E73;
+      --accent: #007AFF;
+      --accent-press: #0062CC;
+      --on-accent: #FFFFFF;
+      --secondary-bg: rgba(118, 118, 128, 0.10);
+      --secondary-press: rgba(118, 118, 128, 0.18);
+      --chip-bg: rgba(0, 122, 255, 0.10);
+      --note-bg: rgba(118, 118, 128, 0.10);
+      --hairline: rgba(60, 60, 67, 0.10);
+      --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 10px 28px rgba(0, 0, 0, 0.06);
+      --icon-shadow: 0 6px 16px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.08);
+      --glow: rgba(0, 122, 255, 0.10);
+      --btn-shadow: 0 8px 20px rgba(0, 122, 255, 0.28);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #000000;
+        --card: #1C1C1E;
+        --text: #F5F5F7;
+        --sub: #A1A1A6;
+        --accent: #0A84FF;
+        --accent-press: #0070E0;
+        --secondary-bg: rgba(118, 118, 128, 0.24);
+        --secondary-press: rgba(118, 118, 128, 0.34);
+        --chip-bg: rgba(10, 132, 255, 0.18);
+        --note-bg: rgba(118, 118, 128, 0.20);
+        --hairline: rgba(255, 255, 255, 0.10);
+        --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
+        --icon-shadow: 0 6px 18px rgba(0, 0, 0, 0.6);
+        --glow: rgba(10, 132, 255, 0.16);
+        --btn-shadow: 0 8px 22px rgba(10, 132, 255, 0.24);
+      }
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body { margin: 0; padding: 0; }
+
+    html {
+      -webkit-text-size-adjust: 100%;
+      text-size-adjust: 100%;
+      background: var(--bg);
+      overflow-x: hidden;
+      overflow-x: clip;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Pretendard Variable", "Pretendard",
+        "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif;
+      font-weight: 400;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      -webkit-tap-highlight-color: transparent;
+      overflow-x: hidden;
+    }
+
+    a { color: inherit; -webkit-user-drag: none; }
+
+    .page {
+      position: relative;
+      width: 100%;
+      max-width: 430px;
+      margin: 0 auto;
+      padding: calc(24px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom));
+    }
+
+    /* 상단 은은한 블루 글로우 (애플 앱 스토어 페이지 톤) */
+    .page::before {
+      content: "";
+      position: absolute;
+      left: 50%;
+      top: -120px;
+      width: min(520px, 100vw);
+      height: 360px;
+      transform: translateX(-50%);
+      background: radial-gradient(closest-side, var(--glow), transparent 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .page > * { position: relative; z-index: 1; }
+
+    /* ───────── 헤더 ───────── */
+    .hero { text-align: center; }
+
+    .hero-icons {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+    }
+
+    .hero-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 15px;
+      display: block;
+      box-shadow: var(--icon-shadow);
+      background: #22307A;
+      object-fit: cover;
+    }
+
+    .hero-link { display: block; border-radius: 16px; transition: transform .18s cubic-bezier(.2, .8, .2, 1); }
+    .hero-link:active { transform: scale(0.95); }
+
+    .hero-title {
+      margin: 16px 0 0;
+      font-size: 27px;
+      line-height: 1.2;
+      font-weight: 800;
+      letter-spacing: -0.03em;
+    }
+
+    .hero-sub {
+      margin: 6px 0 0;
+      font-size: 15.5px;
+      font-weight: 500;
+      color: var(--sub);
+      letter-spacing: -0.015em;
+    }
+
+    /* ───────── 카드 ───────── */
+    .cards {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      margin-top: 24px;
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--card-shadow);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .card-icon {
+      flex: none;
+      width: 56px;
+      height: 56px;
+      border-radius: 13px;
+      display: block;
+      background: #22307A;
+      object-fit: cover;
+      box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .card-name { min-width: 0; }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.25;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+    }
+
+    .card-chip {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--chip-bg);
+      color: var(--accent);
+      font-size: 11.5px;
+      font-weight: 700;
+      line-height: 1.2;
+      letter-spacing: 0;
+    }
+
+    .card-desc {
+      margin: 4px 0 0;
+      font-size: 14px;
+      font-weight: 400;
+      color: var(--sub);
+      letter-spacing: -0.01em;
+    }
+
+    .card-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+      margin-top: 15px;
+    }
+
+    .btn {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      min-height: 50px;
+      padding: 13px 16px;
+      border-radius: 15px;
+      text-decoration: none;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      line-height: 1.2;
+      text-align: center;
+      transition: transform .14s cubic-bezier(.2, .8, .2, 1), background-color .14s ease, opacity .14s ease;
+    }
+
+    .btn:active { transform: scale(0.975); }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--on-accent);
+      box-shadow: var(--btn-shadow);
+    }
+
+    .btn-primary:active { background: var(--accent-press); }
+
+    .btn-secondary {
+      background: var(--secondary-bg);
+      color: var(--accent);
+    }
+
+    .btn-secondary:active { background: var(--secondary-press); }
+
+    .btn svg {
+      flex: none;
+      width: 18px;
+      height: 18px;
+      display: block;
+    }
+
+    .btn-primary svg { width: 19px; height: 19px; margin-top: -2px; }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn-primary:hover { filter: brightness(1.05); }
+      .btn-secondary:hover { filter: brightness(0.98); }
+      .social-link:hover { filter: brightness(0.97); }
+    }
+
+    .btn:focus-visible,
+    .social-link:focus-visible,
+    .hero-link:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 3px;
+    }
+
+    /* ───────── 하단 ───────── */
+    .footer {
+      margin-top: 20px;
+      text-align: center;
+    }
+
+    .android-note {
+      display: inline-block;
+      margin: 0;
+      padding: 10px 15px;
+      border-radius: 14px;
+      background: var(--note-bg);
+      color: var(--sub);
+      font-size: 13px;
+      font-weight: 500;
+      line-height: 1.45;
+      letter-spacing: -0.01em;
+      word-break: keep-all;
+    }
+
+    .social {
+      display: flex;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 14px;
+      flex-wrap: wrap;
+    }
+
+    .social-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 8px 14px;
+      min-width: 198px;
+      justify-content: center;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--hairline);
+      color: var(--text);
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 600;
+      letter-spacing: -0.005em;
+      transition: transform .14s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .social-link:active { transform: scale(0.96); }
+
+    .social-link svg {
+      width: 17px;
+      height: 17px;
+      display: block;
+      flex: none;
+      color: var(--text);
+    }
+
+    .social-key {
+      color: var(--sub);
+      font-weight: 500;
+    }
+
+    /* ───────── 등장 모션 (애플식 부드러운 페이드 업) ───────── */
+    @media (prefers-reduced-motion: no-preference) {
+      .rise {
+        animation: rise .62s cubic-bezier(.22, .8, .24, 1) both;
+      }
+      .rise-1 { animation-delay: .04s; }
+      .rise-2 { animation-delay: .10s; }
+      .rise-3 { animation-delay: .16s; }
+      .rise-4 { animation-delay: .22s; }
+      .rise-5 { animation-delay: .28s; }
+    }
+
+    @keyframes rise {
+      from { opacity: 0; transform: translateY(14px); }
+      to   { opacity: 1; transform: translateY(0); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <!-- ───────── 상단: 오탑·오쇼 아이콘 + 오늘 시리즈 ───────── -->
+    <header class="hero">
+      <div class="hero-icons rise rise-1">
+        <a class="hero-link" href="https://oneultop.vercel.app/" aria-label="오늘의탑 웹으로 보기">
+          <img class="hero-icon" src="./icons/icon-192.png" srcset="./icons/icon-192.png 1x, ./icons/icon-512.png 2x"
+               alt="오늘의탑 앱 아이콘" width="64" height="64">
+        </a>
+        <a class="hero-link" href="https://oneulshopping-app.vercel.app/" aria-label="오늘의쇼핑 웹으로 보기">
+          <img class="hero-icon" src="https://oneulshopping-app.vercel.app/icons/icon-192.png" alt="오늘의쇼핑 앱 아이콘" width="64" height="64">
+        </a>
+      </div>
+      <h1 class="hero-title rise rise-2">오늘 시리즈</h1>
+      <p class="hero-sub rise rise-2">오늘의 인기글·쇼핑 랭킹, 무료로 한눈에</p>
+    </header>
+
+    <!-- ───────── 카드 1: 오늘의탑 ───────── -->
+    <section class="cards" aria-label="오늘 시리즈 앱">
+      <article class="card rise rise-3">
+        <div class="card-head">
+          <img class="card-icon" src="./icons/icon-192.png" alt="" width="56" height="56" loading="lazy">
+          <div class="card-name">
+            <div class="card-title-row">
+              <h2 class="card-title">오늘의탑</h2>
+              <span class="card-chip">오탑</span>
+            </div>
+            <p class="card-desc">여러 커뮤니티의 오늘 인기글을 한 화면에</p>
+          </div>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="https://apps.apple.com/kr/app/id6851751349" target="_blank" rel="noopener"
+             aria-label="오늘의탑 App Store에서 무료 다운로드">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M16.365 12.79c-.02-2.31 1.89-3.42 1.975-3.475-1.075-1.57-2.75-1.785-3.345-1.81-1.425-.145-2.78.84-3.505.84-.72 0-1.84-.82-3.02-.795-1.555.025-2.99.905-3.79 2.295-1.615 2.8-.415 6.94 1.16 9.215.77 1.115 1.685 2.365 2.89 2.32 1.16-.045 1.6-.75 3.005-.75 1.4 0 1.795.75 3.02.725 1.25-.025 2.04-1.135 2.805-2.25.885-1.29 1.25-2.54 1.27-2.605-.03-.01-2.43-.93-2.465-3.71z"/>
+              <path d="M13.94 5.66c.64-.775 1.07-1.855.95-2.93-.92.035-2.035.61-2.695 1.385-.59.685-1.11 1.78-.97 2.83 1.025.08 2.075-.52 2.715-1.285z"/>
+            </svg>
+            <span>App Store에서 무료 다운로드</span>
+          </a>
+          <a class="btn btn-secondary" href="https://oneultop.vercel.app/" target="_blank" rel="noopener"
+             aria-label="오늘의탑 웹에서 바로 보기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M3 12h18"/>
+              <path d="M12 3a14.5 14.5 0 0 1 0 18"/>
+              <path d="M12 3a14.5 14.5 0 0 0 0 18"/>
+            </svg>
+            <span>웹에서 바로 보기</span>
+          </a>
+        </div>
+      </article>
+
+      <!-- ───────── 카드 2: 오늘의쇼핑 ───────── -->
+      <article class="card rise rise-4">
+        <div class="card-head">
+          <img class="card-icon" src="https://oneulshopping-app.vercel.app/icons/icon-192.png" alt="" width="56" height="56" loading="lazy">
+          <div class="card-name">
+            <div class="card-title-row">
+              <h2 class="card-title">오늘의쇼핑</h2>
+              <span class="card-chip">오쇼</span>
+            </div>
+            <p class="card-desc">쇼핑몰 인기 상품 랭킹을 한 화면에</p>
+          </div>
+        </div>
+        <div class="card-actions">
+          <a class="btn btn-primary" href="https://apps.apple.com/kr/app/id6851916770" target="_blank" rel="noopener"
+             aria-label="오늘의쇼핑 App Store에서 무료 다운로드">
+            <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
+              <path d="M16.365 12.79c-.02-2.31 1.89-3.42 1.975-3.475-1.075-1.57-2.75-1.785-3.345-1.81-1.425-.145-2.78.84-3.505.84-.72 0-1.84-.82-3.02-.795-1.555.025-2.99.905-3.79 2.295-1.615 2.8-.415 6.94 1.16 9.215.77 1.115 1.685 2.365 2.89 2.32 1.16-.045 1.6-.75 3.005-.75 1.4 0 1.795.75 3.02.725 1.25-.025 2.04-1.135 2.805-2.25.885-1.29 1.25-2.54 1.27-2.605-.03-.01-2.43-.93-2.465-3.71z"/>
+              <path d="M13.94 5.66c.64-.775 1.07-1.855.95-2.93-.92.035-2.035.61-2.695 1.385-.59.685-1.11 1.78-.97 2.83 1.025.08 2.075-.52 2.715-1.285z"/>
+            </svg>
+            <span>App Store에서 무료 다운로드</span>
+          </a>
+          <a class="btn btn-secondary" href="https://oneulshopping-app.vercel.app/" target="_blank" rel="noopener"
+             aria-label="오늘의쇼핑 웹에서 바로 보기">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="9"/>
+              <path d="M3 12h18"/>
+              <path d="M12 3a14.5 14.5 0 0 1 0 18"/>
+              <path d="M12 3a14.5 14.5 0 0 0 0 18"/>
+            </svg>
+            <span>웹에서 바로 보기</span>
+          </a>
+        </div>
+      </article>
+    </section>
+
+    <!-- ───────── 하단 안내 + 소셜 ───────── -->
+    <footer class="footer rise rise-5">
+      <p class="android-note">Android 버전은 출시 준비 중이에요 (웹에서 먼저 이용 가능!)</p>
+      <nav class="social" aria-label="소셜 미디어">
+        <a class="social-link" href="https://www.instagram.com/oneultop.kr/" target="_blank" rel="noopener" aria-label="인스타그램 @oneultop.kr">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="5"/>
+            <circle cx="12" cy="12" r="4"/>
+            <circle cx="17.3" cy="6.7" r="0.9" fill="currentColor" stroke="none"/>
+          </svg>
+          <span class="social-key">Instagram</span>
+          <span>@oneultop.kr</span>
+        </a>
+        <a class="social-link" href="https://www.threads.com/@oneultop.kr" target="_blank" rel="noopener" aria-label="Threads @oneultop.kr">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path d="M12.186 24h-.007c-3.581-.024-6.334-1.205-8.184-3.509C2.35 18.44 1.5 15.586 1.472 12.01v-.017c.03-3.579.879-6.43 2.525-8.482C5.845 1.205 8.6.024 12.18 0h.014c2.746.02 5.043.725 6.826 2.098 1.677 1.29 2.858 3.13 3.509 5.467l-2.04.569c-1.104-3.96-3.898-5.984-8.304-6.015-2.91.022-5.11.936-6.54 2.717C4.307 6.504 3.616 8.914 3.589 12c.027 3.086.718 5.496 2.057 7.164 1.43 1.783 3.631 2.698 6.54 2.717 2.623-.02 4.358-.631 5.8-2.045 1.647-1.613 1.618-3.593 1.09-4.798-.31-.71-.873-1.3-1.634-1.75-.192 1.352-.622 2.446-1.284 3.272-.886 1.102-2.14 1.704-3.73 1.79-1.202.065-2.361-.218-3.259-.801-1.063-.689-1.685-1.74-1.752-2.964-.065-1.19.408-2.285 1.33-3.082.88-.76 2.119-1.207 3.583-1.291a13.853 13.853 0 0 1 3.02.142c-.126-.742-.375-1.332-.75-1.757-.513-.586-1.308-.883-2.359-.89h-.029c-.844 0-1.992.232-2.721 1.32L7.734 7.847c.98-1.454 2.568-2.256 4.478-2.256h.044c3.194.02 5.097 1.975 5.287 5.388.108.046.216.094.321.142 1.49.7 2.58 1.761 3.154 3.07.797 1.82.871 4.79-1.548 7.158-1.85 1.81-4.094 2.628-7.277 2.65Zm1.003-11.69c-.242 0-.487.007-.739.021-1.836.103-2.98.946-2.916 2.143.067 1.256 1.452 1.839 2.784 1.767 1.224-.065 2.818-.543 3.086-3.71a10.5 10.5 0 0 0-2.215-.221z"/>
+          </svg>
+          <span class="social-key">Threads</span>
+          <span>@oneultop.kr</span>
+        </a>
+      </nav>
+    </footer>
+  </main>
+</body>
+</html>
