@@ -1,0 +1,87 @@
+name: 오늘의탑 Threads 자동 발행 (@oneultop.kr)
+
+# 오늘의탑 커뮤니티 인기글을 Threads(@oneultop.kr) 에 하루 2번(08:30 · 19:30 KST) 올린다.
+# - collector/threads_draft.mjs 를 feed 브랜치 원격 feed.json 으로 실행한다(24곳 · 500자 이내 · 민감 필터 내장 · App Store 링크 포함).
+# - 실제 발행은 GitHub Secrets 3개(ENABLE_THREADS_PUBLISH=true, THREADS_USER_ID, THREADS_ACCESS_TOKEN)가
+#   모두 있을 때만 일어난다. 하나라도 없으면 초안만 만들고 종료코드 0으로 끝난다(드라이런).
+# - 수동 실행(workflow_dispatch): dry_run 기본값 true → 체크를 풀어야 실제 발행.
+#   정기 실행(schedule)은 --dry-run=false 로 돌지만, ENABLE_THREADS_PUBLISH 가 true 가 아니면 스크립트가 드라이런으로 안전 종료한다.
+# ※ 이 파일은 .github/workflows/threads-autopost.yml 의 원본 사본이다(워크플로 스코프 없이 푸시할 때는 이 파일을 그 경로로 복사).
+
+on:
+  schedule:
+    # UTC 23:30 = KST 08:30 (아침)
+    - cron: '30 23 * * *'
+    # UTC 10:30 = KST 19:30 (저녁)
+    - cron: '30 10 * * *'
+  workflow_dispatch:
+    inputs:
+      slot:
+        description: '슬롯 (auto = 정기 실행과 같은 시각/크론 기준)'
+        required: false
+        default: auto
+        type: choice
+        options:
+          - auto
+          - morning
+          - evening
+      dry_run:
+        description: '드라이런만 (체크하면 실제 발행 안 함)'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oneultop-threads-autopost
+  cancel-in-progress: false
+
+jobs:
+  threads:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FEED_URL: https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json
+      SLOT_INPUT: ${{ inputs.slot }}
+      DRY_RUN_INPUT: ${{ inputs.dry_run }}
+      EVENT_NAME: ${{ github.event_name }}
+      SCHEDULE_CRON: ${{ github.event.schedule }}
+    steps:
+      - name: 저장소 받기
+        uses: actions/checkout@v4
+
+      - name: Node 22 설정
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Threads 초안 생성 · 발행
+        env:
+          ENABLE_THREADS_PUBLISH: ${{ secrets.ENABLE_THREADS_PUBLISH }}
+          THREADS_USER_ID: ${{ secrets.THREADS_USER_ID }}
+          THREADS_ACCESS_TOKEN: ${{ secrets.THREADS_ACCESS_TOKEN }}
+        run: |
+          set -euo pipefail
+          ARGS=("--feed-url=${FEED_URL}")
+          if [ -n "${SLOT_INPUT}" ] && [ "${SLOT_INPUT}" != "auto" ]; then
+            ARGS+=("--slot=${SLOT_INPUT}")
+          elif [ "${SCHEDULE_CRON}" = "30 23 * * *" ]; then
+            ARGS+=("--slot=morning")
+          elif [ "${SCHEDULE_CRON}" = "30 10 * * *" ]; then
+            ARGS+=("--slot=evening")
+          fi
+          if [ "${EVENT_NAME}" = "schedule" ] || [ "${DRY_RUN_INPUT}" = "false" ]; then
+            ARGS+=("--dry-run=false")
+          fi
+          node collector/threads_draft.mjs "${ARGS[@]}"
+
+      - name: 초안 텍스트 보관 (디버그용)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: threads-draft-${{ github.run_id }}
+          path: downloads/oneultop_threads_sample.txt
+          if-no-files-found: ignore
+          retention-days: 14
