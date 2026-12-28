@@ -155,8 +155,8 @@ def main():
     privacy = open(os.path.join(ROOT, "privacy.html"), encoding="utf-8").read()
     check("privacy.html 분석 도구 '현재 꺼짐 · 수집 0' 안내", "방문·클릭 통계 분석 도구" in privacy and "현재는 분석 도구가 꺼져" in privacy)
     ana = open(os.path.join(ROOT, "js", "analytics.js"), encoding="utf-8").read()
-    check("analytics.js: GA4 슬롯 빈 값 · Vercel auto · 이벤트 4종 래퍼 · no-op",
-          "ga4: ''" in ana and "vercel: 'auto'" in ana and all(k in ana for k in ["trackPageview", "trackThemeClick", "trackSiteClick", "trackPostClick", "trackPlatform", "getPlatform"]))
+    check("analytics.js: GA4 슬롯 빈 값 · Vercel 기본 끔(false) · 이벤트 래퍼 6종 · no-op",
+          "ga4: ''" in ana and "vercel: false" in ana and all(k in ana for k in ["trackPageview", "trackThemeClick", "trackSiteClick", "trackPostClick", "trackPlatform", "getPlatform"]))
     check("collector 통합: collect.mjs applyTopics · crosshot 불용어",
           "applyTopics(withHistory)" in open(os.path.join(REPO, "collector", "collect.mjs"), encoding="utf-8").read()
           and "최근 생각보다 검토 반드시 분들 여성" in open(os.path.join(REPO, "collector", "crosshot.mjs"), encoding="utf-8").read())

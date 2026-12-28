@@ -2,9 +2,9 @@
    오늘의탑 v4.7 — 실시간 방문·클릭 분석기 (무료 · 경량 · 에러 0 · no-op 안전)
    ------------------------------------------------------------
    · 지금은 아무것도 수집하지 않는다 (no-op):
-       - Vercel Web Analytics: 'auto' — Vercel 배포 도메인(*.vercel.app)에서만 /_vercel/insights/script.js 를 로드한다.
-         Vercel 대시보드 → 프로젝트 → Analytics 에서 켜면 그때부터 방문 통계가 잡힌다.
-         (localhost·127.0.0.1·네이티브 앱(ot-app)·기타 도메인에서는 스크립트를 아예 넣지 않는다 → 요청 0)
+       - Vercel Web Analytics: 설정 vercel 은 기본 false(끔 · 요청 0). Vercel 대시보드 → 프로젝트 → Analytics 에서 Enable 한 뒤(그 다음 배포부터 /_vercel/insights/script.js 제공),
+         ANALYTICS_CONFIG.vercel 을 'auto' 로 바꾸면 *.vercel.app 웹 도메인에서만 스크립트를 로드한다. (true = 모든 웹 도메인)
+         ※ Enable 전에 스크립트를 넣으면 콘솔에 404 가 찍히므로 미리 태그를 넣지 않는다.
        - GA4: ANALYTICS_CONFIG.ga4 에 측정 ID('G-XXXXXXXXXX')를 1줄 넣으면 즉시 켜진다. 비어 있으면 비활성 · 요청 0.
    · 두 도구 모두 커스텀 이벤트(pageview·theme_click·site_click·post_click)를 같은 이름으로 받는다.
        - GA4: gtag('event', 이름, { ...파라미터, platform })
@@ -15,11 +15,12 @@
 
 /* ── 설정 슬롯 ───────────────────────────────────────────────────────────────
    ga4      : 비어 있으면 비활성(no-op). 예) 'G-XXXXXXXXXX'
-   vercel   : 'auto' = *.vercel.app 호스트에서만 로드 · true = 항상(웹) · false = 끔
+   vercel   : false = 끔(현재 · 요청 0) · 'auto' = *.vercel.app 웹 도메인에서만 · true = 모든 웹 도메인
+              (Vercel 대시보드 Analytics 에서 Enable → 배포 후 'auto' 로 바꾸면 즉시 작동)
    ---------------------------------------------------------------------------- */
 export const ANALYTICS_CONFIG = {
   ga4: '',
-  vercel: 'auto',
+  vercel: false,
 };
 
 const VERCEL_SCRIPT_SRC = '/_vercel/insights/script.js';
@@ -140,6 +141,7 @@ export function trackPlatform(extra = {}) {
 
 /* ── 초기화 ─────────────────────────────────────────────────────────────── */
 
+/** Vercel Web Analytics 스크립트 로드 — 대시보드에서 Enable 한 뒤(그 다음 배포부터 200) vercel:'auto'|true 로 켠다 */
 function loadVercelScript() {
   try {
     if (typeof document === 'undefined') return false;
@@ -158,18 +160,6 @@ function loadVercelScript() {
     document.head.appendChild(s);
     return true;
   } catch { return false; }
-}
-
-/** Vercel Web Analytics 준비 확인 — 대시보드에서 아직 안 켰으면 /_vercel/insights/script.js 가 404 다.
- *  스크립트 태그를 곧바로 넣으면 콘솔 404 가 찍히므로, HEAD 로 먼저 확인하고 200 일 때만 로드한다.
- *  → 대시보드에서 Analytics 를 켜면(스크립트 제공됨) 다음 방문부터 자동으로 켜진다. */
-async function probeAndLoadVercelScript() {
-  try {
-    const res = await fetch(VERCEL_SCRIPT_SRC, { method: 'HEAD', cache: 'no-store' });
-    if (!res || !res.ok) return;               // 아직 꺼져 있음 — 요청 1회(본문 0)만 하고 조용히 끝
-    if (!state.inited) return;
-    if (loadVercelScript()) state.providers.vercel = true;
-  } catch { /* 오프라인·차단 — 무시 */ }
 }
 
 function loadGa4Script(id) {
@@ -200,7 +190,7 @@ export function initAnalytics(config = ANALYTICS_CONFIG) {
 
     const web = state.platform === 'web';
     const wantVercel = web && (config.vercel === true || (config.vercel === 'auto' && isVercelHost()));
-    if (wantVercel) probeAndLoadVercelScript();   // HEAD 확인 뒤 200 일 때만 로드 (대시보드에서 켜기 전엔 콘솔 404 없음)
+    if (wantVercel) state.providers.vercel = loadVercelScript();   // 기본 false → 요청 0
 
     const gaId = String(config.ga4 || '').trim();
     if (web && isValidGa4Id(gaId)) state.providers.ga4 = loadGa4Script(gaId);
