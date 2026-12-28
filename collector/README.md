@@ -240,14 +240,18 @@ npx cap open ios         # Xcode → Signing & Capabilities → Product > Archiv
 
 ---
 
-## 7. Threads(@oneultop.kr) 글 초안 생성기 — `threads_draft.mjs`
+## 7. Threads(@oneultop.kr) 글 초안 생성기 — `threads_draft.mjs` (v4.8)
 
-`app/data/feed.json` 만 읽어 **500자 이내의 Threads 글 한 편**을 만듭니다(외부 유료 API 0원 · 순수 로컬 로직).
-「지금 화제」 동시 이슈 최대 2개 + 전체 인기 TOP 5(정치·민감·욕설·성인·핫딜·중복 제외, 커뮤니티명·제목·댓글/조회수 포함), 맨 끝에 `더 보기는 프로필 링크 (oneultop.vercel.app)`.
+`app/data/feed.json`(아침 오늘의탑) 또는 오늘의쇼핑 feed(저녁)를 읽어 **500자 이내의 Threads 본문 + 첫 댓글 초안**을 만듭니다(외부 유료 API 0원 · 순수 로컬 로직).
+v4.8 「터지는 멘트」 템플릿: 훅 첫 줄(KST 날짜 % 3 로테이션) → 빈 줄 → 핵심 3개(댓글 수 지표 하나만) → 빈 줄 → 번호 질문 → `(4·5위와 앱 링크는 첫 댓글에)`.
+
+- 본문에는 URL 0개, 고정 사이트 수 문구(`24곳`·`22곳`) 없음. 훅 키워드는 실제 crossHot 키워드가 일반어(아버지·누가 등)가 아닐 때만 쓰고 아니면 폴백 훅.
+- 첫 댓글 초안: 4·5위 + 해당 앱 App Store 링크 + 앱 웹 주소(`oneultop.vercel.app` / `oneulshopping-app.vercel.app`).
+- 길이는 Threads 기준(이모지 4바이트 보수 계산, `threadsLen`)으로 재서 본문·첫 댓글 모두 500자 이하.
 
 ```bash
 # 기본: 지금 시각(KST 정오 전 morning / 이후 evening) 기준 + 드라이런
-node collector/threads_draft.mjs          # 콘솔 출력 + downloads/oneultop_threads_sample.txt 저장
+node collector/threads_draft.mjs          # [본문]·[첫 댓글] 미리보기 + downloads/oneultop_threads_sample.txt 저장
 node collector/threads_draft.mjs --slot morning
 node collector/threads_draft.mjs --slot=evening --out=downloads/custom.txt
 node --test collector/threads_draft.test.mjs
@@ -266,6 +270,7 @@ node --test collector/threads_draft.test.mjs
 ENABLE_THREADS_PUBLISH=true THREADS_USER_ID=... THREADS_ACCESS_TOKEN=... \
   node collector/threads_draft.mjs --slot evening --dry-run=false
 ```
-- 공식 Threads Graph API 2단계: `POST /v1.0/{user-id}/threads`(media_type=TEXT, text) → `POST /v1.0/{user-id}/threads_publish`(creation_id).
-- 워크플로 템플릿: `downloads/threads-post.yml` → 저장소 `.github/workflows/threads-post.yml` 에 올리면 매일 KST **08:15 · 18:15**(UTC `15 23 * * *` · `15 9 * * *`)에 돌고, 기본 `ENABLE_THREADS_PUBLISH: "false"` 라 초안만 Actions 요약에 남깁니다. 토큰 2개를 Secrets에 꽂고 이 한 줄을 `"true"`로 바꾸는 날부터 자동 발행.
+- 공식 Threads Graph API 2단계: `POST /v1.0/{user-id}/threads`(media_type=TEXT, text) → 컨테이너 상태 폴링 → `POST /v1.0/{user-id}/threads_publish`(creation_id).
+- 본문 발행 성공 뒤 `reply_to_id=<본문 id>` 로 첫 댓글을 한 번 더 발행합니다. `threads_manage_replies` 권한이 없으면 경고 로그(`[threads_draft] 첫 댓글 생략(권한 확인 필요): …`)만 남기고 **종료코드 0**(본문 성공 유지).
+- 워크플로: `.github/workflows/threads-autopost.yml` (원본 사본 `collector/threads-autopost.workflow.yml`) — 매일 KST 08:30·19:30.
 - 필터: 앱의 정치·민감·욕설 숨기기 기준(`app/js/app.js SENSITIVE_RE`) + Threads용 보강(시국·성인 표현, 에펨 `유머 - 이슈` 게시판, 핫딜) → 후보에서 제외.
