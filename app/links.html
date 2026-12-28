@@ -397,17 +397,37 @@
       }
     }
   </style>
+
+  <!-- GA4 (G-LJ6RM81GMV · 오늘의탑 웹 스트림) — 인스타·쓰레드 유입 방문과 버튼 클릭 익명 집계 -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-LJ6RM81GMV"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag() { window.dataLayer.push(arguments); }
+    gtag('js', new Date());
+    gtag('config', 'G-LJ6RM81GMV');
+    document.addEventListener('click', function (e) {
+      try {
+        var a = e.target && e.target.closest ? e.target.closest('a[data-ga-event]') : null;
+        if (!a) return;
+        var params = { event_category: 'button', link_url: a.href };
+        if (a.dataset.gaApp) params.app = a.dataset.gaApp;
+        gtag('event', a.dataset.gaEvent, params);
+      } catch (_) {}
+    }, true);
+  </script>
 </head>
 <body>
   <main class="page">
     <!-- ───────── 상단: 오탑·오쇼 아이콘 + 오늘 시리즈 ───────── -->
     <header class="hero">
       <div class="hero-icons rise rise-1">
-        <a class="hero-link" href="https://oneultop.vercel.app/" aria-label="오늘의탑 웹으로 보기">
+        <a class="hero-link" href="https://oneultop.vercel.app/" aria-label="오늘의탑 웹으로 보기"
+           data-ga-event="web_click" data-ga-app="oneultop">
           <img class="hero-icon" src="./icons/icon-192.png" srcset="./icons/icon-192.png 1x, ./icons/icon-512.png 2x"
                alt="오늘의탑 앱 아이콘" width="64" height="64">
         </a>
-        <a class="hero-link" href="https://oneulshopping-app.vercel.app/" aria-label="오늘의쇼핑 웹으로 보기">
+        <a class="hero-link" href="https://oneulshopping-app.vercel.app/" aria-label="오늘의쇼핑 웹으로 보기"
+           data-ga-event="web_click" data-ga-app="oneulshopping">
           <img class="hero-icon" src="https://oneulshopping-app.vercel.app/icons/icon-192.png" alt="오늘의쇼핑 앱 아이콘" width="64" height="64">
         </a>
       </div>
@@ -430,6 +450,7 @@
         </div>
         <div class="card-actions">
           <a class="btn btn-primary" href="https://apps.apple.com/kr/app/id6851751349" target="_blank" rel="noopener"
+             data-ga-event="appstore_click" data-ga-app="oneultop"
              aria-label="오늘의탑 App Store에서 무료 다운로드">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M16.365 12.79c-.02-2.31 1.89-3.42 1.975-3.475-1.075-1.57-2.75-1.785-3.345-1.81-1.425-.145-2.78.84-3.505.84-.72 0-1.84-.82-3.02-.795-1.555.025-2.99.905-3.79 2.295-1.615 2.8-.415 6.94 1.16 9.215.77 1.115 1.685 2.365 2.89 2.32 1.16-.045 1.6-.75 3.005-.75 1.4 0 1.795.75 3.02.725 1.25-.025 2.04-1.135 2.805-2.25.885-1.29 1.25-2.54 1.27-2.605-.03-.01-2.43-.93-2.465-3.71z"/>
@@ -438,6 +459,7 @@
             <span>App Store에서 무료 다운로드</span>
           </a>
           <a class="btn btn-secondary" href="https://oneultop.vercel.app/" target="_blank" rel="noopener"
+             data-ga-event="web_click" data-ga-app="oneultop"
              aria-label="오늘의탑 웹에서 바로 보기">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9"/>
@@ -464,6 +486,7 @@
         </div>
         <div class="card-actions">
           <a class="btn btn-primary" href="https://apps.apple.com/kr/app/id6851916770" target="_blank" rel="noopener"
+             data-ga-event="appstore_click" data-ga-app="oneulshopping"
              aria-label="오늘의쇼핑 App Store에서 무료 다운로드">
             <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
               <path d="M16.365 12.79c-.02-2.31 1.89-3.42 1.975-3.475-1.075-1.57-2.75-1.785-3.345-1.81-1.425-.145-2.78.84-3.505.84-.72 0-1.84-.82-3.02-.795-1.555.025-2.99.905-3.79 2.295-1.615 2.8-.415 6.94 1.16 9.215.77 1.115 1.685 2.365 2.89 2.32 1.16-.045 1.6-.75 3.005-.75 1.4 0 1.795.75 3.02.725 1.25-.025 2.04-1.135 2.805-2.25.885-1.29 1.25-2.54 1.27-2.605-.03-.01-2.43-.93-2.465-3.71z"/>
@@ -472,6 +495,7 @@
             <span>App Store에서 무료 다운로드</span>
           </a>
           <a class="btn btn-secondary" href="https://oneulshopping-app.vercel.app/" target="_blank" rel="noopener"
+             data-ga-event="web_click" data-ga-app="oneulshopping"
              aria-label="오늘의쇼핑 웹에서 바로 보기">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <circle cx="12" cy="12" r="9"/>

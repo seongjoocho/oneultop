@@ -1,15 +1,16 @@
 /* ============================================================
    오늘의탑 v4.7 — 실시간 방문·클릭 분석기 (무료 · 경량 · 에러 0 · no-op 안전)
    ------------------------------------------------------------
-   · 지금은 아무것도 수집하지 않는다 (no-op):
-       - Vercel Web Analytics: 설정 vercel 은 기본 false(끔 · 요청 0). Vercel 대시보드 → 프로젝트 → Analytics 에서 Enable 한 뒤(그 다음 배포부터 /_vercel/insights/script.js 제공),
+   · GA4 (2026-12-28 활성화 · 측정 ID 'G-LJ6RM81GMV' · 웹 스트림 1개):
+       - ANALYTICS_CONFIG.ga4 에 측정 ID('G-XXXXXXXXXX')를 1줄 넣으면 즉시 켜진다. 비어 있으면 비활성 · 요청 0.
+       - 웹(oneultop.vercel.app)과 앱 웹뷰(Capacitor iOS/Android)에서 같은 gtag.js 를 로드하고, 모든 이벤트에
+         platform('web'|'ios'|'android') 파라미터를 붙여 한 스트림에서 구분 집계한다.
+   · Vercel Web Analytics: 설정 vercel 은 기본 false(끔 · 요청 0 · 현재 유지). Vercel 대시보드 → 프로젝트 → Analytics 에서 Enable 한 뒤(그 다음 배포부터 /_vercel/insights/script.js 제공),
          ANALYTICS_CONFIG.vercel 을 'auto' 로 바꾸면 *.vercel.app 웹 도메인에서만 스크립트를 로드한다. (true = 모든 웹 도메인)
-         ※ Enable 전에 스크립트를 넣으면 콘솔에 404 가 찍히므로 미리 태그를 넣지 않는다.
-       - GA4: ANALYTICS_CONFIG.ga4 에 측정 ID('G-XXXXXXXXXX')를 1줄 넣으면 즉시 켜진다. 비어 있으면 비활성 · 요청 0.
+         ※ Enable 전에 스크립트를 넣으면 콘솔에 404 가 찍으므로 미리 태그를 넣지 않는다.
    · 두 도구 모두 커스텀 이벤트(pageview·theme_click·site_click·post_click)를 같은 이름으로 받는다.
        - GA4: gtag('event', 이름, { ...파라미터, platform })
        - Vercel: va('event', { name, data: { ...파라미터, platform } })  (Vercel 커스텀 이벤트는 Pro 이상 플랜에서 집계)
-   · 앱(iOS/Android)은 웹 스크립트를 쓰지 않는다 — 이벤트 파라미터에 platform('web'|'ios'|'android') 만 표기한다.
    · 어떤 실패(스크립트 차단·미지원 브라우저)에도 예외를 밖으로 내보내지 않는다.
    ============================================================ */
 
@@ -19,7 +20,7 @@
               (Vercel 대시보드 Analytics 에서 Enable → 배포 후 'auto' 로 바꾸면 즉시 작동)
    ---------------------------------------------------------------------------- */
 export const ANALYTICS_CONFIG = {
-  ga4: '',
+  ga4: 'G-LJ6RM81GMV',
   vercel: false,
 };
 
@@ -192,8 +193,9 @@ export function initAnalytics(config = ANALYTICS_CONFIG) {
     const wantVercel = web && (config.vercel === true || (config.vercel === 'auto' && isVercelHost()));
     if (wantVercel) state.providers.vercel = loadVercelScript();   // 기본 false → 요청 0
 
+    // GA4 는 웹·앱 웹뷰 모두에서 로드 — 이벤트마다 platform('web'|'ios'|'android') 파라미터로 구분한다
     const gaId = String(config.ga4 || '').trim();
-    if (web && isValidGa4Id(gaId)) state.providers.ga4 = loadGa4Script(gaId);
+    if (isValidGa4Id(gaId)) state.providers.ga4 = loadGa4Script(gaId);
 
     try {
       window.__otopAnalytics = api;

@@ -1,6 +1,8 @@
 /* ============================================================
    오늘의탑 v4.7 — 앱 로직 (순수 ES 모듈, 의존성 없음)
-   - v4.7: 주제 카테고리 B안 + '지금 화제' 노이즈 청소 + 실시간 방문·클릭 분석기(no-op 기본) · ?v=470
+   - v4.7: 주제 카테고리 B안 + '지금 화제' 노이즈 청소 + 실시간 방문·클릭 분석기 · ?v=471
+           · 분석기(analytics.js): GA4 활성화(G-LJ6RM81GMV · 웹·앱 platform 구분) + Vercel Web Analytics 슬롯(기본 false) · ?v=471
+           · (v4.7.0 ?v=470) 주제 카테고리 B안 + '지금 화제' 노이즈 청소 + 분석기 no-op 기본
            · 상단 칩 바 = 주제 10개(+기타 · 0건 자동 숨김, 이모지 포함 · 칩엔 숫자 없이 선택 시 상태줄에 '연애·결혼 140건')
            · ∨ 시트 = 25곳 '커뮤니티별 보기' · 주제(state.theme) × 커뮤니티(state.site) AND 결합 · 기존 키워드 필터(state.topic)와 분리
            · 0토큰 주제 분류기(topic_classifier.js): feed.json 에 topic 이 없어도 앱에서 즉시 분류(1,210건 기준 · 기타 2.0%)
@@ -61,9 +63,9 @@
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
    ============================================================ */
 
-/* v4.7 — 0토큰 주제 분류기(수집기 collector/topic_classifier.mjs 와 같은 파일) · 분석기(no-op 안전) */
+/* v4.7 — 0토큰 주제 분류기(수집기 collector/topic_classifier.mjs 와 같은 파일) · 분석기(GA4 활성화 · no-op 안전) */
 import { TOPICS, OTHER_TOPIC, TOPIC_MAP, TOPIC_LIST, classifyTopic, isHotdealItem } from './topic_classifier.js?v=470';
-import { initAnalytics, trackPageview, trackThemeClick, trackSiteClick, trackPostClick } from './analytics.js?v=470';
+import { initAnalytics, trackPageview, trackThemeClick, trackSiteClick, trackPostClick } from './analytics.js?v=471';
 
 const FEED_URL_LOCAL = './data/feed.json';
 const SAVED_KEY = 'oneultop.saved.v1';
