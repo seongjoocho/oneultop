@@ -2,20 +2,27 @@
 /**
  * 오늘의탑 — Threads(@oneultop.kr) 자동 글 초안 생성기 (외부 유료 API 0원 · 순수 로컬 로직)
  * ---------------------------------------------------------------------------------------
- * app/data/feed.json 만 읽어서
+ * app/data/feed.json(또는 feed 브랜치 원격 feed.json)을 읽어서
  *   ① 「지금 화제」 동시 이슈(최대 2개)  ② 전체 인기 TOP 5
- * 를 담은 500자 이내의 Threads 글 한 편을 만든다.
+ * 를 담은 500자 이내의 Threads 글 한 편을 만든다(맨 끝에 iOS 앱 다운로드 링크 포함).
  *
  * - 기본 동작은 항상 드라이런(dry-run): 콘솔 출력 + downloads/oneultop_threads_sample.txt 저장.
  * - 실제 발행은 아래 3개가 "모두" 준비되고 --dry-run=false(--publish) 로 실행했을 때만
  *   공식 Threads Graph API(v1.0)를 호출한다. 하나라도 없으면 조용히 드라이런으로 끝난다(종료코드 0).
  *       ENABLE_THREADS_PUBLISH=true   THREADS_USER_ID=...   THREADS_ACCESS_TOKEN=...
  *
- * 사용법:
+ * 사용법(v4.6 — 24곳 · App Store 링크 · feed 브랜치 원격 JSON 지원):
  *   node collector/threads_draft.mjs                         # 지금 시각 기준 아침/저녁 자동 + 드라이런
  *   node collector/threads_draft.mjs --slot morning          # slot 강제
+ *   node collector/threads_draft.mjs --feed-url=https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json
  *   node collector/threads_draft.mjs --slot=evening --dry-run=false   # (환경변수 3개 있을 때만 실제 발행)
  *   node collector/threads_draft.mjs --out=downloads/custom.txt
+ *
+ * feed.json 읽는 순서
+ *   ① --feed-url 이 있으면 원격 우선(실패하면 로컬로 폴백)
+ *   ② --feed(로컬 경로)만 있으면 네트워크를 타지 않는다
+ *   ③ 둘 다 없으면 로컬 app/data/feed.json 을 읽고, 없거나 60분(LOCAL_FEED_MAX_AGE_MIN)보다
+ *      오래됐으면 feed 브랜치 원격 JSON 으로 폴백한다(원격 실패 시 로컬 유지).
  */
 
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -26,10 +33,15 @@ import { CROSS_STOPWORDS } from './crosshot.mjs';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, '..');
 export const DEFAULT_FEED_PATH = path.resolve(REPO_ROOT, 'app', 'data', 'feed.json');
+export const DEFAULT_FEED_URL = 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json';
 export const DEFAULT_OUT_NAME = 'oneultop_threads_sample.txt';
 export const MAX_CHARS = 500;
-export const PROFILE_LINE = '더 보기는 프로필 링크 (oneultop.vercel.app)';
-export const DEFAULT_SITE_COUNT = 14;
+export const APP_STORE_URL = 'https://apps.apple.com/kr/app/id6851751349';
+export const APP_STORE_LINE = `앱 다운로드: ${APP_STORE_URL}`;
+export const PROFILE_LINE = `${APP_STORE_LINE}\n더 보기는 프로필 링크 (oneultop.vercel.app)`;
+export const DEFAULT_SITE_COUNT = 24;
+/* 로컬 app/data/feed.json 이 이보다 오래되면(--feed / --feed-url 미지정 시) feed 브랜치 원격 JSON 으로 폴백 */
+export const LOCAL_FEED_MAX_AGE_MIN = 60;
 export const TOP_N = 5;
 export const MAX_TOPICS = 2;
 export const GRAPH_BASE = 'https://graph.threads.net/v1.0';
@@ -112,6 +124,10 @@ export function cleanTitle(raw) {
     .replace(/^\s*(?:ㅇㅎ|ㅇㅎㅂ|ㅆㄷ)\s*[)）]\s*/g, '')
     .replace(/\.(?:jpg|jpeg|png|gif|webp|mp4|mov|webm|m4v|manhwa)\b/gi, '')
     .replace(/[ㅋㅎ]{2,}/g, '')
+    /* v4.6 — 원문 제목에 섞인 마크다운 기호(* _ ` # >)는 평문으로 정리(< >는 낫표로 바꿔 제목 느낌 유지) */
+    .replace(/</g, '〈')
+    .replace(/>/g, '〉')
+    .replace(/[*_`#]/g, ' ')
     .replace(/\s+/g, ' ')
     .replace(/^[\s\-–—:·.,]+/, '')
     .replace(/[\s\-–—:·.,]+$/, '')
@@ -452,10 +468,97 @@ export async function publishThread(text, { env = process.env, fetchImpl = globa
   return { ok: true, id: published.id, creationId: created.id };
 }
 
+/* ────────────────────────── feed 읽기 (로컬 · feed 브랜치 원격 · 폴백) ────────────────────────── */
+
+/** feed.meta.updatedAt 기준 지난 시간(분). 시각이 없으면 null */
+export function feedAgeMinutes(feed, now = new Date()) {
+  const t = Date.parse(feed?.meta?.updatedAt ?? '');
+  const n = now instanceof Date ? now.getTime() : Date.parse(now);
+  if (!Number.isFinite(t) || !Number.isFinite(n)) return null;
+  return (n - t) / 60000;
+}
+
+/** 로컬 feed 가 오래됐거나(> maxAgeMin) updatedAt 이 없으면 true */
+export function isLocalFeedStale(feed, now = new Date(), maxAgeMin = LOCAL_FEED_MAX_AGE_MIN) {
+  const age = feedAgeMinutes(feed, now);
+  if (age == null) return true;
+  return age > maxAgeMin;
+}
+
+/** feed 브랜치 raw JSON 받아오기 (실패하면 throw) */
+export async function fetchFeed(url, { fetchImpl = globalThis.fetch, timeoutMs = 20000 } = {}) {
+  if (typeof fetchImpl !== 'function') throw new Error('fetch를 쓸 수 없습니다');
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(timeoutMs)
+    : undefined;
+  const res = await fetchImpl(url, { headers: { accept: 'application/json' }, signal });
+  if (!res || !res.ok) throw new Error(`HTTP ${res?.status ?? '?'}`);
+  const feed = await res.json();
+  if (!feed || typeof feed !== 'object' || !Array.isArray(feed.items)) throw new Error('feed 형식이 아닙니다(items 없음)');
+  return feed;
+}
+
+/**
+ * feed.json 로딩.
+ *   ① feedUrl 명시(urlGiven)  → 원격 우선, 실패하면 로컬 폴백
+ *   ② feedGiven(로컬 경로 지정) → 네트워크를 타지 않는다
+ *   ③ 둘 다 없음 → 로컬이 신선하면 로컬, 없거나 오래됐으면 DEFAULT_FEED_URL 원격 → 실패 시 로컬 폴백
+ * @returns {Promise<{ok: boolean, feed: object|null, source: 'local'|'remote'|null, url?: string, path?: string, fallback?: boolean, errors: string[]}>}
+ */
+export async function loadFeed({
+  feedPath = DEFAULT_FEED_PATH,
+  feedUrl = null,
+  feedGiven = false,
+  urlGiven = false,
+  now = new Date(),
+  maxAgeMin = LOCAL_FEED_MAX_AGE_MIN,
+  fetchImpl = globalThis.fetch,
+} = {}) {
+  const errors = [];
+  const tryRemote = async (url) => {
+    try {
+      const feed = await fetchFeed(url, { fetchImpl });
+      return { ok: true, feed, source: 'remote', url, errors };
+    } catch (err) {
+      errors.push(`원격 feed 실패: ${url} (${err?.message || err})`);
+      return null;
+    }
+  };
+  const tryLocal = () => {
+    try {
+      const feed = JSON.parse(readFileSync(feedPath, 'utf8'));
+      if (!feed || typeof feed !== 'object') throw new Error('JSON 객체가 아닙니다');
+      return { ok: true, feed, source: 'local', path: feedPath, errors };
+    } catch (err) {
+      errors.push(`로컬 feed 실패: ${feedPath} (${err?.message || err})`);
+      return null;
+    }
+  };
+
+  if (urlGiven && feedUrl) {
+    const remote = await tryRemote(feedUrl);
+    if (remote) return remote;
+    const local = tryLocal();
+    if (local) return { ...local, fallback: true, errors };
+    return { ok: false, feed: null, source: null, errors };
+  }
+  if (feedGiven) {
+    const local = tryLocal();
+    if (local) return local;
+    return { ok: false, feed: null, source: null, errors };
+  }
+  const local = tryLocal();
+  if (local && !isLocalFeedStale(local.feed, now, maxAgeMin)) return local;
+  const remote = await tryRemote(feedUrl || DEFAULT_FEED_URL);
+  if (remote) return remote;
+  if (local) return { ...local, fallback: true, errors };
+  return { ok: false, feed: null, source: null, errors };
+}
+
 /* ────────────────────────── CLI ────────────────────────── */
 
 export function parseArgs(argv = []) {
-  const out = { slot: null, dryRun: true, out: null, feed: null, help: false };
+  const out = { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, help: false };
   const tokens = argv.map(String);
   for (let i = 0; i < tokens.length; i++) {
     const a = tokens[i];
@@ -468,6 +571,8 @@ export function parseArgs(argv = []) {
     else if (a === '--out') out.out = tokens[++i] ?? null;
     else if (a.startsWith('--feed=')) out.feed = a.slice('--feed='.length);
     else if (a === '--feed') out.feed = tokens[++i] ?? null;
+    else if (a.startsWith('--feed-url=')) out.feedUrl = a.slice('--feed-url='.length);
+    else if (a === '--feed-url') out.feedUrl = tokens[++i] ?? null;
   }
   return out;
 }
@@ -475,7 +580,8 @@ export function parseArgs(argv = []) {
 function usage() {
   return [
     '오늘의탑 Threads 초안 생성기 (기본 드라이런)',
-    '  node collector/threads_draft.mjs [--slot morning|evening] [--dry-run | --dry-run=false] [--out=경로] [--feed=경로]',
+    '  node collector/threads_draft.mjs [--slot morning|evening] [--dry-run | --dry-run=false] [--out=경로] [--feed=경로] [--feed-url=URL]',
+    `  원격 feed: ${DEFAULT_FEED_URL}`, 
     '  실제 발행: --dry-run=false + ENABLE_THREADS_PUBLISH=true + THREADS_USER_ID + THREADS_ACCESS_TOKEN',
   ].join('\n');
 }
@@ -491,14 +597,26 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   const feedPath = args.feed ? path.resolve(args.feed) : DEFAULT_FEED_PATH;
   const now = typeof deps.now === 'function' ? deps.now() : new Date();
 
-  let feed = null;
-  try {
-    feed = JSON.parse(readFileSync(feedPath, 'utf8'));
-  } catch (err) {
-    stderr(`[threads_draft] feed.json을 읽지 못했습니다: ${feedPath} (${err?.message || err})`);
+  const loaded = await loadFeed({
+    feedPath,
+    feedUrl: args.feedUrl ? String(args.feedUrl).trim() : null,
+    feedGiven: Boolean(args.feed),
+    urlGiven: Boolean(args.feedUrl && String(args.feedUrl).trim()),
+    now,
+    fetchImpl: deps.fetchImpl,
+  });
+  if (!loaded.ok) {
+    stderr(`[threads_draft] feed.json을 읽지 못했습니다: ${loaded.errors?.join(' / ') || feedPath}`);
     return 0; // 드라이런 안전 종료
   }
-
+  const feed = loaded.feed;
+  const feedStamp = feed?.meta?.updatedAtKst || feed?.meta?.updatedAt || '시각 없음';
+  if (loaded.source === 'remote') {
+    stdout(`[threads_draft] feed 출처: 원격 feed 브랜치 (${loaded.url}) · ${feedStamp} · ${Array.isArray(feed?.items) ? feed.items.length : 0}건`);
+  } else {
+    stdout(`[threads_draft] feed 출처: 로컬${loaded.fallback ? ' 폴백' : ''} (${loaded.path}) · ${feedStamp} · ${Array.isArray(feed?.items) ? feed.items.length : 0}건`);
+  }
+  if (loaded.fallback && loaded.errors?.length) stdout(`[threads_draft] 원격 실패 사유: ${loaded.errors.join(' / ')}`);
   const result = buildPost(feed, { slot: args.slot || undefined, now });
   if (!result.ok) {
     stdout(`[threads_draft] 초안 없음: ${result.reason}`);

@@ -6,8 +6,13 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import {
   DEFAULT_FEED_PATH,
+  DEFAULT_FEED_URL,
+  DEFAULT_SITE_COUNT,
+  APP_STORE_URL,
+  APP_STORE_LINE,
   PROFILE_LINE,
   MAX_CHARS,
+  LOCAL_FEED_MAX_AGE_MIN,
   SENSITIVE_RE,
   autoSlot,
   normalizeSlot,
@@ -23,6 +28,10 @@ import {
   shouldPublish,
   resolvePublishMode,
   publishThread,
+  feedAgeMinutes,
+  isLocalFeedStale,
+  fetchFeed,
+  loadFeed,
   parseArgs,
   main,
   GRAPH_BASE,
@@ -317,7 +326,7 @@ test('publishThread: 가드가 켜지면 Graph API 2단계(컨테이너 생성 �
 });
 
 test('parseArgs: 슬롯·드라이런 옵션 해석', () => {
-  assert.deepEqual(parseArgs([]), { slot: null, dryRun: true, out: null, feed: null, help: false });
+  assert.deepEqual(parseArgs([]), { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, help: false });
   assert.equal(parseArgs(['--slot', 'morning']).slot, 'morning');
   assert.equal(parseArgs(['--slot=evening']).slot, 'evening');
   assert.equal(parseArgs(['--dry-run']).dryRun, true);
@@ -325,6 +334,9 @@ test('parseArgs: 슬롯·드라이런 옵션 해석', () => {
   assert.equal(parseArgs(['--publish']).dryRun, false);
   assert.equal(parseArgs(['--out=/tmp/a.txt']).out, '/tmp/a.txt');
   assert.equal(parseArgs(['--out', '/tmp/b.txt']).out, '/tmp/b.txt');
+  assert.equal(parseArgs([`--feed-url=${DEFAULT_FEED_URL}`]).feedUrl, DEFAULT_FEED_URL);
+  assert.equal(parseArgs(['--feed-url', 'https://x.test/z.json']).feedUrl, 'https://x.test/z.json');
+  assert.equal(parseArgs(['--feed=/tmp/f.json']).feed, '/tmp/f.json');
 });
 
 test('main: 기본 드라이런 — 콘솔 출력 + 샘플 파일 저장, 환경변수 없어도 종료코드 0, fetch 호출 0', async () => {
@@ -392,6 +404,259 @@ test('main: feed가 없거나 비어도 예외 없이 코드 0', async () => {
     assert.ok(logs.join('\n').includes('초안 없음'));
     const code2 = await main(['--slot=evening', `--feed=${path.join(dir, 'missing.json')}`], {}, { stdout: () => {}, stderr: () => {} });
     assert.equal(code2, 0);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+/* ──────────────── v4.6: 24곳 · App Store 링크 · feed 브랜치 원격 JSON ──────────────── */
+
+const makeFeed = (title, updatedAt = '2026-12-28T01:16:04.944Z') => ({
+  meta: { sites: Array.from({ length: 24 }, (_, i) => ({ id: `s${i}` })), updatedAt },
+  items: [{ id: 'r1', site: 's0', short: '원격', title, comments: 100, views: 2000 }],
+});
+
+test('v4.6 기본값: 사이트 24곳 · App Store 링크가 마무리 문구에 포함', () => {
+  assert.equal(DEFAULT_SITE_COUNT, 24);
+  assert.equal(APP_STORE_URL, 'https://apps.apple.com/kr/app/id6851751349');
+  assert.equal(DEFAULT_FEED_URL, 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json');
+  assert.ok(PROFILE_LINE.startsWith(APP_STORE_LINE));
+  assert.ok(PROFILE_LINE.includes(APP_STORE_URL));
+  assert.ok(PROFILE_LINE.endsWith('더 보기는 프로필 링크 (oneultop.vercel.app)'));
+  assert.ok([...PROFILE_LINE].length < 100, '마무리 문구가 500자 예산을 잡아먹지 않는다');
+  // meta.sites 가 없고 항목에도 site 가 없으면 DEFAULT_SITE_COUNT(24)로 쓴다
+  const res = buildPost({ meta: {}, items: [{ id: '1', title: '제목만 있는 글', comments: 5 }] }, { slot: 'morning' });
+  assert.equal(res.ok, true);
+  assert.equal(res.meta.siteCount, 24);
+  assert.ok(res.text.startsWith('오늘 아침 24곳에서 같이 터진 글 1개'), res.text.split('\n')[0]);
+  assert.ok(res.text.includes(APP_STORE_URL));
+});
+
+test('실제 feed.json: 아침·저녁 초안 모두 App Store URL 포함, 24곳, 500자 이하', () => {
+  const feed = realFeed();
+  assert.equal(feed.meta.sites.length, 24);
+  for (const slot of ['morning', 'evening']) {
+    const res = buildPost(feed, { slot, now: new Date('2026-12-28T01:00:00Z') });
+    assert.equal(res.ok, true);
+    assert.ok(res.text.includes(APP_STORE_URL), 'App Store URL 누락');
+    assert.ok(res.text.trimEnd().endsWith(PROFILE_LINE), '맨 끝 마무리 문구');
+    assert.ok(res.text.startsWith(`오늘 ${slot === 'morning' ? '아침' : '저녁'} 24곳에서 같이 터진 글 `));
+    assert.ok(res.meta.charCount <= MAX_CHARS, `${res.meta.charCount}자`);
+    assertCleanThread(res.text);
+  }
+  // 제목이 아주 길어도 App Store URL 을 끝까지 지키며 500자 이하로 줄인다
+  const longItems = Array.from({ length: 8 }, (_, i) => ({
+    id: `L${i}`,
+    site: `s${i}`,
+    short: `커${i}`,
+    title: `아주 긴 제목 문장이 계속 이어지는 상황 ${'가나다라마바사아자차카타파하 '.repeat(6)}${i}`,
+    comments: 5000 - i * 10,
+    views: 999999 - i * 100,
+  }));
+  const longRes = buildPost({ meta: { sites: longItems.map((it) => ({ id: it.site })) }, items: longItems }, { slot: 'evening' });
+  assert.equal(longRes.ok, true);
+  assert.ok([...longRes.text].length <= MAX_CHARS, `${[...longRes.text].length}자`);
+  assert.ok(longRes.text.includes(APP_STORE_URL));
+  assert.ok(longRes.text.trimEnd().endsWith(PROFILE_LINE));
+  assertCleanThread(longRes.text);
+});
+
+test('cleanTitle: 제목 속 마크다운 기호(* _ ` # >)는 평문으로 정리(< >는 낫표)', () => {
+  assert.equal(cleanTitle('800억 대작 <천천히 강렬하게> 성적'), '800억 대작 〈천천히 강렬하게〉 성적');
+  assert.equal(cleanTitle('C# *추천* _테스트_ `코드`'), 'C 추천 테스트 코드');
+  const feed = {
+    meta: { sites: [{ id: 'a' }] },
+    items: [{ id: '1', site: 'a', short: '커', title: '> 인용 *별표* 제목 #태그', comments: 5, views: 100 }],
+  };
+  const res = buildPost(feed, { slot: 'evening' });
+  assert.equal(res.ok, true);
+  assert.ok(!/[*_`>#]|\[.*?\]\(.*?\)/.test(res.text.replace(PROFILE_LINE, '')), res.text);
+});
+
+test('민감 필터: 정치·사건·성인·욕설 키워드가 제목이면 후보에서 빠진다', () => {
+  const blocked = [
+    '[속보] 대통령 탄핵 국회 표결',
+    '이재명 재판 결과',
+    '조희대 사법부 발언',
+    '여당 지지율 급락',
+    '성폭행 사건 피해자',
+    'ㅅㅅ 후기',
+    '윤석열 구속 기소',
+    '국민의힘 의원 발언',
+  ];
+  const allowed = ['오늘 점심 메뉴 추천', '신형 노트북 가격 인하', '주말 축구 경기 결과'];
+  for (const t of blocked) assert.ok(SENSITIVE_RE.test(t), `민감 필터를 통과함: ${t}`);
+  for (const t of allowed) assert.ok(!SENSITIVE_RE.test(t), `민감하지 않은데 걸림: ${t}`);
+  const items = [
+    ...blocked.map((t, i) => ({ id: `s${i}`, site: 'theqoo', short: '더쿠', title: t, comments: 5000 - i })),
+    { id: 'ok', site: 'theqoo', short: '더쿠', title: '오늘 점심 메뉴 추천', comments: 10, views: 500 },
+  ];
+  const res = buildPost({ meta: { sites: Array.from({ length: 24 }, () => ({ id: 'theqoo' })) }, items }, { slot: 'morning' });
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.meta.posts.map((p) => p.id), ['ok']);
+  assert.ok(!/대통령|탄핵|이재명|조희대|성폭행|ㅅㅅ|윤석열|국민의힘/.test(res.text));
+});
+
+test('feed 나이·신선도: updatedAt 기준, 60분 초과면 오래된 것 / updatedAt 없으면 오래된 것', () => {
+  const feed = { meta: { updatedAt: '2026-12-28T00:46:05.227Z' }, items: [] };
+  assert.equal(Math.round(feedAgeMinutes(feed, new Date('2026-12-28T01:16:05.227Z'))), 30);
+  assert.equal(feedAgeMinutes({ meta: {} }, new Date()), null);
+  assert.equal(LOCAL_FEED_MAX_AGE_MIN, 60);
+  assert.equal(isLocalFeedStale(feed, new Date('2026-12-28T01:16:00Z')), false);
+  assert.equal(isLocalFeedStale(feed, new Date('2026-12-28T01:46:00Z')), false); // 정확히 60분 이하는 신선
+  assert.equal(isLocalFeedStale(feed, new Date('2026-12-28T01:47:00Z')), true); // 60분 초과
+  assert.equal(isLocalFeedStale({ meta: {} }, new Date()), true); // updatedAt 없음
+});
+
+test('fetchFeed: 원격 JSON 파싱, HTTP 오류·형식 오류·네트워크 오류는 throw', async () => {
+  const seen = [];
+  const okFetch = async (url, init) => {
+    seen.push({ url, init });
+    return { ok: true, status: 200, json: async () => ({ meta: { updatedAt: '2026-12-28T01:16:04.944Z' }, items: [{ id: '1' }] }) };
+  };
+  const feed = await fetchFeed(DEFAULT_FEED_URL, { fetchImpl: okFetch });
+  assert.equal(feed.items.length, 1);
+  assert.equal(seen[0].url, DEFAULT_FEED_URL);
+  await assert.rejects(fetchFeed('https://x.test/a.json', { fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) }) }), /HTTP 503/);
+  await assert.rejects(fetchFeed('https://x.test/a.json', { fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ meta: {} }) }) }), /feed 형식/);
+  await assert.rejects(fetchFeed('https://x.test/a.json', { fetchImpl: async () => { throw new Error('offline'); } }), /offline/);
+  await assert.rejects(fetchFeed('https://x.test/a.json', { fetchImpl: null }), /fetch를 쓸 수 없습니다/);
+});
+
+test('loadFeed: --feed-url 원격 우선 → 실패하면 로컬 폴백 / --feed 는 네트워크 안 탐 / 기본은 묵은 로컬이면 원격 폴백', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-feed-'));
+  try {
+    const localPath = path.join(dir, 'local.json');
+    writeFileSync(localPath, JSON.stringify(makeFeed('로컬 글 제목', '2026-12-28T00:46:05.227Z')), 'utf8');
+    const remote = makeFeed('원격 feed 브랜치 글 제목');
+    let calls = 0;
+    const okFetch = async () => { calls++; return { ok: true, status: 200, json: async () => remote }; };
+    const failFetch = async () => { calls++; throw new Error('offline'); };
+    const now = new Date('2026-12-28T01:30:00Z');
+
+    // ① --feed-url: 원격 성공
+    let r = await loadFeed({ feedPath: localPath, feedUrl: 'https://x.test/feed.json', urlGiven: true, now, fetchImpl: okFetch });
+    assert.equal(r.ok, true);
+    assert.equal(r.source, 'remote');
+    assert.equal(r.feed.items[0].title, '원격 feed 브랜치 글 제목');
+    assert.equal(calls, 1);
+
+    // ① 원격 실패 → 로컬 폴백
+    calls = 0;
+    r = await loadFeed({ feedPath: localPath, feedUrl: 'https://x.test/feed.json', urlGiven: true, now, fetchImpl: failFetch });
+    assert.equal(r.ok, true);
+    assert.equal(r.source, 'local');
+    assert.equal(r.fallback, true);
+    assert.equal(r.feed.items[0].title, '로컬 글 제목');
+    assert.equal(calls, 1);
+
+    // ② --feed(로컬 지정)만: 네트워크를 타지 않는다
+    calls = 0;
+    r = await loadFeed({ feedPath: localPath, feedGiven: true, now, fetchImpl: okFetch });
+    assert.equal(r.source, 'local');
+    assert.equal(calls, 0);
+
+    // ③ 기본: 로컬 신선(약 44분) → 원격 안 탐
+    calls = 0;
+    r = await loadFeed({ feedPath: localPath, now, fetchImpl: okFetch });
+    assert.equal(r.source, 'local');
+    assert.equal(calls, 0);
+
+    // ③ 기본: 로컬 오래됨(약 3시간 14분) → 원격으로 폴백
+    calls = 0;
+    r = await loadFeed({ feedPath: localPath, now: new Date('2026-12-28T04:00:00Z'), fetchImpl: okFetch });
+    assert.equal(r.source, 'remote');
+    assert.equal(calls, 1);
+
+    // ③ 기본: 로컬 오래됨 + 원격 실패 → 로컬 유지(폴백)
+    calls = 0;
+    r = await loadFeed({ feedPath: localPath, now: new Date('2026-12-28T04:00:00Z'), fetchImpl: failFetch });
+    assert.equal(r.ok, true);
+    assert.equal(r.source, 'local');
+    assert.equal(r.fallback, true);
+    assert.equal(calls, 1);
+
+    // ③ 기본: 로컬 없음 + 원격 실패 → ok:false
+    r = await loadFeed({ feedPath: path.join(dir, 'missing.json'), now, fetchImpl: failFetch });
+    assert.equal(r.ok, false);
+    assert.equal(r.feed, null);
+    assert.equal(calls, 2);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('main: --feed-url 로 원격 feed 를 읽어 초안 생성 (드라이런, 종료코드 0)', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-'));
+  try {
+    const outPath = path.join(dir, 'remote.txt');
+    const logs = [];
+    const remote = makeFeed('원격 피드에서 온 아침 인기글');
+    const calls = [];
+    const fetchImpl = async (url) => { calls.push(url); return { ok: true, status: 200, json: async () => remote }; };
+    const code = await main(['--slot=morning', `--feed-url=${DEFAULT_FEED_URL}`, `--out=${outPath}`], {}, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)),
+      stderr: (s) => logs.push(String(s)),
+      fetchImpl,
+    });
+    assert.equal(code, 0);
+    assert.deepEqual(calls, [DEFAULT_FEED_URL]);
+    const saved = readFileSync(outPath, 'utf8');
+    assert.ok(saved.includes('원격 피드에서 온 아침 인기글'));
+    assert.ok(saved.includes(APP_STORE_URL));
+    assert.ok([...saved.trimEnd()].length <= MAX_CHARS);
+    assert.ok(saved.startsWith('오늘 아침 24곳에서 같이 터진 글 1개'));
+    assert.ok(logs.some((l) => l.includes('원격 feed 브랜치')));
+    assertCleanThread(saved.trimEnd());
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('main: --feed-url 원격 실패 + --feed 로컬 경로 → 로컬 폴백으로 코드 0', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-'));
+  try {
+    const localPath = path.join(dir, 'local.json');
+    writeFileSync(localPath, JSON.stringify(makeFeed('로컬 폴백 글 제목')), 'utf8');
+    const outPath = path.join(dir, 'fallback.txt');
+    const logs = [];
+    let calls = 0;
+    const fetchImpl = async () => { calls++; throw new Error('offline'); };
+    const code = await main(['--slot=evening', '--feed-url=https://x.test/feed.json', `--feed=${localPath}`, `--out=${outPath}`], {}, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)),
+      stderr: (s) => logs.push(String(s)),
+      fetchImpl,
+    });
+    assert.equal(code, 0);
+    assert.equal(calls, 1);
+    const saved = readFileSync(outPath, 'utf8');
+    assert.ok(saved.includes('로컬 폴백 글 제목'));
+    assert.ok(logs.some((l) => l.includes('로컬 폴백')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('main: 토큰 없이 --dry-run=false 로 실행해도 발행 없이 드라이런 종료(코드 0)', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-'));
+  try {
+    const outPath = path.join(dir, 'notoken.txt');
+    const logs = [];
+    let calls = 0;
+    const fetchImpl = async () => { calls++; throw new Error('발행하면 안 됨'); };
+    const code = await main(['--slot=evening', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${outPath}`], {}, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)),
+      stderr: (s) => logs.push(String(s)),
+      fetchImpl,
+    });
+    assert.equal(code, 0);
+    assert.equal(calls, 0, '토큰이 없으면 네트워크 호출 0');
+    assert.ok(existsSync(outPath));
+    assert.ok(logs.some((l) => l.includes('발행 스위치 OFF')));
+    assertCleanThread(readFileSync(outPath, 'utf8').trimEnd());
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
