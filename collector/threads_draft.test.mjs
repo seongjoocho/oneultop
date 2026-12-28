@@ -7,11 +7,28 @@ import path from 'node:path';
 import {
   DEFAULT_FEED_PATH,
   DEFAULT_FEED_URL,
+  DEFAULT_SHOPPING_FEED_URL,
   DEFAULT_SITE_COUNT,
+  DEFAULT_SHOPPING_SITE_COUNT,
   APP_STORE_URL,
   APP_STORE_LINE,
+  SHOPPING_APP_STORE_URL,
+  SHOPPING_APP_STORE_LINE,
   PROFILE_LINE,
+  SHOPPING_FOOTER,
   MAX_CHARS,
+  CONTAINER_POLL_ATTEMPTS,
+  CONTAINER_POLL_INTERVAL_MS,
+  PUBLISH_RETRY_ATTEMPTS,
+  PUBLISH_RETRY_BACKOFF_MS,
+  isTransientPublishError,
+  cleanProductName,
+  fmtPrice,
+  decodeShoppingProducts,
+  isExcludedProduct,
+  pickShoppingProducts,
+  buildShoppingPost,
+  fetchShoppingFeed,
   LOCAL_FEED_MAX_AGE_MIN,
   SENSITIVE_RE,
   autoSlot,
@@ -66,6 +83,8 @@ function assertCleanThread(text) {
   assert.ok(!/[!！]/.test(text), '느낌표 없음');
   assert.ok(text.trimEnd().endsWith(PROFILE_LINE), '맨 끝 프로필 링크 문구');
   assert.ok(!/[*_`>#]|\[.*?\]\(.*?\)/.test(text.replace(PROFILE_LINE, '')), '마크다운 기호 없음');
+  assert.ok(text.includes(APP_STORE_URL), '오늘의탑 App Store URL');
+  assert.ok(text.includes(SHOPPING_APP_STORE_URL), '오늘의쇼핑 App Store URL');
 }
 
 test('실제 feed.json: 저녁 초안 — 500자 이하, 금지 패턴 0, TOP 5 + 마무리 문구', () => {
@@ -298,35 +317,43 @@ test('publishThread: 가드가 꺼져 있으면 fetch를 절대 호출하지 않
   assert.equal(calls, 0);
 });
 
-test('publishThread: 가드가 켜지면 Graph API 2단계(컨테이너 생성 → 게시)를 호출한다', async () => {
+test('publishThread: 가드가 켜지면 Graph API 3단계(컨테이너 생성 → 상태 폴링 → 게시)를 호출한다', async () => {
   const env = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok_test' };
   const calls = [];
   const fetchImpl = async (url, init) => {
     calls.push({ url, init });
     if (url.endsWith('/threads')) return { ok: true, status: 200, json: async () => ({ id: 'c1' }) };
+    if (url.includes('/c1?fields=status,error_message')) return { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) };
     if (url.endsWith('/threads_publish')) return { ok: true, status: 200, json: async () => ({ id: 'p1' }) };
     return { ok: false, status: 404, json: async () => ({}) };
   };
-  const res = await publishThread('오늘의탑 테스트 글', { env, fetchImpl });
+  const res = await publishThread('오늘의탑 테스트 글', { env, fetchImpl, sleep: async () => {} });
   assert.equal(res.ok, true);
   assert.equal(res.id, 'p1');
-  assert.equal(calls.length, 2);
+  assert.equal(calls.length, 3);
   assert.equal(calls[0].url, `${GRAPH_BASE}/12345/threads`);
-  assert.equal(calls[1].url, `${GRAPH_BASE}/12345/threads_publish`);
+  assert.ok(calls[1].url.startsWith(`${GRAPH_BASE}/c1?fields=status,error_message&access_token=tok_test`));
+  assert.equal(calls[1].init.method, 'GET');
+  assert.equal(calls[2].url, `${GRAPH_BASE}/12345/threads_publish`);
   assert.equal(calls[0].init.method, 'POST');
+  assert.equal(calls[2].init.method, 'POST');
   assert.equal(calls[0].init.headers.Authorization, 'Bearer tok_test');
   assert.match(calls[0].init.body, /media_type=TEXT/);
-  assert.match(calls[1].init.body, /creation_id=c1/);
+  assert.match(calls[0].init.body, /access_token=tok_test/);
+  assert.match(calls[2].init.body, /creation_id=c1/);
+  assert.match(calls[2].init.body, /access_token=tok_test/);
 
-  // 실패 응답은 ok:false로 돌려준다
-  const fail = await publishThread('글', { env, fetchImpl: async () => ({ ok: false, status: 400, json: async () => ({ error: { message: 'bad' } }) }) });
+  // 생성 실패 응답은 ok:false로 돌려준다 (폴링·게시 호출 없음)
+  let failCalls = 0;
+  const fail = await publishThread('글', { env, sleep: async () => {}, fetchImpl: async () => { failCalls++; return { ok: false, status: 400, json: async () => ({ error: { message: 'bad' } }) }; } });
   assert.equal(fail.ok, false);
   assert.equal(fail.step, 'create');
   assert.equal(fail.error, 'bad');
+  assert.equal(failCalls, 1);
 });
 
-test('parseArgs: 슬롯·드라이런 옵션 해석', () => {
-  assert.deepEqual(parseArgs([]), { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, help: false });
+test('parseArgs: 슬롯·드라이런·쇼핑 feed 옵션 해석', () => {
+  assert.deepEqual(parseArgs([]), { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, shoppingFeedUrl: null, help: false });
   assert.equal(parseArgs(['--slot', 'morning']).slot, 'morning');
   assert.equal(parseArgs(['--slot=evening']).slot, 'evening');
   assert.equal(parseArgs(['--dry-run']).dryRun, true);
@@ -337,6 +364,8 @@ test('parseArgs: 슬롯·드라이런 옵션 해석', () => {
   assert.equal(parseArgs([`--feed-url=${DEFAULT_FEED_URL}`]).feedUrl, DEFAULT_FEED_URL);
   assert.equal(parseArgs(['--feed-url', 'https://x.test/z.json']).feedUrl, 'https://x.test/z.json');
   assert.equal(parseArgs(['--feed=/tmp/f.json']).feed, '/tmp/f.json');
+  assert.equal(parseArgs([`--shopping-feed-url=${DEFAULT_SHOPPING_FEED_URL}`]).shoppingFeedUrl, DEFAULT_SHOPPING_FEED_URL);
+  assert.equal(parseArgs(['--shopping-feed-url', 'https://x.test/shop.json']).shoppingFeedUrl, 'https://x.test/shop.json');
 });
 
 test('main: 기본 드라이런 — 콘솔 출력 + 샘플 파일 저장, 환경변수 없어도 종료코드 0, fetch 호출 0', async () => {
@@ -345,18 +374,18 @@ test('main: 기본 드라이런 — 콘솔 출력 + 샘플 파일 저장, 환경
     const outPath = path.join(dir, 'sample.txt');
     const logs = [];
     let fetchCalls = 0;
-    const code = await main(['--slot', 'evening', `--out=${outPath}`], {}, {
+    const code = await main(['--slot', 'morning', `--out=${outPath}`], {}, {
       now: () => new Date('2026-12-24T09:15:00Z'),
       stdout: (s) => logs.push(String(s)),
       stderr: (s) => logs.push(String(s)),
       fetchImpl: async () => { fetchCalls++; return { ok: true, status: 200, json: async () => ({ id: 'x' }) }; },
     });
     assert.equal(code, 0);
-    assert.equal(fetchCalls, 0);
+    assert.equal(fetchCalls, 0, '아침 + 신선한 로컬 feed → 네트워크 호출 0');
     assert.ok(existsSync(outPath), '샘플 파일 저장');
     const saved = readFileSync(outPath, 'utf8').trimEnd();
     assertCleanThread(saved);
-    assert.ok(saved.startsWith('오늘 저녁 '));
+    assert.ok(saved.startsWith('오늘 아침 '));
     assert.ok(logs.some((l) => l.includes(saved.split('\n')[0])));
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -368,26 +397,30 @@ test('main: --dry-run=false 라도 환경변수가 없으면 드라이런 종료
   try {
     const outPath = path.join(dir, 'sample.txt');
     const envOff = { ENABLE_THREADS_PUBLISH: 'false', THREADS_USER_ID: '1', THREADS_ACCESS_TOKEN: 't' };
-    let calls = 0;
+    const calls = [];
     const fakeFetch = async (url) => {
-      calls++;
+      calls.push(url);
       if (url.endsWith('/threads')) return { ok: true, status: 200, json: async () => ({ id: 'c1' }) };
-      return { ok: true, status: 200, json: async () => ({ id: 'p1' }) };
+      if (url.includes('/c1?fields=status,error_message')) return { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) };
+      if (url.endsWith('/threads_publish')) return { ok: true, status: 200, json: async () => ({ id: 'p1' }) };
+      return { ok: false, status: 404, json: async () => ({}) };
     };
-    const quiet = { stdout: () => {}, stderr: () => {}, fetchImpl: fakeFetch, now: () => new Date('2026-12-24T09:15:00Z') };
+    const quiet = { stdout: () => {}, stderr: () => {}, fetchImpl: fakeFetch, sleep: async () => {}, now: () => new Date('2026-12-24T09:15:00Z') };
+    const publishCalls = () => calls.filter((u) => String(u).endsWith('/threads_publish')).length;
 
-    assert.equal(await main(['--slot=evening', '--dry-run=false', `--out=${outPath}`], envOff, quiet), 0);
-    assert.equal(calls, 0, '스위치 OFF면 발행하지 않음');
+    assert.equal(await main(['--slot=morning', '--dry-run=false', `--out=${outPath}`], envOff, quiet), 0);
+    assert.equal(publishCalls(), 0, '스위치 OFF면 발행하지 않음');
     assert.ok(existsSync(outPath));
 
     const envOn = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '1', THREADS_ACCESS_TOKEN: 't' };
-    assert.equal(await main(['--slot=evening', '--dry-run=false', `--out=${outPath}`], envOn, quiet), 0);
-    assert.equal(calls, 2, '컨테이너 생성 + 게시 2회 호출');
+    assert.equal(await main(['--slot=morning', '--dry-run=false', `--out=${outPath}`], envOn, quiet), 0);
+    assert.equal(publishCalls(), 1, '게시 호출 1회(생성 → 폴링 → 게시)');
+    assert.equal(calls.length, 3, '컨테이너 생성 + 상태 폴링 + 게시');
 
     // 기본값(--dry-run 생략)은 환경변수가 다 있어도 발행하지 않는다
-    calls = 0;
-    assert.equal(await main(['--slot=evening', `--out=${outPath}`], envOn, quiet), 0);
-    assert.equal(calls, 0, '드라이런 기본값');
+    calls.length = 0;
+    assert.equal(await main(['--slot=morning', `--out=${outPath}`], envOn, quiet), 0);
+    assert.equal(calls.length, 0, '드라이런 기본값');
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
@@ -399,10 +432,10 @@ test('main: feed가 없거나 비어도 예외 없이 코드 0', async () => {
     const feedPath = path.join(dir, 'empty.json');
     writeFileSync(feedPath, JSON.stringify({ meta: {}, items: [] }), 'utf8');
     const logs = [];
-    const code = await main(['--slot=evening', `--feed=${feedPath}`, `--out=${path.join(dir, 'x.txt')}`], {}, { stdout: (s) => logs.push(s), stderr: (s) => logs.push(s) });
+    const code = await main(['--slot=morning', `--feed=${feedPath}`, `--out=${path.join(dir, 'x.txt')}`], {}, { stdout: (s) => logs.push(s), stderr: (s) => logs.push(s) });
     assert.equal(code, 0);
     assert.ok(logs.join('\n').includes('초안 없음'));
-    const code2 = await main(['--slot=evening', `--feed=${path.join(dir, 'missing.json')}`], {}, { stdout: () => {}, stderr: () => {} });
+    const code2 = await main(['--slot=morning', `--feed=${path.join(dir, 'missing.json')}`], {}, { stdout: () => {}, stderr: () => {} });
     assert.equal(code2, 0);
   } finally {
     rmSync(dir, { recursive: true, force: true });
@@ -416,14 +449,20 @@ const makeFeed = (title, updatedAt = '2026-12-28T01:16:04.944Z') => ({
   items: [{ id: 'r1', site: 's0', short: '원격', title, comments: 100, views: 2000 }],
 });
 
-test('v4.6 기본값: 사이트 24곳 · App Store 링크가 마무리 문구에 포함', () => {
+test('v4.7 기본값: 사이트 24곳 · 두 앱 App Store 링크가 마무리 문구에 포함', () => {
   assert.equal(DEFAULT_SITE_COUNT, 24);
+  assert.equal(DEFAULT_SHOPPING_SITE_COUNT, 22);
   assert.equal(APP_STORE_URL, 'https://apps.apple.com/kr/app/id6851751349');
+  assert.equal(SHOPPING_APP_STORE_URL, 'https://apps.apple.com/kr/app/id6851916770');
   assert.equal(DEFAULT_FEED_URL, 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json');
+  assert.equal(DEFAULT_SHOPPING_FEED_URL, 'https://raw.githubusercontent.com/seongjoocho/oneulshopping/feed/app/data/feed.json');
   assert.ok(PROFILE_LINE.startsWith(APP_STORE_LINE));
   assert.ok(PROFILE_LINE.includes(APP_STORE_URL));
+  assert.ok(PROFILE_LINE.includes(SHOPPING_APP_STORE_LINE));
+  assert.ok(PROFILE_LINE.includes(SHOPPING_APP_STORE_URL));
   assert.ok(PROFILE_LINE.endsWith('더 보기는 프로필 링크 (oneultop.vercel.app)'));
-  assert.ok([...PROFILE_LINE].length < 100, '마무리 문구가 500자 예산을 잡아먹지 않는다');
+  assert.ok([...PROFILE_LINE].length < 160, '마무리 문구가 500자 예산을 과하게 잡아먹지 않는다');
+  assert.equal(SHOPPING_FOOTER, `오늘의쇼핑: ${SHOPPING_APP_STORE_URL}\n오늘의탑: ${APP_STORE_URL}`);
   // meta.sites 가 없고 항목에도 site 가 없으면 DEFAULT_SITE_COUNT(24)로 쓴다
   const res = buildPost({ meta: {}, items: [{ id: '1', title: '제목만 있는 글', comments: 5 }] }, { slot: 'morning' });
   assert.equal(res.ok, true);
@@ -438,7 +477,8 @@ test('실제 feed.json: 아침·저녁 초안 모두 App Store URL 포함, 24곳
   for (const slot of ['morning', 'evening']) {
     const res = buildPost(feed, { slot, now: new Date('2026-12-28T01:00:00Z') });
     assert.equal(res.ok, true);
-    assert.ok(res.text.includes(APP_STORE_URL), 'App Store URL 누락');
+    assert.ok(res.text.includes(APP_STORE_URL), '오늘의탑 App Store URL 누락');
+    assert.ok(res.text.includes(SHOPPING_APP_STORE_URL), '오늘의쇼핑 App Store URL 누락');
     assert.ok(res.text.trimEnd().endsWith(PROFILE_LINE), '맨 끝 마무리 문구');
     assert.ok(res.text.startsWith(`오늘 ${slot === 'morning' ? '아침' : '저녁'} 24곳에서 같이 터진 글 `));
     assert.ok(res.meta.charCount <= MAX_CHARS, `${res.meta.charCount}자`);
@@ -457,6 +497,7 @@ test('실제 feed.json: 아침·저녁 초안 모두 App Store URL 포함, 24곳
   assert.equal(longRes.ok, true);
   assert.ok([...longRes.text].length <= MAX_CHARS, `${[...longRes.text].length}자`);
   assert.ok(longRes.text.includes(APP_STORE_URL));
+  assert.ok(longRes.text.includes(SHOPPING_APP_STORE_URL));
   assert.ok(longRes.text.trimEnd().endsWith(PROFILE_LINE));
   assertCleanThread(longRes.text);
 });
@@ -623,7 +664,7 @@ test('main: --feed-url 원격 실패 + --feed 로컬 경로 → 로컬 폴백으
     const logs = [];
     let calls = 0;
     const fetchImpl = async () => { calls++; throw new Error('offline'); };
-    const code = await main(['--slot=evening', '--feed-url=https://x.test/feed.json', `--feed=${localPath}`, `--out=${outPath}`], {}, {
+    const code = await main(['--slot=morning', '--feed-url=https://x.test/feed.json', `--feed=${localPath}`, `--out=${outPath}`], {}, {
       now: () => new Date('2026-12-28T01:30:00Z'),
       stdout: (s) => logs.push(String(s)),
       stderr: (s) => logs.push(String(s)),
@@ -646,7 +687,7 @@ test('main: 토큰 없이 --dry-run=false 로 실행해도 발행 없이 드라�
     const logs = [];
     let calls = 0;
     const fetchImpl = async () => { calls++; throw new Error('발행하면 안 됨'); };
-    const code = await main(['--slot=evening', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${outPath}`], {}, {
+    const code = await main(['--slot=morning', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${outPath}`], {}, {
       now: () => new Date('2026-12-28T01:30:00Z'),
       stdout: (s) => logs.push(String(s)),
       stderr: (s) => logs.push(String(s)),
@@ -660,4 +701,330 @@ test('main: 토큰 없이 --dry-run=false 로 실행해도 발행 없이 드라�
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }
+});
+
+/* ──────────────── v4.7: 저녁 오늘의쇼핑 교대 발행 + 컨테이너 준비 폴링/재시도 ──────────────── */
+
+const SHOPPING_COLS = ['id', 'site', 'brand', 'name', 'price', 'orig', 'disc', 'img', 'url', 'cat', 'cross', 'pct', 'score', 'hot', 'bundle', 'rd'];
+const SHOPPING_SITES = [
+  { id: 'musinsa', name: '무신사', group: '패션', ok: true },
+  { id: '29cm', name: '29CM', group: '패션', ok: true },
+  { id: 'wconcept', name: 'W컨셉', group: '패션', ok: true },
+  { id: 'kolonmall', name: '코오롱몰', group: '패션', ok: true },
+  { id: 'folderstyle', name: '폴더', group: '패션', ok: true },
+  { id: 'musinsa_beauty', name: '무신사 뷰티', group: '뷰티', ok: true },
+  { id: 'zigzag', name: '지그재그', group: '패션', ok: true, stale: true, carried: true },
+  { id: 'cjonstyle', name: 'CJ온스타일', group: '종합', ok: true },
+];
+
+/** 실제 oneulshopping feed 스키마(products=배열 row + cols, site=sites 인덱스) 그대로 만든 픽스처 */
+function makeShoppingFeed(rows, { sites = SHOPPING_SITES, sitesTotal = sites.length, generatedAt = '2026-12-28T10:14:40+09:00' } = {}) {
+  const products = rows.map((r, i) => {
+    if (Array.isArray(r)) return r;
+    const o = { id: `P${i}`, site: 0, brand: '', name: '', price: 10000, orig: null, disc: null, img: '', url: '', cat: '', cross: 1, pct: 0.9, score: 80, hot: 1, bundle: 0, rd: 0, ...r };
+    return SHOPPING_COLS.map((c) => (o[c] === undefined ? null : o[c]));
+  });
+  return {
+    app: '오늘의쇼핑',
+    version: '1.5.1',
+    generatedAt,
+    totals: { products: products.length, sitesTotal, sitesOk: sites.length, sitesFail: 0, sample: 0 },
+    sites,
+    products,
+    cols: SHOPPING_COLS,
+  };
+}
+
+function sampleShopFeed() {
+  return makeShoppingFeed([
+    { id: 'S1', site: 1, brand: '지지피엑스', name: '러블리 *부클* 반팔 니트 가디건 (GQDCK009D)', price: 24900, score: 93.9, cat: 'knit' },
+    { id: 'S2', site: 4, brand: '', name: '크록스 클래식 플랫폼 퍼즈 라인드 클로그 [CRS212854/0118127]', price: 49000, score: 92.9, cat: 'shoes' },
+    { id: 'S3', site: 4, brand: '크록스', name: '크록스 클래식 클로그 토들러', price: 19000, score: 88.9, cat: 'shoes' },
+    { id: 'S4', site: 3, brand: '비르반테', name: '캐시미어 터치 하이넥 니트', price: 45410, score: 88.9, cat: 'knit' },
+    { id: 'S5', site: 2, brand: '프론트로우', name: '[Premium] Cashmere V-neck Knit Pullover_4color', price: 67276, score: 87, cat: 'knit' },
+    { id: 'S6', site: 5, brand: '클레어스', name: '[카밍크림20g 증정]블루 진정 시트 마스크 30매', price: 29900, score: 87, cat: 'beauty' },
+    { id: 'S7', site: 0, brand: '노스페이스', name: '남성 다운 자켓', price: 199000, score: 86, cat: 'outer' },
+    { id: 'S8', site: 6, brand: '리얼코코', name: '시오 니트 (라운드넥)', price: 11840, score: 99, cat: 'knit' },
+  ]);
+}
+
+function assertCleanShopping(text) {
+  assert.ok([...text].length <= MAX_CHARS, `500자 초과: ${[...text].length}`);
+  assert.ok(text.includes(SHOPPING_APP_STORE_URL), '오늘의쇼핑 App Store URL 누락');
+  assert.ok(text.includes(APP_STORE_URL), '오늘의탑 App Store URL 누락');
+  assert.ok(text.trimEnd().endsWith(SHOPPING_FOOTER), '맨 끝 두 앱 링크 문구');
+  assert.ok(!/[*_`>#]|\[.*?\]\(.*?\)/.test(text), '마크다운 기호 없음');
+  assert.ok(!/[!！]/.test(text), '느낌표 없음');
+  assert.ok(!/\p{Extended_Pictographic}/u.test(text), '이모지 없음');
+}
+
+test('v4.7 오늘의쇼핑: 실제 스키마(cols+row·site 인덱스)를 풀고 500자 이하·두 앱 링크·다양한 몰 TOP 5', () => {
+  const feed = sampleShopFeed();
+  const decoded = decodeShoppingProducts(feed);
+  assert.equal(decoded.length, 8);
+  assert.equal(decoded[0].mall, '29CM');
+  assert.equal(decoded[0].name, '러블리 *부클* 반팔 니트 가디건 (GQDCK009D)');
+  assert.equal(decoded[0].price, 24900);
+  assert.equal(decoded[7].siteStale, true);
+
+  const res = buildShoppingPost(feed, { now: new Date('2026-12-28T10:30:00Z') });
+  assert.equal(res.ok, true);
+  assert.equal(res.kind, 'shopping');
+  assert.equal(res.slot, 'evening');
+  assert.ok(res.text.startsWith('오늘 저녁 8곳 쇼핑몰 인기 상품 TOP 5'), res.text.split('\n')[0]);
+  assert.ok(res.meta.charCount <= MAX_CHARS);
+  assert.equal(res.meta.charCount, [...res.text].length);
+  assertCleanShopping(res.text);
+  // 다양성: 서로 다른 쇼핑몰 5곳, 같은 몰(폴더) 반복 없음, 묽은 몰(지그재그 stale) 1차 제외
+  const ids = res.meta.products.map((p) => p.id);
+  assert.deepEqual(ids, ['S1', 'S2', 'S4', 'S5', 'S6']);
+  const malls = res.meta.products.map((p) => p.mall);
+  assert.equal(new Set(malls).size, 5, `몰이 겹침: ${malls.join(',')}`);
+  assert.ok(!malls.includes('지그재그'), 'stale 몰은 1차에서 빠진다');
+  assert.ok(!ids.includes('S3'), '같은 몰(폴더) 상품 반복 없음');
+  // 가격 형식·번호 목록 1~5
+  for (const price of ['24,900원', '49,000원', '45,410원', '67,276원', '29,900원']) assert.ok(res.text.includes(price), price);
+  const nums = res.text.split('\n').filter((l) => /^\d+\. /.test(l)).map((l) => Number(l.split('.')[0]));
+  assert.deepEqual(nums, [1, 2, 3, 4, 5]);
+  // 마크다운 기호 정제 확인
+  assert.ok(res.text.includes('러블리 부클 반팔 니트 가디건 (GQDCK009D)'));
+});
+
+test('v4.7 오늘의쇼핑: 민감어·빈/깨진 제목·가격/몰 없음·중복 제목은 빼고 마크다운을 정제한다', () => {
+  assert.equal(cleanProductName('[A](https://x.test) *별* _표_ #태그 `코드` >인용!'), 'A 별 표 태그 코드 〉인용');
+  assert.equal(fmtPrice(24900), '24,900원');
+  assert.equal(fmtPrice(0), '');
+  assert.equal(fmtPrice(null), '');
+  const feed = makeShoppingFeed([
+    { id: 'X1', site: 0, name: '베리섹시 니치향수', price: 30000, score: 99 },
+    { id: 'X2', site: 1, name: '   ', price: 10000, score: 98 },
+    { id: 'X3', site: 2, name: '-', price: 10000, score: 97 },
+    { id: 'X4', site: 3, name: '가격 없는 상품', price: 0, score: 96 },
+    { id: 'X5', site: 99, name: '몰 없는 상품', price: 10000, score: 95 },
+    { id: 'X6', site: 4, name: '*특가* _진짜_ #해시태그 `코드` >인용 상품!', price: 12345, score: 90 },
+    { id: 'X7', site: 5, name: '*특가* _진짜_ #해시태그 `코드` >인용 상품!', price: 12345, score: 89 },
+    { id: 'X8', site: 0, name: '무선 청소기', price: 159000, score: 80 },
+  ]);
+  assert.equal(decodedBad(feed), true);
+  const res = buildShoppingPost(feed, {});
+  assert.equal(res.ok, true);
+  assert.deepEqual(res.meta.products.map((p) => p.id), ['X6', 'X8']);
+  assert.ok(!/베리섹시|가격 없는|몰 없는/.test(res.text));
+  assert.ok(!/[*_`>#]/.test(res.text));
+  assert.ok(res.text.includes('특가 진짜 해시태그 코드 〉인용 상품'));
+  assert.ok(res.text.includes('12,345원'));
+  assert.ok(res.text.includes('159,000원'));
+  assertCleanShopping(res.text);
+});
+
+function decodedBad(feed) {
+  // isExcludedProduct 가 직접 필터하는지 확인 (민감어·빈 제목·가격 0·몰 없음)
+  const d = decodeShoppingProducts(feed);
+  return d[0].id === 'X1' && isExcludedProduct(d[0]) && isExcludedProduct(d[1]) && isExcludedProduct(d[2]) && isExcludedProduct(d[3]) && isExcludedProduct(d[4]) && !isExcludedProduct(d[5]);
+}
+
+test('v4.7 오늘의쇼핑: 상품명이 아주 길어도 500자 이하·상품 5개·두 앱 링크 유지', () => {
+  /* 상품마다 서로 다른 긴 이름(중복 판정에 걸리지 않도록 글자를 다르게) */
+  const longNameOf = (i) => Array.from({ length: 60 }, (_, k) => String.fromCodePoint(0xac00 + ((i * 137 + k * 7) % 10000))).join('');
+  const rows = Array.from({ length: 7 }, (_, i) => ({ id: `L${i}`, site: i % 7, brand: `브${i}`, name: `${longNameOf(i)} 상품${i}`, price: 10000 + i * 1000, score: 100 - i }));
+  const res = buildShoppingPost(makeShoppingFeed(rows), {});
+  assert.equal(res.ok, true);
+  assert.equal(res.meta.products.length, 5, '제목을 줄여 상품 5개를 유지한다');
+  assert.ok([...res.text].length <= MAX_CHARS, `${[...res.text].length}자`);
+  assertCleanShopping(res.text);
+  assert.ok(!res.text.includes('……'));
+});
+
+test('v4.7 오늘의쇼핑: 빈 feed·유효 상품 없음은 예외 없이 ok:false', () => {
+  for (const feed of [null, undefined, {}, { products: [] }, { products: null }, { products: [{ name: '', price: 0 }] }]) {
+    let res;
+    assert.doesNotThrow(() => { res = buildShoppingPost(feed, {}); });
+    assert.equal(res.ok, false);
+    assert.equal(res.text, '');
+    assert.ok(res.reason);
+    assert.equal(res.meta.charCount, 0);
+  }
+  // pickShoppingProducts 직접: 중복 제목은 한 번만
+  const dupFeed = makeShoppingFeed([
+    { id: 'D1', site: 0, name: '같은 상품 이름', price: 1000, score: 90 },
+    { id: 'D2', site: 1, name: '같은 상품 이름', price: 1000, score: 89 },
+    { id: 'D3', site: 2, name: '다른 상품', price: 2000, score: 80 },
+  ]);
+  assert.deepEqual(pickShoppingProducts(dupFeed, 5).map((p) => p.id), ['D1', 'D3']);
+});
+
+test('v4.7 fetchShoppingFeed: products 배열 검증, HTTP·형식·네트워크 오류는 throw', async () => {
+  const seen = [];
+  const okFetch = async (url) => { seen.push(url); return { ok: true, status: 200, json: async () => sampleShopFeed() }; };
+  const feed = await fetchShoppingFeed(DEFAULT_SHOPPING_FEED_URL, { fetchImpl: okFetch });
+  assert.equal(seen[0], DEFAULT_SHOPPING_FEED_URL);
+  assert.equal(feed.products.length, 8);
+  await assert.rejects(fetchShoppingFeed('https://x.test/s.json', { fetchImpl: async () => ({ ok: false, status: 503, json: async () => ({}) }) }), /HTTP 503/);
+  await assert.rejects(fetchShoppingFeed('https://x.test/s.json', { fetchImpl: async () => ({ ok: true, status: 200, json: async () => ({ items: [] }) }) }), /쇼핑 feed 형식/);
+  await assert.rejects(fetchShoppingFeed('https://x.test/s.json', { fetchImpl: async () => { throw new Error('offline'); } }), /offline/);
+  await assert.rejects(fetchShoppingFeed('https://x.test/s.json', { fetchImpl: null }), /fetch를 쓸 수 없습니다/);
+});
+
+test('v4.7 main: 저녁 슬롯은 기본 쇼핑 feed URL 을 읽어 오늘의쇼핑 글을 만들고, 오늘의탑 feed 는 부르지 않는다', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-shop-'));
+  try {
+    const outPath = path.join(dir, 'shop.txt');
+    const logs = [];
+    const shopFeed = sampleShopFeed();
+    const calls = [];
+    const fetchImpl = async (url) => {
+      calls.push(url);
+      if (url === DEFAULT_SHOPPING_FEED_URL) return { ok: true, status: 200, json: async () => shopFeed };
+      return { ok: false, status: 500, json: async () => ({}) };
+    };
+    const code = await main(['--slot=evening', `--feed-url=${DEFAULT_FEED_URL}`, `--out=${outPath}`], {}, {
+      now: () => new Date('2026-12-28T10:30:00Z'),
+      stdout: (s) => logs.push(String(s)),
+      stderr: (s) => logs.push(String(s)),
+      fetchImpl,
+    });
+    assert.equal(code, 0);
+    assert.deepEqual(calls, [DEFAULT_SHOPPING_FEED_URL]);
+    const saved = readFileSync(outPath, 'utf8').trimEnd();
+    assert.ok(saved.startsWith('오늘 저녁 8곳 쇼핑몰 인기 상품 TOP 5'));
+    assertCleanShopping(saved);
+    assert.ok(logs.some((l) => l.includes('쇼핑 feed 출처') && l.includes(DEFAULT_SHOPPING_FEED_URL)));
+    assert.ok(logs.some((l) => l.includes('slot=evening') && l.includes('상품 5개')));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v4.7 main: 저녁 쇼핑 feed 실패·상품 없음 → 오늘의탑 피드 저녁 글로 폴백(코드 0)', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-shop-'));
+  try {
+    for (const mode of ['http-fail', 'no-products']) {
+      const outPath = path.join(dir, `${mode}.txt`);
+      const logs = [];
+      const calls = [];
+      const topUrl = 'https://x.test/oneultop-feed.json';
+      const shopUrl = 'https://x.test/shop-feed.json';
+      const fetchImpl = async (url) => {
+        calls.push(url);
+        if (url === shopUrl) {
+          if (mode === 'http-fail') return { ok: false, status: 503, json: async () => ({}) };
+          return { ok: true, status: 200, json: async () => ({ sites: SHOPPING_SITES, products: [{ name: '', price: 0 }], cols: SHOPPING_COLS }) };
+        }
+        if (url === topUrl) return { ok: true, status: 200, json: async () => makeFeed('폴백 오늘의탑 저녁 인기글') };
+        return { ok: false, status: 404, json: async () => ({}) };
+      };
+      const code = await main(['--slot=evening', `--feed-url=${topUrl}`, `--shopping-feed-url=${shopUrl}`, `--out=${outPath}`], {}, {
+        now: () => new Date('2026-12-28T10:30:00Z'),
+        stdout: (s) => logs.push(String(s)),
+        stderr: (s) => logs.push(String(s)),
+        fetchImpl,
+      });
+      assert.equal(code, 0, mode);
+      assert.deepEqual(calls, [shopUrl, topUrl], mode);
+      const saved = readFileSync(outPath, 'utf8').trimEnd();
+      assert.ok(saved.startsWith('오늘 저녁 24곳에서 같이 터진 글 '), `${mode}: ${saved.split('\n')[0]}`);
+      assert.ok(saved.includes('폴백 오늘의탑 저녁 인기글'));
+      assert.ok(saved.includes(APP_STORE_URL) && saved.includes(SHOPPING_APP_STORE_URL));
+      assertCleanThread(saved);
+      assert.ok(logs.some((l) => l.includes('폴백')), `${mode} 로그에 폴백 안내`);
+      assert.ok(logs.some((l) => l.includes(mode === 'http-fail' ? '오늘의쇼핑 feed 실패' : '오늘의쇼핑 초안 없음')), mode);
+    }
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v4.7.1 publishThread: 컨테이너 준비를 폴링(404·IN_PROGRESS → 3초 간격)한 뒤 게시한다', async () => {
+  const env = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok_test' };
+  const sleeps = [];
+  const calls = [];
+  const getAnswers = [
+    { ok: false, status: 404, json: async () => ({ error: { message: 'The requested resource does not exist' } }) },
+    { ok: true, status: 200, json: async () => ({ status: 'IN_PROGRESS' }) },
+    { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) },
+  ];
+  let getIdx = 0;
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, init });
+    if (url.endsWith('/threads')) return { ok: true, status: 200, json: async () => ({ id: 'c1' }) };
+    if (url.includes('/c1?fields=status,error_message')) return getAnswers[getIdx++];
+    if (url.endsWith('/threads_publish')) return { ok: true, status: 200, json: async () => ({ id: 'p1' }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const res = await publishThread('오늘의쇼핑 테스트 글', { env, fetchImpl, sleep: async (ms) => sleeps.push(ms) });
+  assert.equal(res.ok, true);
+  assert.equal(res.id, 'p1');
+  assert.equal(res.waitedPolls, 3);
+  assert.equal(getIdx, 3);
+  assert.deepEqual(sleeps, [CONTAINER_POLL_INTERVAL_MS, CONTAINER_POLL_INTERVAL_MS]);
+  assert.equal(calls.filter((c) => c.url.endsWith('/threads_publish')).length, 1);
+});
+
+test('v4.7.1 publishThread: 게시가 일시 오류(resource does not exist·IN_PROGRESS)면 3초 백오프로 최대 3회 재시도', async () => {
+  const env = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok_test' };
+  const sleeps = [];
+  const pubBodies = [];
+  let pubIdx = 0;
+  const fetchImpl = async (url, init) => {
+    if (url.endsWith('/threads')) return { ok: true, status: 200, json: async () => ({ id: 'c1' }) };
+    if (url.includes('/c1?fields=status,error_message')) return { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) };
+    if (url.endsWith('/threads_publish')) {
+      pubBodies.push(init.body);
+      pubIdx++;
+      if (pubIdx === 1) return { ok: false, status: 404, json: async () => ({ error: { message: 'The requested resource does not exist' } }) };
+      if (pubIdx === 2) return { ok: false, status: 400, json: async () => ({ error: { message: 'Media not ready', code: 'IN_PROGRESS' } }) };
+      return { ok: true, status: 200, json: async () => ({ id: 'p1' }) };
+    }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const res = await publishThread('글', { env, fetchImpl, sleep: async (ms) => sleeps.push(ms) });
+  assert.equal(res.ok, true);
+  assert.equal(res.id, 'p1');
+  assert.equal(res.attempts, 3);
+  assert.equal(pubIdx, 3);
+  assert.deepEqual(sleeps, [PUBLISH_RETRY_BACKOFF_MS, PUBLISH_RETRY_BACKOFF_MS]);
+  for (const b of pubBodies) {
+    assert.match(b, /creation_id=c1/);
+    assert.match(b, /access_token=tok_test/);
+  }
+});
+
+test('v4.7.1 publishThread: 컨테이너 ERROR는 게시하지 않고 중단 / 비일시 오류는 재시도 없음 / 상수값', async () => {
+  assert.equal(CONTAINER_POLL_ATTEMPTS, 5);
+  assert.equal(CONTAINER_POLL_INTERVAL_MS, 3000);
+  assert.equal(PUBLISH_RETRY_ATTEMPTS, 3);
+  assert.equal(PUBLISH_RETRY_BACKOFF_MS, 3000);
+  assert.equal(isTransientPublishError(404, 'The requested resource does not exist'), true);
+  assert.equal(isTransientPublishError(400, 'Media not ready', 'IN_PROGRESS'), true);
+  assert.equal(isTransientPublishError(400, 'Invalid OAuth access token'), false);
+
+  const env = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok_test' };
+  const sleeps = [];
+  let publishCalls = 0;
+  const errFetch = async (url) => {
+    if (url.endsWith('/threads')) return { ok: true, status: 200, json: async () => ({ id: 'c1' }) };
+    if (url.includes('/c1?fields=status,error_message')) return { ok: true, status: 200, json: async () => ({ status: 'ERROR', error_message: 'media creation failed' }) };
+    if (url.endsWith('/threads_publish')) { publishCalls++; return { ok: true, status: 200, json: async () => ({ id: 'p1' }) }; }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const fatal = await publishThread('글', { env, fetchImpl: errFetch, sleep: async (ms) => sleeps.push(ms) });
+  assert.equal(fatal.ok, false);
+  assert.equal(fatal.step, 'container');
+  assert.equal(fatal.error, 'media creation failed');
+  assert.equal(publishCalls, 0);
+  assert.deepEqual(sleeps, []);
+
+  let pubs = 0;
+  const nonTransient = async (url) => {
+    if (url.endsWith('/threads')) return { ok: true, status: 200, json: async () => ({ id: 'c1' }) };
+    if (url.includes('/c1?fields=status,error_message')) return { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) };
+    if (url.endsWith('/threads_publish')) { pubs++; return { ok: false, status: 400, json: async () => ({ error: { message: 'Invalid OAuth access token' } }) }; }
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const res = await publishThread('글', { env, fetchImpl: nonTransient, sleep: async (ms) => sleeps.push(ms) });
+  assert.equal(res.ok, false);
+  assert.equal(res.step, 'publish');
+  assert.equal(res.attempts, 1);
+  assert.equal(pubs, 1);
+  assert.deepEqual(sleeps, []);
 });

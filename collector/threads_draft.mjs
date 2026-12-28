@@ -34,12 +34,24 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const REPO_ROOT = path.resolve(HERE, '..');
 export const DEFAULT_FEED_PATH = path.resolve(REPO_ROOT, 'app', 'data', 'feed.json');
 export const DEFAULT_FEED_URL = 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json';
+/* v4.7 — 저녁 슬롯은 오늘의쇼핑(feed 브랜치) 상품 랭킹을 읽는다 */
+export const DEFAULT_SHOPPING_FEED_URL = 'https://raw.githubusercontent.com/seongjoocho/oneulshopping/feed/app/data/feed.json';
 export const DEFAULT_OUT_NAME = 'oneultop_threads_sample.txt';
 export const MAX_CHARS = 500;
 export const APP_STORE_URL = 'https://apps.apple.com/kr/app/id6851751349';
+export const SHOPPING_APP_STORE_URL = 'https://apps.apple.com/kr/app/id6851916770';
 export const APP_STORE_LINE = `앱 다운로드: ${APP_STORE_URL}`;
-export const PROFILE_LINE = `${APP_STORE_LINE}\n더 보기는 프로필 링크 (oneultop.vercel.app)`;
+export const SHOPPING_APP_STORE_LINE = `오늘의쇼핑: ${SHOPPING_APP_STORE_URL}`;
+export const PROFILE_LINE = `${APP_STORE_LINE}\n${SHOPPING_APP_STORE_LINE}\n더 보기는 프로필 링크 (oneultop.vercel.app)`;
+/* 저녁 오늘의쇼핑 글 마무리 — 오늘의쇼핑 1순위 + 오늘의탑 2순위 */
+export const SHOPPING_FOOTER = `오늘의쇼핑: ${SHOPPING_APP_STORE_URL}\n오늘의탑: ${APP_STORE_URL}`;
 export const DEFAULT_SITE_COUNT = 24;
+export const DEFAULT_SHOPPING_SITE_COUNT = 22;
+/* v4.7.1 — threads_publish 전 컨테이너 준비 폴링·재시도 (Meta Graph API는 생성 직후 바로 게시하면 404를 낸다) */
+export const CONTAINER_POLL_ATTEMPTS = 5;
+export const CONTAINER_POLL_INTERVAL_MS = 3000;
+export const PUBLISH_RETRY_ATTEMPTS = 3;
+export const PUBLISH_RETRY_BACKOFF_MS = 3000;
 /* 로컬 app/data/feed.json 이 이보다 오래되면(--feed / --feed-url 미지정 시) feed 브랜치 원격 JSON 으로 폴백 */
 export const LOCAL_FEED_MAX_AGE_MIN = 60;
 export const TOP_N = 5;
@@ -385,6 +397,229 @@ export function buildPost(feed, opts = {}) {
   };
 }
 
+/* ────────────────────────── v4.7 오늘의쇼핑 (저녁 슬롯) ────────────────────────── */
+
+/** 상품명 정제 — 마크다운 링크·기호·이모지·느낌표 제거, < >는 낫표 */
+export function cleanProductName(raw) {
+  const noMdLink = String(raw ?? '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1');
+  return cleanTitle(noMdLink)
+    .replace(/[!！]+/g, ' ')
+    .replace(/[©®™|]/g, ' ')
+    .replace(/\s+/g, ' ')
+    .replace(/^[\s\-–—:·.,]+/, '')
+    .replace(/[\s\-–—:·.,]+$/, '')
+    .trim();
+}
+
+/** 24900 → 24,900원 */
+export function fmtPrice(n) {
+  const v = Number(n);
+  if (!Number.isFinite(v) || v <= 0) return '';
+  return `${Math.round(v).toLocaleString('ko-KR')}원`;
+}
+
+const BROKEN_PRODUCT_RE = /^(?:null|undefined|n\/?a|상품명?\s*없음|제목\s*없음|[-–—0\s]+)$/i;
+
+/**
+ * 오늘의쇼핑 feed.json 의 products(배열 row + cols) 를 객체로 풀어낸다.
+ * cols = [id, site, brand, name, price, orig, disc, img, url, cat, cross, pct, score, hot, bundle, rd]
+ * site 는 sites 배열의 인덱스(숫자). 객체 형태 row 도 그대로 받는다(테스트·호환용).
+ */
+export function decodeShoppingProducts(feed) {
+  const sites = Array.isArray(feed?.sites) ? feed.sites : [];
+  const cols = Array.isArray(feed?.cols) ? feed.cols : null;
+  const rows = Array.isArray(feed?.products) ? feed.products : [];
+  return rows.map((row, index) => {
+    let o = {};
+    if (Array.isArray(row)) {
+      if (cols) cols.forEach((c, j) => { o[c] = row[j]; });
+    } else if (row && typeof row === 'object') {
+      o = { ...row };
+    }
+    const siteRaw = o.site;
+    let siteObj = null;
+    if (typeof siteRaw === 'number' && Number.isInteger(siteRaw) && sites[siteRaw]) siteObj = sites[siteRaw];
+    else if (typeof siteRaw === 'string') {
+      const n = Number(siteRaw);
+      if (Number.isInteger(n) && sites[n]) siteObj = sites[n];
+      else siteObj = sites.find((s) => s && s.id === siteRaw) || null;
+    }
+    const price = Number(o.price);
+    const score = o.score == null || o.score === '' ? null : Number(o.score);
+    return {
+      id: String(o.id ?? `idx-${index}`),
+      index,
+      siteId: String(siteObj?.id ?? (typeof siteRaw === 'string' ? siteRaw : siteRaw ?? '')),
+      mall: String(siteObj?.name ?? o.siteName ?? o.mall ?? '').trim(),
+      brand: String(o.brand ?? '').trim(),
+      name: String(o.name ?? o.title ?? '').trim(),
+      price,
+      orig: o.orig == null || o.orig === '' ? null : Number(o.orig),
+      disc: o.disc == null || o.disc === '' ? null : Number(o.disc),
+      category: String(o.cat ?? o.category ?? '').trim(),
+      score: Number.isFinite(score) ? score : null,
+      hot: Number(o.hot) || 0,
+      cross: Number(o.cross) || 0,
+      url: String(o.url ?? ''),
+      siteStale: siteObj ? (siteObj.ok === false || siteObj.stale === true || siteObj.carried === true) : false,
+    };
+  });
+}
+
+/** 상품 후보 제외: 깨진 제목·가격/몰 없음·민감어 */
+export function isExcludedProduct(p) {
+  if (!p) return true;
+  const rawName = String(p.name ?? '').trim();
+  if (!rawName) return true;
+  const name = cleanProductName(rawName);
+  if ([...name].length < 2) return true;
+  if (BROKEN_PRODUCT_RE.test(name)) return true;
+  if (!(Number(p.price) > 0) || !Number.isFinite(Number(p.price))) return true;
+  if (!String(p.mall ?? '').trim()) return true;
+  if (SENSITIVE_RE.test(rawName) || SENSITIVE_RE.test(name)) return true;
+  if (p.brand && SENSITIVE_RE.test(String(p.brand))) return true;
+  return false;
+}
+
+function brandKeyOf(p) {
+  return String(p?.brand ?? '').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '');
+}
+
+/**
+ * 저녁 오늘의쇼핑 TOP N — 점수(score) 순 + 다양성(다른 쇼핑몰·다른 브랜드·제목 중복 없음).
+ * 1차: 신선한 몰 · 몰 중복 없음 · 브랜드 중복 없음 → 부족하면 브랜드 → 몰 → 신선도 순으로 완화.
+ */
+export function pickShoppingProducts(feed, n = TOP_N) {
+  const decoded = decodeShoppingProducts(feed);
+  const eligible = decoded.filter((p) => !isExcludedProduct(p));
+  const ranked = [...eligible].sort((a, b) =>
+    (b.score ?? -Infinity) - (a.score ?? -Infinity) ||
+    (b.hot - a.hot) ||
+    (b.cross - a.cross) ||
+    a.index - b.index);
+  const picked = [];
+  const pickedIds = new Set();
+  const usedSite = new Set();
+  const usedBrand = new Set();
+  const isDup = (p) => picked.some((q) =>
+    q.id === p.id ||
+    titleKey(q.name) === titleKey(p.name) ||
+    isDuplicate(q.name, p.name));
+  const passes = [
+    { fresh: true, uniqueSite: true, uniqueBrand: true },
+    { fresh: true, uniqueSite: true, uniqueBrand: false },
+    { fresh: false, uniqueSite: true, uniqueBrand: true },
+    { fresh: false, uniqueSite: false, uniqueBrand: true },
+    { fresh: false, uniqueSite: false, uniqueBrand: false },
+  ];
+  for (const rule of passes) {
+    if (picked.length >= n) break;
+    for (const p of ranked) {
+      if (picked.length >= n) break;
+      if (pickedIds.has(p.id) || isDup(p)) continue;
+      if (rule.fresh && p.siteStale) continue;
+      if (rule.uniqueSite && usedSite.has(p.siteId)) continue;
+      const bk = brandKeyOf(p);
+      if (rule.uniqueBrand && bk && usedBrand.has(bk)) continue;
+      const clean = { ...p, name: cleanProductName(p.name) };
+      picked.push(clean);
+      pickedIds.add(p.id);
+      usedSite.add(p.siteId);
+      if (bk) usedBrand.add(bk);
+    }
+  }
+  return picked;
+}
+
+function shoppingSiteCount(feed) {
+  const total = Number(feed?.totals?.sitesTotal);
+  if (Number.isFinite(total) && total > 0) return total;
+  const sites = Array.isArray(feed?.sites) ? feed.sites.length : 0;
+  return sites || DEFAULT_SHOPPING_SITE_COUNT;
+}
+
+function composeShoppingPost({ siteCount, products, nameMax }) {
+  const lines = [`오늘 저녁 ${siteCount}곳 쇼핑몰 인기 상품 TOP ${products.length}`, ''];
+  products.forEach((p, i) => {
+    lines.push(`${i + 1}. ${truncate(p.name, nameMax)} (${p.mall} · ${fmtPrice(p.price)})`);
+  });
+  lines.push('');
+  lines.push(SHOPPING_FOOTER);
+  return lines.join('\n');
+}
+
+/**
+ * 오늘의쇼핑 feed.json → 저녁 Threads 글 (500자 이하 · 두 앱 링크 항상 포함).
+ * @returns {{ok: boolean, text: string, slot: 'evening', kind: 'shopping', reason?: string,
+ *            meta: {charCount: number, siteCount: number, products: Array}}}
+ */
+export function buildShoppingPost(feed, opts = {}) {
+  const maxChars = Number.isFinite(Number(opts.maxChars)) ? Number(opts.maxChars) : MAX_CHARS;
+  const topN = Number.isFinite(Number(opts.topN)) ? Number(opts.topN) : TOP_N;
+  const siteCount = shoppingSiteCount(feed);
+  let products = pickShoppingProducts(feed, topN);
+  if (!products.length) {
+    return {
+      ok: false,
+      text: '',
+      slot: 'evening',
+      kind: 'shopping',
+      reason: '표시할 수 있는 상품이 없습니다',
+      meta: { charCount: 0, siteCount, products: [] },
+    };
+  }
+  let nameMax = 46;
+  let text = composeShoppingPost({ siteCount, products, nameMax });
+  /* 500자 예산: 상품명 길이 → 상품 수 순으로 줄인다(마무리 두 앱 링크는 절대 줄이지 않는다) */
+  while (charLen(text) > maxChars && nameMax > 10) {
+    nameMax -= 2;
+    text = composeShoppingPost({ siteCount, products, nameMax });
+  }
+  while (charLen(text) > maxChars && products.length > 1) {
+    products = products.slice(0, -1);
+    text = composeShoppingPost({ siteCount, products, nameMax });
+  }
+  while (charLen(text) > maxChars && nameMax > 4) {
+    nameMax -= 1;
+    text = composeShoppingPost({ siteCount, products, nameMax });
+  }
+  const ok = charLen(text) <= maxChars;
+  return {
+    ok,
+    text: ok ? text : '',
+    slot: 'evening',
+    kind: 'shopping',
+    reason: ok ? undefined : '글자 수 한도에 맞추지 못했습니다',
+    meta: {
+      charCount: charLen(text),
+      siteCount,
+      products: products.map((p) => ({
+        id: p.id,
+        site: p.siteId,
+        mall: p.mall,
+        brand: p.brand,
+        name: p.name,
+        price: p.price,
+        category: p.category,
+        score: p.score,
+      })),
+    },
+  };
+}
+
+/** 오늘의쇼핑 feed 브랜치 raw JSON 받아오기 (실패하면 throw) */
+export async function fetchShoppingFeed(url = DEFAULT_SHOPPING_FEED_URL, { fetchImpl = globalThis.fetch, timeoutMs = 20000 } = {}) {
+  if (typeof fetchImpl !== 'function') throw new Error('fetch를 쓸 수 없습니다');
+  const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+    ? AbortSignal.timeout(timeoutMs)
+    : undefined;
+  const res = await fetchImpl(url, { headers: { accept: 'application/json' }, signal });
+  if (!res || !res.ok) throw new Error(`HTTP ${res?.status ?? '?'}`);
+  const feed = await res.json();
+  if (!feed || typeof feed !== 'object' || !Array.isArray(feed.products)) throw new Error('쇼핑 feed 형식이 아닙니다(products 없음)');
+  return feed;
+}
+
 /* ────────────────────────── 발행 가드 & Threads Graph API ────────────────────────── */
 
 const hasValue = (v) => typeof v === 'string' && v.trim().length > 0;
@@ -414,11 +649,78 @@ async function readJsonSafe(res) {
   }
 }
 
+const defaultSleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** 게시 실패가 일시적(컨테이너 준비 지연·레이트리밋·서버 오류)인지 판단 */
+export function isTransientPublishError(status, message, code) {
+  if (status === 404 || status === 429 || status >= 500) return true;
+  const msg = `${message ?? ''} ${code ?? ''}`.toLowerCase();
+  return /does not exist|not exist|in[_\s-]?progress|not ready|try again|temporar|unavailable|timeout/.test(msg);
+}
+
 /**
- * 공식 Threads Graph API 2단계 발행 (컨테이너 생성 → 게시).
- * 가드(shouldPublish)가 false면 fetch를 "절대" 호출하지 않고 skipped로 끝난다.
+ * 컨테이너 준비 상태 폴링: GET /{creation_id}?fields=status,error_message&access_token=...
+ * - IN_PROGRESS·404·5xx·네트워크 오류 → intervalMs 후 재시도 (최대 attempts회)
+ * - FINISHED·PUBLISHED·READY → 준비 완료
+ * - ERROR·EXPIRED → 즉시 중단(치명 오류)
+ * - 필드 미지원 등 4xx → 폴링을 건너뛰고 게시를 시도한다
  */
-export async function publishThread(text, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
+async function waitForContainerReady(creationId, {
+  token, headers, fetchImpl, sleep, attempts, intervalMs,
+}) {
+  let last = { ready: false, error: null, status: null };
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    const url = `${GRAPH_BASE}/${encodeURIComponent(String(creationId))}?fields=status,error_message&access_token=${encodeURIComponent(token)}`;
+    let res = null;
+    let data = null;
+    try {
+      res = await fetchImpl(url, { method: 'GET', headers });
+      data = await readJsonSafe(res);
+    } catch (err) {
+      last = { ready: false, transient: true, error: err?.message || String(err) };
+      if (attempt < attempts) await sleep(intervalMs);
+      continue;
+    }
+    if (res?.ok) {
+      const status = String(data?.status ?? '').toUpperCase();
+      if (status === 'ERROR' || status === 'EXPIRED') {
+        return { ready: false, fatal: true, status, error: data?.error_message || `컨테이너 상태 ${status}` };
+      }
+      if (status === 'FINISHED' || status === 'PUBLISHED' || status === 'READY') {
+        return { ready: true, status, attempts: attempt };
+      }
+      last = { ready: false, status: status || 'UNKNOWN', error: data?.error_message || null };
+    } else {
+      const status = res?.status ?? null;
+      const msg = data?.error?.message || (status ? `HTTP ${status}` : null);
+      last = { ready: false, httpStatus: status, status: null, error: msg };
+      if (status && status !== 404 && status !== 429 && status < 500) {
+        // fields 파라미터 등을 지원하지 않는 응답이면 폴링을 건너뛰고 게시를 시도한다
+        return { ready: false, skipPoll: true, httpStatus: status, error: msg };
+      }
+    }
+    if (attempt < attempts) await sleep(intervalMs);
+  }
+  return { ...last, ready: false, timedOut: true };
+}
+
+/**
+ * 공식 Threads Graph API 2단계 발행 (컨테이너 생성 → 준비 폴링 → 게시).
+ * 가드(shouldPublish)가 false면 fetch를 "절대" 호출하지 않고 skipped로 끝난다.
+ *
+ * v4.7.1 — 생성 직후 0초 만에 threads_publish 를 부르면 "The requested resource does not exist"
+ * (URL 미리보기 있는 텍스트 글에서 특히)가 나므로, 컨테이너 상태를 폴링(최대 5회·3초 간격)하고
+ * 게시가 일시 오류면 3초 백오프로 최대 3회 재시도한다.
+ */
+export async function publishThread(text, {
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  sleep = defaultSleep,
+  pollAttempts = CONTAINER_POLL_ATTEMPTS,
+  pollIntervalMs = CONTAINER_POLL_INTERVAL_MS,
+  publishRetries = PUBLISH_RETRY_ATTEMPTS,
+  retryBackoffMs = PUBLISH_RETRY_BACKOFF_MS,
+} = {}) {
   if (!shouldPublish(env)) {
     return { ok: false, skipped: true, reason: '발행 스위치 OFF 또는 Threads 인증 정보 없음' };
   }
@@ -437,7 +739,7 @@ export async function publishThread(text, { env = process.env, fetchImpl = globa
   const createRes = await fetchImpl(`${GRAPH_BASE}/${userId}/threads`, {
     method: 'POST',
     headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ media_type: 'TEXT', text: body }).toString(),
+    body: new URLSearchParams({ media_type: 'TEXT', text: body, access_token: token }).toString(),
   });
   const created = await readJsonSafe(createRes);
   if (!createRes.ok || !created?.id) {
@@ -449,23 +751,55 @@ export async function publishThread(text, { env = process.env, fetchImpl = globa
     };
   }
 
-  // 2) 게시
-  const publishRes = await fetchImpl(`${GRAPH_BASE}/${userId}/threads_publish`, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams({ creation_id: String(created.id) }).toString(),
+  // 2) 컨테이너 준비 대기 (status 폴링)
+  const ready = await waitForContainerReady(created.id, {
+    token, headers, fetchImpl, sleep, attempts: pollAttempts, intervalMs: pollIntervalMs,
   });
-  const published = await readJsonSafe(publishRes);
-  if (!publishRes.ok || !published?.id) {
+  if (ready.fatal) {
     return {
       ok: false,
-      step: 'publish',
-      status: publishRes.status,
+      step: 'container',
+      status: ready.status,
       creationId: created.id,
-      error: published?.error?.message || `HTTP ${publishRes.status}`,
+      error: ready.error,
     };
   }
-  return { ok: true, id: published.id, creationId: created.id };
+
+  // 3) 게시 — 일시 오류(리소스 없음/IN_PROGRESS/5xx)면 백오프 후 최대 3회
+  let lastErr = null;
+  let attempted = 0;
+  for (let attempt = 1; attempt <= Math.max(1, publishRetries); attempt++) {
+    attempted = attempt;
+    const publishRes = await fetchImpl(`${GRAPH_BASE}/${userId}/threads_publish`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ creation_id: String(created.id), access_token: token }).toString(),
+    });
+    const published = await readJsonSafe(publishRes);
+    if (publishRes.ok && published?.id) {
+      return {
+        ok: true,
+        id: published.id,
+        creationId: created.id,
+        attempts: attempt,
+        waitedPolls: ready.attempts || 0,
+      };
+    }
+    const error = published?.error?.message || `HTTP ${publishRes.status}`;
+    const code = published?.error?.code;
+    lastErr = { status: publishRes.status, error, code };
+    const transient = isTransientPublishError(publishRes.status, error, code);
+    if (!transient || attempt >= publishRetries) break;
+    await sleep(retryBackoffMs);
+  }
+  return {
+    ok: false,
+    step: 'publish',
+    status: lastErr?.status,
+    creationId: created.id,
+    error: lastErr?.error || '알 수 없음',
+    attempts: attempted,
+  };
 }
 
 /* ────────────────────────── feed 읽기 (로컬 · feed 브랜치 원격 · 폴백) ────────────────────────── */
@@ -558,7 +892,7 @@ export async function loadFeed({
 /* ────────────────────────── CLI ────────────────────────── */
 
 export function parseArgs(argv = []) {
-  const out = { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, help: false };
+  const out = { slot: null, dryRun: true, out: null, feed: null, feedUrl: null, shoppingFeedUrl: null, help: false };
   const tokens = argv.map(String);
   for (let i = 0; i < tokens.length; i++) {
     const a = tokens[i];
@@ -573,6 +907,8 @@ export function parseArgs(argv = []) {
     else if (a === '--feed') out.feed = tokens[++i] ?? null;
     else if (a.startsWith('--feed-url=')) out.feedUrl = a.slice('--feed-url='.length);
     else if (a === '--feed-url') out.feedUrl = tokens[++i] ?? null;
+    else if (a.startsWith('--shopping-feed-url=')) out.shoppingFeedUrl = a.slice('--shopping-feed-url='.length);
+    else if (a === '--shopping-feed-url') out.shoppingFeedUrl = tokens[++i] ?? null;
   }
   return out;
 }
@@ -580,8 +916,9 @@ export function parseArgs(argv = []) {
 function usage() {
   return [
     '오늘의탑 Threads 초안 생성기 (기본 드라이런)',
-    '  node collector/threads_draft.mjs [--slot morning|evening] [--dry-run | --dry-run=false] [--out=경로] [--feed=경로] [--feed-url=URL]',
-    `  원격 feed: ${DEFAULT_FEED_URL}`, 
+    '  node collector/threads_draft.mjs [--slot morning|evening] [--dry-run | --dry-run=false] [--out=경로] [--feed=경로] [--feed-url=URL] [--shopping-feed-url=URL]',
+    `  오늘의탑 원격 feed(아침): ${DEFAULT_FEED_URL}`,
+    `  오늘의쇼핑 원격 feed(저녁): ${DEFAULT_SHOPPING_FEED_URL}`,
     '  실제 발행: --dry-run=false + ENABLE_THREADS_PUBLISH=true + THREADS_USER_ID + THREADS_ACCESS_TOKEN',
   ].join('\n');
 }
@@ -594,38 +931,64 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   }
   const stdout = deps.stdout || console.log;
   const stderr = deps.stderr || console.error;
-  const feedPath = args.feed ? path.resolve(args.feed) : DEFAULT_FEED_PATH;
   const now = typeof deps.now === 'function' ? deps.now() : new Date();
+  const slot = args.slot || autoSlot(now);
+  let result = null;
 
-  const loaded = await loadFeed({
-    feedPath,
-    feedUrl: args.feedUrl ? String(args.feedUrl).trim() : null,
-    feedGiven: Boolean(args.feed),
-    urlGiven: Boolean(args.feedUrl && String(args.feedUrl).trim()),
-    now,
-    fetchImpl: deps.fetchImpl,
-  });
-  if (!loaded.ok) {
-    stderr(`[threads_draft] feed.json을 읽지 못했습니다: ${loaded.errors?.join(' / ') || feedPath}`);
-    return 0; // 드라이런 안전 종료
+  /* v4.7 — 저녁 슬롯: 오늘의쇼핑(feed 브랜치) 인기 상품 TOP 5. 실패하면 오늘의탑 저녁 글로 폴백 */
+  if (slot === 'evening') {
+    const shopUrl = (args.shoppingFeedUrl && String(args.shoppingFeedUrl).trim()) || DEFAULT_SHOPPING_FEED_URL;
+    try {
+      const shopFeed = await fetchShoppingFeed(shopUrl, { fetchImpl: deps.fetchImpl });
+      const shopStamp = shopFeed?.generatedAt || '시각 없음';
+      stdout(`[threads_draft] 쇼핑 feed 출처: 원격 (${shopUrl}) · ${shopStamp} · ${Array.isArray(shopFeed?.products) ? shopFeed.products.length : 0}개 상품`);
+      const shopRes = buildShoppingPost(shopFeed, { now });
+      if (shopRes.ok) {
+        result = shopRes;
+      } else {
+        stderr(`[threads_draft] 오늘의쇼핑 초안 없음(${shopRes.reason}) → 오늘의탑 저녁 글로 폴백`);
+      }
+    } catch (err) {
+      stderr(`[threads_draft] 오늘의쇼핑 feed 실패: ${shopUrl} (${err?.message || err}) → 오늘의탑 저녁 글로 폴백`);
+    }
   }
-  const feed = loaded.feed;
-  const feedStamp = feed?.meta?.updatedAtKst || feed?.meta?.updatedAt || '시각 없음';
-  if (loaded.source === 'remote') {
-    stdout(`[threads_draft] feed 출처: 원격 feed 브랜치 (${loaded.url}) · ${feedStamp} · ${Array.isArray(feed?.items) ? feed.items.length : 0}건`);
-  } else {
-    stdout(`[threads_draft] feed 출처: 로컬${loaded.fallback ? ' 폴백' : ''} (${loaded.path}) · ${feedStamp} · ${Array.isArray(feed?.items) ? feed.items.length : 0}건`);
-  }
-  if (loaded.fallback && loaded.errors?.length) stdout(`[threads_draft] 원격 실패 사유: ${loaded.errors.join(' / ')}`);
-  const result = buildPost(feed, { slot: args.slot || undefined, now });
-  if (!result.ok) {
-    stdout(`[threads_draft] 초안 없음: ${result.reason}`);
-    return 0;
+
+  if (!result) {
+    const feedPath = args.feed ? path.resolve(args.feed) : DEFAULT_FEED_PATH;
+    const loaded = await loadFeed({
+      feedPath,
+      feedUrl: args.feedUrl ? String(args.feedUrl).trim() : null,
+      feedGiven: Boolean(args.feed),
+      urlGiven: Boolean(args.feedUrl && String(args.feedUrl).trim()),
+      now,
+      fetchImpl: deps.fetchImpl,
+    });
+    if (!loaded.ok) {
+      stderr(`[threads_draft] feed.json을 읽지 못했습니다: ${loaded.errors?.join(' / ') || feedPath}`);
+      return 0; // 드라이런 안전 종료
+    }
+    const feed = loaded.feed;
+    const feedStamp = feed?.meta?.updatedAtKst || feed?.meta?.updatedAt || '시각 없음';
+    if (loaded.source === 'remote') {
+      stdout(`[threads_draft] feed 출처: 원격 feed 브랜치 (${loaded.url}) · ${feedStamp} · ${Array.isArray(feed?.items) ? feed.items.length : 0}건`);
+    } else {
+      stdout(`[threads_draft] feed 출처: 로컬${loaded.fallback ? ' 폴백' : ''} (${loaded.path}) · ${feedStamp} · ${Array.isArray(feed?.items) ? feed.items.length : 0}건`);
+    }
+    if (loaded.fallback && loaded.errors?.length) stdout(`[threads_draft] 원격 실패 사유: ${loaded.errors.join(' / ')}`);
+    result = buildPost(feed, { slot, now });
+    if (!result.ok) {
+      stdout(`[threads_draft] 초안 없음: ${result.reason}`);
+      return 0;
+    }
   }
 
   stdout(result.text);
   stdout('---');
-  stdout(`[threads_draft] 글자 수 ${result.meta.charCount}/${MAX_CHARS} · slot=${result.slot} · 주제 ${result.meta.topics.length}개 · 글 ${result.meta.posts.length}개`);
+  if (result.kind === 'shopping') {
+    stdout(`[threads_draft] 글자 수 ${result.meta.charCount}/${MAX_CHARS} · slot=${result.slot} · 상품 ${result.meta.products.length}개`);
+  } else {
+    stdout(`[threads_draft] 글자 수 ${result.meta.charCount}/${MAX_CHARS} · slot=${result.slot} · 주제 ${result.meta.topics.length}개 · 글 ${result.meta.posts.length}개`);
+  }
 
   const outPath = path.resolve(args.out || path.join(process.cwd(), 'downloads', DEFAULT_OUT_NAME));
   const verdict = resolvePublishMode({ dryRun: args.dryRun, env });
@@ -633,7 +996,7 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   if (verdict.publish) {
     // 발행 모드: 로그용으로 갱신본은 저장하되, 실패하면 0이 아닌 코드로 알린다
     saveSample(outPath, result.text, stdout, stderr);
-    const pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl });
+    const pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
     if (pub.ok) {
       stdout(`[threads_draft] 발행 완료: Threads post id ${pub.id}`);
       return 0;
