@@ -1,13 +1,13 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 25개 커뮤니티 통합 수집기 (v4.6.6)
+ * 오늘의탑 — 25개 커뮤니티 통합 수집기 (v4.8.1)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
  *        · 블라인드(v4.5.9) · 이토랜드 HIT(v4.5.9 · 성인·약후 하드 필터)
  *        · 쿨엔조이(v4.6.0 핫딜) · 다모앙 베스트(v4.6.0) · 어미새(v4.6.0) · 퀘이사존 핫딜(v4.6.0 핫딜) · 오늘의유머 베오베(v4.6.0)
  *          — v4.6.0 5곳은 국내 IP(갤럭시북)에서만 열림: 해외 IP의 403·타임아웃·0B 는 skipped:true 로 건너뛰고 직전 수집분 유지
- *        · 긱뉴스(v4.6.2 · news.hada.io 공식 Atom RSS 약 20건) · OKKY(v4.6.2 · okky.kr 홈 SSR '오늘의 인기글' TODAY_BEST 약 10건)
+ *        · 긱뉴스(v4.6.2 · RSS 약 20건 + v4.8.1 HTML 목록 1~3페이지 보강 = 약 72건) · OKKY(v4.6.2 · 홈 SSR TODAY_BEST 10건 + v4.8.1 content-all 전체 탭 보강 = 약 20건)
  *        · 리멤버 커뮤니티(v4.6.6 · community.rememberapp.co.kr/main __NEXT_DATA__ 베스트글 20 · 추천글 10 · 새글피드 15 = 약 44건)
  *        (보류: 알구몬 — 봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
  * 출력 : ../app/data/feed.json  (+ 25곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
@@ -789,18 +789,21 @@ function parseCountText(s) {
 }
 
 /* 정치·민감 분류 — 앱의 '정치·민감 글 숨기기'가 이 플래그를 존중한다.
-   v4.5 — 앱 SENSITIVE_RE 와 같은 기준으로 보강 (제주대·국민연금·사법부·여야·광우병·한학자·한녀/한남·운동권·혐주의·ㅆㄷ …) */
-const SENSITIVE_POLITICS_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|국힘|정부|장관|의원|총리|선거|후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한|외교|관세|조희대|헌재|시국|학생총회|총학|대자보|정권|내란|적폐|재판|판사|김어준|정치인|지지율|극우|극좌|좌파|우파|일베|친일|종북|반중|혐중|이대남|이대녀|여가부|의대\s*증원|간호법|공소취소|총궐기|탄핵소추|학우|민주|尹|문재인|박근혜|이준석|한동훈|조국|김정은|트럼프|바이든|시진핑|푸틴|권성동|우원식|추경호|안철수|대선|총선|한학자|사법부|국민연금|운동권|여야|광우병|제주대|한녀|한남|혐주의|\[속보\]|시위|삼권분립)/;
-const SENSITIVE_ADULT_RE = /(ㅇㅎ|후방|19금|야짤|야동|야겜|성인물|성인\s*웹툰|AV\s*배우|비아그라|섹스|ㅅㅅ|음란|모텔|나체|누드|원나잇|자위|오르가즘|폰섹|야사|ㅆㄷ|병['’]신)/;
-const SENSITIVE_ACCIDENT_RE = /(교통사고|사고|사망|숨지|숨진|화재|살해|살인|시신|시체|변사|성폭|성추행|성희롱|마약|음주운전|자살|블박|추락|익사|부검|흉기|칼부림|사상자|중상|치사|방화|폭발|붕괴|실종|납치|감금|폭행|학폭|학교폭력|뺑소니)/;
+   v4.5 — 앱 SENSITIVE_RE 와 같은 기준으로 보강 (제주대·국민연금·사법부·여야·광우병·한학자·한녀/한남·운동권·혐주의·ㅆㄷ …)
+   v4.8.1 — 오탐 가드: 의정부(의+정부)·재판매(재판+매)·민주(아이돌 이름/민주주의만 매칭)·국민연금 추납 질문·
+            대학생총회·모여야/죽여야(여야)·사고방식/보안 사고·흉기차 · 와이고수 '엽게' 게시판 통째 성인 분류 폐지 */
+const SENSITIVE_POLITICS_RE = /(정치|대통령|국회|여당|야당|민주당|국민의힘|국힘|(?<!의)정부|장관|의원|총리|선거|후보자|(?:대통령|대선|총선|정당|여당|야당|지방선거)\s*후보|탄핵|검찰|특검|수사|구속|기소|법원|대법|판결|무죄|유죄|명태균|윤석열|이재명|계엄|북한(?!산)|외교|관세|조희대|헌재|시국|(?:^|[^대])학생총회|총학|대자보|정권|내란|적폐|재판(?!매)|판사|김어준|정치인|지지율|극우|극좌|좌파|우파|일베|친일|종북|반중|혐중|이대남|이대녀|여가부|의대\s*증원|간호법|공소취소|총궐기|탄핵소추|학우|민주주의|민주화|민주노총|민주진영|尹|문재인|박근혜|이준석|한동훈|조국|김정은|트럼프|바이든|시진핑|푸틴|권성동|우원식|추경호|안철수|대선|총선|한학자|사법부|국민연금\s*(?:개혁|고갈|논란|법안|운용|적자|인상|감액|기금|정치)|운동권|(?:^|[^가-힣])여야(?!지)|광우병|제주대|한녀|한남|혐주의|\[속보\]|시위|삼권분립)/;
+const SENSITIVE_ADULT_RE = /(ㅇㅎ|후방|19금|야짤|야동|야겜|성인물|성인\s*웹툰|AV\s*(?:배우|딸롱|여배우)|비아그라|섹스|ㅅㅅ|음란|모텔|나체|누드|원나잇|자위|오르가즘|폰섹|야사|빈유|러브호텔|ㅆㄷ|병['’]신)/;
+const SENSITIVE_ACCIDENT_RE = /(교통사고|(?<!보안 )사고(?!방식|력|성)|사망|숨지|숨진|화재|살해|살인|시신|시체|변사|성폭|성추행|성희롱|마약|음주운전|자살|블박|추락|익사|부검|흉기(?!차)|칼부림|사상자|중상|치사|방화|폭발|붕괴|실종|납치|감금|폭행|학폭|학교폭력|뺑소니)/;
 
 /** @returns {'politics'|'adult'|'accident'|null} */
 function classifySensitive(title, category = '') {
   const cat = String(category || '');
   const text = String(title || '');
   if (/정치/.test(cat) || SENSITIVE_POLITICS_RE.test(text)) return 'politics';
-  /* 와이고수 '엽게' 등 성인 게시판은 제목이 멀쩡해도 성인으로 분류 */
-  if (/엽게|야짤|후방|성인|17\+|주번나/.test(cat) || SENSITIVE_ADULT_RE.test(text)) return 'adult';
+  /* 성인 게시판(야짤·후방·성인·17+·주번나)은 제목이 멀쩡해도 성인으로 분류.
+     와이고수 '엽게'(엽기게시판)는 일반 유머·연예 글이 대부분이라 통째 분류하지 않는다 — 제목의 성인 표현만 거른다. */
+  if (/야짤|후방|성인|17\+|주번나/.test(cat) || SENSITIVE_ADULT_RE.test(text)) return 'adult';
   if (/교통사고|블박|사고/.test(cat) || SENSITIVE_ACCIDENT_RE.test(text)) return 'accident';
   return null;
 }
@@ -1322,8 +1325,9 @@ function parseHumoruniv(html) {
  * - 행 단위 <tr>: td.tit 안 span.category [말머리] + a href="/board/<board>/<번호>/" 제목
  *   + (앵커 밖) span.reply_cnt (N)
  * - td.read 조회수 · td.date 시각(HH:MM) · td.vote 추천수
- * - 공지(notice) · 광고(ad) · real_article/best_article 자체 링크는 제외. 성인 게시판(엽게)은
- *   제목이 멀쩡해도 classifySensitive(category)로 adult 표시 → 앱 기본 필터에서 숨겨진다.
+ * - 공지(notice) · 광고(ad) · real_article/best_article 자체 링크는 제외.
+ * - v4.8.1 — '엽게'(엽기게시판)는 일반 유머·연예 글이 대부분이라 게시판 통째 성인 분류를 폐지.
+ *   대신 성인·NSFW 표시어(isAdultNsfw)는 하드 제외(App Store 1.2)하고, 나머지는 제목 기준 classifySensitive.
  */
 function parseYgosu(html) {
   const src = String(html);
@@ -1354,6 +1358,7 @@ function parseYgosu(html) {
     const dateM = row.match(/<td\b[^>]*class\s*=\s*['"]date['"][^>]*>([\s\S]*?)<\/td>/i);
     const voteM = row.match(/<td\b[^>]*class\s*=\s*['"]vote['"][^>]*>([\s\S]*?)<\/td>/i);
     const category = catM ? cleanText(catM[1]) || null : null;
+    if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
     const sensitiveKind = classifySensitive(title, category || '');
     seen.add(key);
     items.push({
@@ -1376,11 +1381,13 @@ function parseYgosu(html) {
 
 /* ★ App Store 1.2 성인·NSFW 하드 필터 — 이토랜드 [약후] 태그·성인성 제목은 앱의 '숨기기' 토글과 무관하게
    수집 단계에서 완전히 제외한다. 목록을 유지보수하기 쉽게 단어 배열로 두고 정규식은 한 번만 만든다.
-   정규식 조각은 2개만: 'G\\s?컵'(G컵·G 컵) · '꼴(?:림|리|려…)' — '닮은 꼴·꼴찌' 같은 일상어와 겹쳐 꼴리다 활용형만 잡는다.
+   정규식 조각: 'G\\s?컵'(G컵·G 컵) · '꼴(?:림|리|려…)' — '닮은 꼴·꼴찌' 같은 일상어와 겹쳐 꼴리다 활용형만 잡는다.
+   v4.8.1 — 오탐 가드(가슴살·합성인·노출고정·계약후) + 와이고수 '엽게' 통째 분류 폐지에 따른 빈유·러브호텔·AV 추가.
    검사 대상: 제목 + 태그(분류). */
 const NSFW_ADULT_WORDS = [
-  '약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G\\s?컵',
-  '노출', '야짤', '야동', '꼴(?:림|리|려|린다|리네|리겠|리지)', '몸매', '비키니', '가슴', '골반', '란제리', '속옷',
+  '(?:^|[^계])약후', 'ㅇㅎ', '후방', '19금', '(?:^|[^합])성인(?!병|식|인)', '그라비아', '자위', '섹시', 'G\\s?컵',
+  '노출(?!\\s*(?:고정|변경|보정|계산|조정|방식|모드|값|량|시간|계))', '야짤', '야동', '꼴(?:림|리|려|린다|리네|리겠|리지)', '몸매', '비키니', '가슴(?!살)', '골반', '란제리', '속옷',
+  '빈유', '러브호텔', 'AV\\s*(?:배우|딸롱|여배우)',
 ];
 const NSFW_ADULT_RE = new RegExp(NSFW_ADULT_WORDS.join('|'), 'i');
 function isAdultNsfw(...parts) {
@@ -1905,58 +1912,177 @@ function parseGeeknews(xml) {
 }
 
 /**
- * OKKY (okky.kr) — 홈 SSR HTML 의 "오늘의 인기글" 탭(TODAY_BEST) 패널 (약 10건)
+ * 긱뉴스 HTML 목록 (news.hada.io/ · ?page=2 · ?page=3) — v4.8.1 글 수 확장용 (RSS 20건 + 이전 페이지 글 보강)
+ * - div[class='topic_row'][data-topic-state-id] 행마다:
+ *   · a.topic-title-link[href=외부 원문] 안 h2.topic-title-heading = 제목
+ *   · div.topicdesc a = 요약(200자) · span#tp<번호> = points · data-topic-comment-count = 댓글 수
+ *   · points by <a>= 작성자 · <time datetime="2026-12-28T13:00:04+09:00"> = 작성 시각
+ * - 링크는 RSS 파서와 같게 긱뉴스 토픽 페이지(https://news.hada.io/topic?id=<번호>) · 조회수 없음(views:null)
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
+ */
+function parseGeeknewsList(html) {
+  const src = String(html);
+  const starts = [];
+  const openRe = /<div\b[^>]*class=['"]topic_row['"][^>]*>/gi;
+  let om;
+  while ((om = openRe.exec(src))) starts.push({ idx: om.index, end: openRe.lastIndex });
+  const items = [];
+  const seen = new Set();
+  for (let i = 0; i < starts.length; i++) {
+    const block = src.slice(starts[i].end, i + 1 < starts.length ? starts[i + 1].idx : Math.min(src.length, starts[i].end + 6000));
+    const idM = src.slice(starts[i].idx, starts[i].end).match(/data-topic-state-id=['"]?(\d+)/i);
+    if (!idM) continue;
+    const docId = idM[1];
+    if (seen.has(docId)) continue;
+    const tM = block.match(/<h2\b[^>]*class=['"]topic-title-heading['"][^>]*>([\s\S]*?)<\/h2>/i);
+    const title = tM ? cleanText(tM[1]).slice(0, 160) : '';
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+    /* RSS 파서와 같은 규칙 — 링크는 외부 원문이 아니라 긱뉴스 토픽 페이지(topic?id=<번호>) */
+    const url = `https://news.hada.io/topic?id=${docId}`;
+    const pM = block.match(/<span\b[^>]*id=['"]tp\d+['"][^>]*>\s*([\d,]+)\s*<\/span>/i);
+    const cM = block.match(/data-topic-comment-count=['"]?(\d+)/i);
+    const timeM = block.match(/<time\b[^>]*datetime=['"]([^'"]+)['"]/i);
+    const aM = block.match(/points\s+by\s*<a\b[^>]*>([\s\S]*?)<\/a>/i);
+    const dM = block.match(/<div\b[^>]*class=['"]topicdesc['"][^>]*>([\s\S]*?)<\/div>/i);
+    const summaryText = dM ? cleanText(dM[1].replace(/<a\b[^>]*>/gi, ' ').replace(/<\/a>/gi, ' ')) : '';
+    const summary = summaryText ? summaryText.slice(0, 200) : null;
+    if (isAdultNsfw(title, summary || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, '');
+    seen.add(docId);
+    items.push({
+      id: `geeknews-${docId}`,
+      site: 'geeknews',
+      title,
+      url,
+      comments: cM ? toInt(cM[1]) : null,
+      views: null,
+      votes: pM ? toInt(pM[1]) : null,
+      time: timeM ? timeM[1] : null,
+      category: null,
+      author: aM ? cleanText(aM[1]) || null : null,
+      summary,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * OKKY (okky.kr) — 홈 SSR HTML 의 두 목록을 한 번의 응답으로 읽는다 (실측 2026-12-28 · 385KB · 약 25건)
+ * ① "오늘의 인기글" 탭(TODAY_BEST) 패널 (약 10건)
+ * ② "전체" 탭(content-all) 패널 (약 15~18건 · v4.8.1 글 수 확장)
  * - /todays-best 는 CSR 이라 비어 있어서 홈 HTML(서버 렌더)을 읽는다.
- * - 탭 패널 id="…-content-TODAY_BEST" 안(다음 role="tabpanel" 전까지)의 글만 읽는다:
+ * ① TODAY_BEST — 탭 패널 id="…-content-TODAY_BEST" 안(다음 role="tabpanel" 전까지):
  *   · a[href="/articles/<번호>"] = 제목 (line-clamp-1 … font-semibold)
  *   · 제목 뒤 span.ml-1.inline-block … (<!-- -->N<!-- -->) = 댓글 수 (없으면 0/비공개 → null)
  *   · 옆 배지 a[href="/community/<…>" 또는 "/spaces/<…>"] 안 div[data-slot="badge"] = 카테고리/스페이스
- * - 데스크톱 2열 그리드와 모바일 캐러셀에 같은 글이 두 번 들어 있어 id 로 중복을 제거한다.
- * - 목록에는 작성 시각·조회·추천이 없다 → time·views·votes 는 null.
+ *   · 데스크톱 2열 그리드와 모바일 캐러셀에 같은 글이 두 번 들어 있어 id 로 중복을 제거한다.
+ * ② content-all — div[data-slot="item"] 블록마다:
+ *   · 홍보광고 행(머리 배지 a[href="/events/promote"] · '커뮤니티 | 홍보광고')은 제외
+ *   · a.line-clamp-2[href="/articles/<번호>" 또는 "/spaces/<슬러그>/<번호>"] 제목 (뒤 span '(N)' 은 댓글 수로 분리)
+ *   · 첫 배지 a[href="/community/<…>" 또는 "/spaces/<…>"] 안 마지막 span = 카테고리/스페이스 이름
+ *   · <time datetime="2026-12-28T17:31:57"> = 작성 시각 · footer aria-label="추천 수" 안 span = 추천 수
+ *   · 조회는 목록에 없다 → null
  * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2).
  */
 function parseOkky(html) {
   const src = String(html);
-  const pm = src.match(/id="[^"]*-content-TODAY_BEST"/i);
-  if (!pm) return [];
-  const rest = src.slice(pm.index + pm[0].length);
-  const endIdx = rest.search(/role="tabpanel"/i);
-  const panel = endIdx >= 0 ? rest.slice(0, endIdx) : rest.slice(0, 80000);
-  if (!panel) return [];
-
-  const anchors = [];
-  const aRe = /<a\b[^>]*href="\/articles\/(\d+)"[^>]*>([\s\S]*?)<\/a>/gi;
-  let m;
-  while ((m = aRe.exec(panel))) anchors.push({ id: m[1], titleRaw: m[2], idx: m.index, end: aRe.lastIndex });
-
   const items = [];
   const seen = new Set();
-  for (let i = 0; i < anchors.length; i++) {
-    const a = anchors[i];
-    if (seen.has(a.id)) continue; // 데스크톱 그리드 ↔ 모바일 캐러셀 중복
-    const title = cleanText(a.titleRaw).slice(0, 160);
-    if (!title || title.length < 2 || looksGarbled(title)) continue;
-    const segEnd = i + 1 < anchors.length ? anchors[i + 1].idx : Math.min(panel.length, a.end + 3000);
-    const seg = panel.slice(a.end, segEnd);
-    const cM = seg.match(/<span\b[^>]*class="[^"]*\binline-block\b[^"]*\btracking-tight\b[^"]*"[^>]*>\s*\(([\s\S]*?)\)\s*<\/span>/i);
-    const comments = cM ? toInt(cleanText(cM[1])) : null;
-    const bM = seg.match(/<a\b[^>]*href="\/(?:community|spaces)\/[^"]*"[^>]*>[\s\S]{0,600}?data-slot="badge"[^>]*>([\s\S]*?)<\/div>/i);
-    const category = bM ? cleanText(bM[1]) || null : null;
-    if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
-    const sensitiveKind = classifySensitive(title, category || '');
-    seen.add(a.id);
-    items.push({
-      id: `okky-${a.id}`,
-      site: 'okky',
-      title,
-      url: `https://okky.kr/articles/${a.id}`,
-      comments,
-      views: null,
-      votes: null,
-      time: null,
-      category,
-      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
-    });
+
+  /* ① TODAY_BEST 패널 */
+  const pm = src.match(/id="[^"]*-content-TODAY_BEST"/i);
+  if (pm) {
+    const rest = src.slice(pm.index + pm[0].length);
+    const endIdx = rest.search(/role="tabpanel"/i);
+    const panel = endIdx >= 0 ? rest.slice(0, endIdx) : rest.slice(0, 80000);
+    const anchors = [];
+    const aRe = /<a\b[^>]*href="\/articles\/(\d+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    let m;
+    while ((m = aRe.exec(panel))) anchors.push({ id: m[1], titleRaw: m[2], idx: m.index, end: aRe.lastIndex });
+
+    for (let i = 0; i < anchors.length; i++) {
+      const a = anchors[i];
+      if (seen.has(a.id)) continue; // 데스크톱 그리드 ↔ 모바일 캐러셀 중복
+      const title = cleanText(a.titleRaw).slice(0, 160);
+      if (!title || title.length < 2 || looksGarbled(title)) continue;
+      const segEnd = i + 1 < anchors.length ? anchors[i + 1].idx : Math.min(panel.length, a.end + 3000);
+      const seg = panel.slice(a.end, segEnd);
+      const cM = seg.match(/<span\b[^>]*class="[^"]*\binline-block\b[^"]*\btracking-tight\b[^"]*"[^>]*>\s*\(([\s\S]*?)\)\s*<\/span>/i);
+      const comments = cM ? toInt(cleanText(cM[1])) : null;
+      const bM = seg.match(/<a\b[^>]*href="\/(?:community|spaces)\/[^"]*"[^>]*>[\s\S]{0,600}?data-slot="badge"[^>]*>([\s\S]*?)<\/div>/i);
+      const category = bM ? cleanText(bM[1]) || null : null;
+      if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+      const sensitiveKind = classifySensitive(title, category || '');
+      seen.add(a.id);
+      items.push({
+        id: `okky-${a.id}`,
+        site: 'okky',
+        title,
+        url: `https://okky.kr/articles/${a.id}`,
+        comments,
+        views: null,
+        votes: null,
+        time: null,
+        category,
+        ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+      });
+    }
+  }
+
+  /* ② content-all 패널 (전체 탭 최신 글) */
+  const am = src.match(/id="[^"]*-content-all"/i);
+  if (am) {
+    const rest = src.slice(am.index + am[0].length);
+    const endIdx = rest.search(/role="tabpanel"/i);
+    const panel = endIdx >= 0 ? rest.slice(0, endIdx) : rest.slice(0, 120000);
+    const blocks = panel.split(/data-slot="item"/).slice(1);
+    for (const block of blocks) {
+      const tagM = block.match(/<a\b[^>]*class="[^"]*\bline-clamp-2\b[^"]*"[^>]*>/i);
+      if (!tagM) continue;
+      const hrefM = tagM[0].match(/href="([^"]+)"/i);
+      if (!hrefM) continue;
+      /* 홍보광고 행(머리 배지 a[href="/events/promote"] · '커뮤니티 | 홍보광고')은 제외 */
+      if (/href="\/events\/promote"/i.test(block.slice(0, tagM.index))) continue;
+      const href = decodeEntities(hrefM[1]);
+      const hm = href.match(/^\/(articles|spaces\/[a-z0-9_-]+)\/(\d+)/i);
+      if (!hm) continue;
+      const docId = hm[2];
+      const oid = `okky-${docId}`;
+      if (seen.has(oid)) continue;
+      const after = block.slice(tagM.index + tagM[0].length);
+      const closeIdx = after.indexOf('</a>');
+      let titleRaw = closeIdx >= 0 ? after.slice(0, closeIdx) : '';
+      /* 제목 뒤 span.inline-block.tracking-tight '(N)' = 댓글 수 → 제목에서 뗀다 */
+      const cM = titleRaw.match(/<span\b[^>]*class="[^"]*\binline-block\b[^"]*\btracking-tight\b[^"]*"[^>]*>\s*\(([\s\S]*?)\)\s*<\/span>/i);
+      const comments = cM ? toInt(cleanText(cM[1])) : null;
+      if (cM) titleRaw = titleRaw.replace(cM[0], '');
+      const title = cleanText(titleRaw).slice(0, 160);
+      if (!title || title.length < 2 || looksGarbled(title)) continue;
+      const catA = block.match(/<a\b[^>]*href="\/(?:community|spaces)\/[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+      let category = null;
+      if (catA) {
+        const spans = [...catA[1].matchAll(/<span\b[^>]*>([\s\S]*?)<\/span>/gi)].map((x) => cleanText(x[1])).filter(Boolean);
+        category = spans.length ? spans[spans.length - 1] : (cleanText(catA[1]) || null);
+      }
+      const tM = block.match(/<time\b[^>]*datetime="([^"]+)"/i);
+      const vM = block.match(/aria-label="추천 수"[^>]*>[\s\S]{0,900}?<span[^>]*>\s*([\d,]+)\s*<\/span>/i);
+      if (isAdultNsfw(title, category || '')) continue; // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+      const sensitiveKind = classifySensitive(title, category || '');
+      seen.add(docId);
+      items.push({
+        id: oid,
+        site: 'okky',
+        title,
+        url: `https://okky.kr${href}`,
+        comments,
+        views: null,
+        votes: vM ? toInt(vM[1]) : null,
+        time: tM ? tM[1] : null,
+        category,
+        ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+      });
+    }
   }
   return dedupe(items);
 }
@@ -2718,8 +2844,9 @@ function buildSites() {
       group: 'hotdeal',
       url: 'https://quasarzone.com/bbs/qb_saleinfo',
       skipOnBlock: true,
+      pages: 3, // v4.8.1 — 쿨엔조이와 같은 XpressEngine 목록 ?page=2·3 추가 (2페이지 이후 실패는 조용히 무시)
       async collect() {
-        return collectDomestic(this.url, parseQuasarzone);
+        return collectDomesticPaged((p) => (p === 1 ? this.url : `${this.url}?page=${p}`), parseQuasarzone);
       },
     },
     {
@@ -2741,9 +2868,27 @@ function buildSites() {
       short: '긱뉴스',
       group: 'humor',
       url: 'https://news.hada.io/rss/news',
+      pages: 3, // v4.8.1 — RSS 20건 + HTML 목록 1~3페이지(같은 20건이 아닌 순위 목록·이전 글)로 보강
       async collect() {
-        const { text, ms, status, bytes } = await fetchText(this.url);
-        return { items: parseGeeknews(text), httpStatus: status, bytes, ms, source: 'RSS' };
+        const rss = await fetchText(this.url);
+        const rssItems = parseGeeknews(rss.text);
+        let list = { items: [], bytes: 0, ms: 0, pages: 0 };
+        try {
+          list = await collectPaged({
+            pageUrl: (p) => (p === 1 ? 'https://news.hada.io/' : `https://news.hada.io/?page=${p}`),
+            fetchPage: (u) => fetchText(u),
+            parse: parseGeeknewsList,
+          });
+        } catch { /* HTML 목록 실패는 RSS 결과를 그대로 보존 */ }
+        const seen = new Set(rssItems.map((it) => it.id));
+        const items = [...rssItems];
+        for (const it of list.items) {
+          if (seen.has(it.id)) continue;
+          seen.add(it.id);
+          items.push(it);
+        }
+        if (!items.length) throw new CollectError('RSS·HTML 목록 모두 게시글 0건 (마크업 변경 가능성)', { httpStatus: rss.status, bytes: rss.bytes });
+        return { items, httpStatus: rss.status, bytes: (rss.bytes || 0) + (list.bytes || 0), ms: (rss.ms || 0) + (list.ms || 0), pages: list.pages, source: 'RSS+HTML' };
       },
     },
     {
@@ -3125,6 +3270,7 @@ export {
   parseQuasarCount,
   parseTodayhumor,
   parseGeeknews,
+  parseGeeknewsList,
   parseOkky,
   parseRemember,
   isDomesticBlockError,

@@ -32,6 +32,7 @@ import {
   parseQuasarCount,
   parseTodayhumor,
   parseGeeknews,
+  parseGeeknewsList,
   parseOkky,
   parseRemember,
   isDomesticBlockError,
@@ -169,6 +170,37 @@ test('정치·민감 분류: 정치 우선, 사고·성인 표현 구분', () =>
   assert.equal(classifySensitive('아파트 단지 내 사고 같이 봐주세요', ''), 'accident');
   assert.equal(classifySensitive('오늘밤 모텔 근황', ''), 'adult');
   assert.equal(classifySensitive('서핑보드 기본 자세 배워 보기', ''), null);
+});
+
+test('v4.8.1 정치·민감 분류 오탐 가드 — 일상어 속 부분 문자열은 통과하고 진짜 정치·성인·사고는 계속 막는다', () => {
+  /* 오탐이었던 실제 피드 제목 */
+  for (const ok of [
+    'Anthropic이 Claude Desktop에서 이용 권한 재판매를 탐지하는 테스트를 종료함', // 재판+매
+    '아일릿 (ILLIT) 민주', // 아이돌 이름
+    '국민연금추납신청했는데 자동이체에서 돈이 안빠져나가요', // 연금 질문
+    '진짜궁금한데 대학생총회', // 대+학생총회
+    '31 옥순 사고방식', // 사고+방식
+    'Blackboard가 보안 사고로 전 세계에서 LMS 서비스를 중단함', // 보안 사고
+    '흉기차 원가절감 클라스', // 흉기+차
+  ]) {
+    assert.equal(classifySensitive(ok, ''), null, `오탐: ${ok}`);
+  }
+  // 의정부 사고는 '정치'가 아니라 '사고'로만 분류된다
+  assert.equal(classifySensitive('운전자 100:0 나왔다고 하는 의정부 지하주차장 사고.gif', ''), 'accident');
+  /* 막아야 할 글은 그대로 */
+  assert.equal(classifySensitive('대통령 발언', ''), 'politics');
+  assert.equal(classifySensitive('정부가 해냈네요', ''), 'politics');
+  assert.equal(classifySensitive('재판 결과 발표', ''), 'politics');
+  assert.equal(classifySensitive('민주주의가 위험하다', ''), 'politics');
+  assert.equal(classifySensitive('오늘 학생총회 열린다', ''), 'politics');
+  assert.equal(classifySensitive('오늘밤 모텔 근황', ''), 'adult');
+  assert.equal(classifySensitive('빈유 누나들', ''), 'adult');
+  assert.equal(classifySensitive('2026년 일본 AV 딸롱도르', ''), 'adult');
+  assert.equal(classifySensitive('교통사고 현장', ''), 'accident');
+  assert.equal(classifySensitive('칼부림 사건', ''), 'accident');
+  /* 와이고수 엽게 게시판은 통째 성인 분류하지 않는다 */
+  assert.equal(classifySensitive('아이브 레이 직캠', '엽게'), null);
+  assert.equal(classifySensitive('ㅇㅎ) 오늘자 산타걸', '엽게'), 'adult');
 });
 
 test('N곳 동시 HOT: 서로 다른 사이트의 같은 토큰만, 불용어·1글자·2글자 오탐 제외', () => {
@@ -321,37 +353,33 @@ test('v4.5 MLB파크 베스트 표 폴백: 실시간 위젯이 없으면 TODAY B
   assert.equal(items[0].comments, null);
 });
 
-test('v4.5 와이고수: 실시간 표 행만, 공지·광고 제외, 엽게는 adult 민감 표시, 빈 조회수는 null', () => {
+test('v4.8.1 와이고수: 실시간 표 행만, 공지·광고 제외, 엽게 통째 성인 분류 폐지(제목 성인어만) · ㅇㅎ 하드 제외 · 빈 조회수는 null', () => {
   const items = parseYgosu(fixture('ygosu-real.html'));
-  assert.equal(items.length, 5);
+  assert.equal(items.length, 4); // ㅇㅎ 표시 글(2156514)은 isAdultNsfw 하드 필터로 제외
   assert.deepEqual(items.map((i) => i.id), [
-    'ygosu-yeobgi-2156514',
     'ygosu-food-99011',
     'ygosu-food-99010',
     'ygosu-yeobgi-2156504',
     'ygosu-yeobgi-2156482',
   ]);
-  const adult = items[0];
-  assert.equal(adult.title, 'ㅇㅎ} 오구라 유나에게 한국어 배우는 운파이');
-  assert.equal(adult.url, 'https://ygosu.com/board/yeobgi/2156514/');
-  assert.equal(adult.comments, 1);
-  assert.equal(adult.views, 129);
-  assert.equal(adult.votes, 2);
-  assert.equal(adult.time, '23:33');
-  assert.equal(adult.category, '엽게');
-  assert.equal(adult.sensitive, true);
-  assert.equal(adult.sensitiveKind, 'adult');
-  const food = items[1];
+  const food = items[0];
   assert.equal(food.title, '더 미식 유니 짜장면');
   assert.equal(food.comments, 1);
   assert.equal(food.views, 252);
   assert.equal(food.votes, 3);
   assert.equal(food.sensitive, undefined);
-  const noRead = items[4];
-  assert.equal(noRead.comments, null);
-  assert.equal(noRead.views, null);
-  assert.equal(noRead.time, '20:33');
-  assert.equal(noRead.sensitiveKind, 'adult');
+  // 엽게 게시판이어도 제목에 성인 표현(섹스)이 있으면 adult — 평범한 엽게 글은 sensitive 없음
+  const adult = items[2];
+  assert.equal(adult.title, '진짜 카섹스 ㅎㄷㄷ');
+  assert.equal(adult.url, 'https://ygosu.com/board/yeobgi/2156504/');
+  assert.equal(adult.category, '엽게');
+  assert.equal(adult.sensitive, true);
+  assert.equal(adult.sensitiveKind, 'adult');
+  const plain = items[3];
+  assert.equal(plain.title, '일본 걸그룹 코스모시. MP4');
+  assert.equal(plain.sensitive, undefined);
+  assert.equal(plain.sensitiveKind, undefined);
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')));
   assert.ok(items.every((it) => !/\/notice\/|\/ad\/|real_article\/ad/.test(it.url)));
 });
 
@@ -669,9 +697,9 @@ test('v4.5.9 이토랜드 HIT: 목록 li 파싱 + ★성인·약후 하드 필�
   assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category)));
 });
 
-test('v4.5.9 성인·NSFW 필터: 표시어 19개(꼴은 꼴림·꼴려 활용형만) 모두 잡고, 일반 제목은 통과 (App Store 1.2)', () => {
-  const words = ['약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G컵', '노출', '야짤', '야동', '몸매', '비키니', '가슴', '골반', '란제리', '속옷'];
-  assert.equal(NSFW_ADULT_WORDS.length, 19);
+test('v4.5.9 성인·NSFW 필터: 표시어 22개(꼴은 꼴림·꼴려 활용형만 + v4.8.1 빈유·러브호텔·AV) 모두 잡고, 일반 제목은 통과 (App Store 1.2)', () => {
+  const words = ['약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G컵', '노출', '야짤', '야동', '몸매', '비키니', '가슴', '골반', '란제리', '속옷', '빈유', '러브호텔', 'AV배우', 'AV 딸롱'];
+  assert.equal(NSFW_ADULT_WORDS.length, 22);
   assert.ok(NSFW_ADULT_RE instanceof RegExp);
   for (const w of words) assert.equal(isAdultNsfw(`오늘의 글 ${w} 입니다`), true, `필터 누락: ${w}`);
   assert.equal(isAdultNsfw('G 컵 산타'), true); // 띄어쓰기 변형
@@ -679,6 +707,10 @@ test('v4.5.9 성인·NSFW 필터: 표시어 19개(꼴은 꼴림·꼴려 활용�
   for (const bad of ['꼴림 주의', '꼴려서 미치겠다', '꼴린다 진짜']) assert.equal(isAdultNsfw(bad), true, `필터 누락: ${bad}`);
   for (const ok of ['떠오르는 한가인 닮은 꼴 아이돌', '꼴찌 탈출기', '꼴값 하지마']) assert.equal(isAdultNsfw(ok), false, `오탐: ${ok}`);
   assert.equal(isAdultNsfw('평범한 제목', '약후'), true); // 태그만 성인 표시인 글
+  // v4.8.1 오탐 가드 — 일상어 안에 숨은 성인 단어는 거르지 않는다
+  for (const ok of ['직화 닭가슴살 패키지', '합성인줄 알았네', '오피스텔 1년 계약후에는', '노출고정 후 초점이동시 노출변경 문의']) {
+    assert.equal(isAdultNsfw(ok, '유머'), false, `오탐: ${ok}`);
+  }
   for (const ok of ['POE2 시작 했는데, 엄청 어렵네요.', '인도 사원의 신자들을 위한 목욕장소', '선착순특가) 완도산 파래김, 100매, 1팩', '요즘 고기집에 손님이 없는 이유가..', '집에서 신발 벗는 문화 때문에 싸우고 있다는 미국.']) {
     assert.equal(isAdultNsfw(ok, '유머'), false, `오탐: ${ok}`);
   }
@@ -846,13 +878,15 @@ test('v4.6.2 사이트 정의 25곳: 신규 긱뉴스·OKKY·리멤버는 끝에
   assert.equal(byId.eomisae.url, 'https://eomisae.co.kr/fe');
   assert.equal(byId.quasarzone.url, 'https://quasarzone.com/bbs/qb_saleinfo');
   assert.equal(byId.todayhumor.url, 'https://www.todayhumor.co.kr/board/list.php?table=bestofbest');
-  // v4.6.2 긱뉴스·OKKY · v4.6.6 리멤버 — 해외 IP에서도 200(실측) 이므로 skipOnBlock 없음 · 1페이지(단일 응답) 유지
+  // v4.6.2 긱뉴스·OKKY · v4.6.6 리멤버 — 해외 IP에서도 200(실측) 이므로 skipOnBlock 없음 · v4.8.1 긱뉴스는 HTML 1~3페이지 추가(pages 3)
   assert.equal(byId.geeknews.url, 'https://news.hada.io/rss/news');
   assert.equal(byId.okky.url, 'https://okky.kr/');
   assert.equal(byId.remember.url, 'https://community.rememberapp.co.kr/main');
   assert.equal(byId.remember.name, '리멤버 커뮤니티');
   assert.equal(byId.remember.short, '리멤버');
-  for (const id of ['geeknews', 'okky', 'remember']) {
+  assert.equal(byId.geeknews.pages, 3);
+  assert.equal(byId.geeknews.skipOnBlock, undefined, 'geeknews skipOnBlock 없음');
+  for (const id of ['okky', 'remember']) {
     assert.equal(byId[id].skipOnBlock, undefined, `${id} skipOnBlock 없음`);
     assert.equal(byId[id].pages, undefined, `${id} 1페이지 유지`);
   }
@@ -946,12 +980,12 @@ test('v4.6.1 사이트 상한 80건 · 최대 3페이지 · 페이지 이어받�
   assert.equal(SITE_CAP, 80);
   assert.equal(MAX_PAGES, 3);
   const byId = Object.fromEntries(buildSites().map((s) => [s.id, s]));
-  // 1~3페이지 순차 수집 대상 (실측·국내 HTML에서 페이지 파라미터 확인된 곳)
-  for (const id of ['dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream', 'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'etoland', 'coolenjoy', 'eomisae', 'todayhumor']) {
+  // 1~3페이지 순차 수집 대상 (실측·국내 HTML에서 페이지 파라미터 확인된 곳) — v4.8.1 에서 quasarzone·geeknews 추가
+  for (const id of ['dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream', 'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'etoland', 'coolenjoy', 'eomisae', 'todayhumor', 'quasarzone', 'geeknews']) {
     assert.equal(byId[id].pages, 3, `${id} pages`);
   }
   // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트
-  for (const id of ['fmkorea', 'damoang', 'quasarzone', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'geeknews', 'okky', 'remember']) {
+  for (const id of ['fmkorea', 'damoang', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'okky', 'remember']) {
     assert.equal(byId[id].pages, undefined, `${id} 는 1페이지 유지`);
   }
 });
@@ -1084,8 +1118,60 @@ test('v4.6.2 OKKY: 홈 SSR TODAY_BEST 패널만 — 데스크톱·모바일 중�
   assert.ok(items.every((it) => it.title && it.title.length >= 2 && !looksGarbled(it.title)));
   assert.ok(!items.some((it) => it.id === 'okky-1569617'), 'TODAY_BEST 밖 글(아래 목록)이 들어옴');
   assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
-  // TODAY_BEST 패널이 없으면 0건 (다른 목록으로 대체하지 않는다)
+  // TODAY_BEST 패널도 content-all 패널도 없으면 0건 (다른 목록으로 대체하지 않는다)
   assert.deepEqual(parseOkky('<html><body><a href="/articles/1">x</a></body></html>'), []);
+});
+
+test('v4.8.1 OKKY content-all 패널: 같은 홈 응답의 전체 탭 최신 글 — 홍보광고 제외 · 댓글 수 분리 · 스페이스 링크 · 추천 수·시각', () => {
+  const items = parseOkky(fixture('okky-home-all.html'));
+  assert.equal(items.length, 3); // 아이템 4개 중 홍보광고(/events/promote) 1건 제외
+  assert.deepEqual(items.map((it) => it.id), ['okky-1569701', 'okky-1569700', 'okky-1569699']);
+  const first = items[0];
+  assert.equal(first.title, '폰 집으려고 키보드에서 손 떼는 게 귀찮아서, 맥으로 아이폰을 조작하는 앱을 만들었습니다');
+  assert.equal(first.url, 'https://okky.kr/articles/1569701');
+  assert.equal(first.category, '피드백');
+  assert.equal(first.comments, null);
+  assert.equal(first.votes, 0);
+  assert.equal(first.time, '2026-12-28T17:31:57');
+  assert.equal(first.views, null);
+  // /spaces/it-news/<번호> 링크와 스페이스 배지
+  const space = items[1];
+  assert.equal(space.url, 'https://okky.kr/spaces/it-news/1569700');
+  assert.equal(space.category, 's/IT News');
+  assert.equal(space.time, '2026-12-28T17:13:45');
+  // 제목 뒤 '(N)' 은 댓글 수로 빠지고 제목에서 뗀다 · '트럼프' 는 정치 민감
+  const tr = items[2];
+  assert.equal(tr.title, '트럼프 또 전쟁함.');
+  assert.equal(tr.comments, 1);
+  assert.equal(tr.votes, 2);
+  assert.equal(tr.category, '사는 얘기');
+  assert.equal(tr.sensitive, true);
+  assert.equal(tr.sensitiveKind, 'politics');
+  assert.ok(items.every((it) => !/\/events\/promote/.test(it.url)));
+  assert.ok(items.every((it) => it.title && !looksGarbled(it.title) && !isAdultNsfw(it.title, it.category || '')));
+});
+
+test('v4.8.1 긱뉴스 HTML 목록(?page=2·3 보강용): topic_row — 제목·외부 원문 대신 토픽 링크 · points·댓글·시각·작성자·요약', () => {
+  const items = parseGeeknewsList(fixture('geeknews-list.html'));
+  assert.equal(items.length, 4);
+  assert.deepEqual(items.map((it) => it.id), ['geeknews-39851', 'geeknews-39829', 'geeknews-39858', 'geeknews-39860']);
+  const first = items[0];
+  assert.equal(first.title, 'AI가 빼앗은 것은 ‘기술만 있으면 나도 만들 수 있다’는 마지막 핑계');
+  assert.equal(first.url, 'https://news.hada.io/topic?id=39851'); // 외부 원문(x.com)이 아니라 토픽 페이지
+  assert.equal(first.votes, 16);
+  assert.equal(first.comments, 2);
+  assert.equal(first.time, '2026-12-28T13:00:04+09:00');
+  assert.equal(first.author, 'GN⁺');
+  assert.ok(first.summary && first.summary.startsWith('AI로 무엇이든'));
+  assert.equal(first.views, null);
+  assert.equal(first.category, null);
+  const selfPost = items.find((it) => it.id === 'geeknews-39860');
+  assert.equal(selfPost.url, 'https://news.hada.io/topic?id=39860'); // 상대 링크(topic?id=)도 토픽 페이지로
+  assert.equal(selfPost.comments, 0);
+  assert.equal(selfPost.votes, 1);
+  assert.ok(items.every((it) => /^https:\/\/news\.hada\.io\/topic\?id=\d+$/.test(it.url)));
+  assert.ok(items.every((it) => it.title.length >= 2 && !looksGarbled(it.title)));
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.summary || '')));
 });
 
 test('v4.6.6 리멤버 커뮤니티: __NEXT_DATA__(베스트글·추천글·새글피드) — 글 id·제목·링크·지표·커뮤니티명 category · 성인 본문 글 제외', () => {
