@@ -18,6 +18,9 @@ tools/*.png
 tools/*.jpg
 downloads/
 
+# Pretendard 폰트 (워크플로가 매 실행마다 내려받음 · 로컬 전용)
+.fonts/
+
 # 비밀값 / 로컬 환경 (절대 커밋 금지)
 .env
 .env.*
