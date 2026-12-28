@@ -419,7 +419,6 @@ function composeMorningReply(replyPosts, titleMax) {
   replyPosts.forEach((it, i) => lines.push(postItemLine(it, i + MAIN_ITEMS + 1, titleMax)));
   if (lines.length) lines.push('');
   lines.push(`오늘의탑 앱 다운로드 👉 ${APP_STORE_URL}`);
-  lines.push(`더 보기: ${APP_WEB_URL}`);
   return lines.join('\n');
 }
 
@@ -733,7 +732,6 @@ function composeShoppingReply(replyProducts, nameMax) {
   replyProducts.forEach((p, i) => lines.push(shoppingItemLine(p, i + MAIN_ITEMS + 1, nameMax)));
   if (lines.length) lines.push('');
   lines.push(`오늘의쇼핑 앱 다운로드 👉 ${SHOPPING_APP_STORE_URL}`);
-  lines.push(`더 보기: ${SHOPPING_APP_WEB_URL}`);
   return lines.join('\n');
 }
 

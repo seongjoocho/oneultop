@@ -109,12 +109,14 @@ function assertCleanMain(text, { emojiMax = 1 } = {}) {
   assert.ok(emojis.length <= emojiMax, `이모지 ${emojis.length}개(최대 ${emojiMax})`);
 }
 
-/* 첫 댓글 공통 불변식 — 500자 이하 · App Store 링크 1개 · 앱 웹 주소 1개 */
+/* 첫 댓글 공통 불변식 — 500자 이하 · App Store 다운로드 링크 1개만(더 보기 줄·웹 주소 없음) */
 function assertCleanReply(reply, { appUrl, webHost, otherAppUrl = null }) {
   assert.ok(reply && reply.length > 0, '첫 댓글이 비어 있다');
   assert.ok(threadsLen(reply) <= MAX_CHARS, `첫 댓글 500자 초과: ${threadsLen(reply)}`);
   assert.ok(reply.includes(appUrl), `첫 댓글에 ${appUrl} 누락`);
-  assert.ok(reply.includes(webHost), `첫 댓글에 ${webHost} 누락`);
+  assert.ok(!reply.includes(webHost), `첫 댓글에 ${webHost} 웹 주소가 남아 있다`);
+  assert.ok(!/더\s*보기/.test(reply), '첫 댓글에 더 보기 줄이 남아 있다');
+  assert.equal(reply.split(appUrl).length - 1, 1, 'App Store 링크는 정확히 1개');
   if (otherAppUrl) assert.ok(!reply.includes(otherAppUrl), '다른 앱 링크가 섞여 있다');
   assert.ok(!/[!！]/.test(reply), '느낌표 없음');
   const emojis = (reply.match(EMOJI_RE) || []).length;
@@ -422,14 +424,14 @@ test('v4.8 아침 본문: 훅(rot0 키워드) + 빈 줄 + 3개(댓글 지표 하
   assert.deepEqual(res.meta.replyPosts.map((p) => p.id), ['m4', 'm6']);
   assert.ok(res.text.length < 300, '500자 예산 여유');
 
-  // 첫 댓글: 4·5위 + 오늘의탑 App Store + 웹 주소
+  // 첫 댓글: 4·5위 + 오늘의탑 App Store 링크 한 줄
   assertCleanReply(res.reply, { appUrl: APP_STORE_URL, webHost: APP_WEB_URL, otherAppUrl: SHOPPING_APP_STORE_URL });
   const rl = res.reply.split('\n');
   assert.match(rl[0], /^4\. .+ \(댓글 800\)$/);
   assert.match(rl[1], /^5\. .+ \(댓글 500\)$/);
   assert.equal(rl[2], '');
   assert.equal(rl[3], `오늘의탑 앱 다운로드 👉 ${APP_STORE_URL}`);
-  assert.equal(rl[4], `더 보기: ${APP_WEB_URL}`);
+  assert.equal(rl.length, 4, '첫 댓글은 앱 다운로드 링크 한 줄로 끝난다(더 보기 줄 없음)');
   assert.equal(res.meta.replyCharCount, threadsLen(res.reply));
 });
 
@@ -502,7 +504,8 @@ test('v4.8 단일 지표: 댓글 없으면 추천 → 조회 하나만, 다 없�
   // 4·5위가 없으면 첫 댓글 안내 줄도 없고, 첫 댓글은 링크만 남는다
   assert.ok(!res.text.includes(SUBTLE_REPLY_LINE));
   assert.ok(res.reply.includes(APP_STORE_URL));
-  assert.ok(res.reply.includes(APP_WEB_URL));
+  assert.ok(!res.reply.includes(APP_WEB_URL));
+  assert.equal(res.reply, `오늘의탑 앱 다운로드 👉 ${APP_STORE_URL}`);
   assert.ok(!res.reply.includes('\n4. '));
 });
 
@@ -657,14 +660,14 @@ test('v4.8 오늘의쇼핑: 실제 스키마(cols+row·site 인덱스)를 풀고
   const brands = res.meta.products.map((p) => p.brand).filter(Boolean);
   assert.equal(new Set(brands).size, brands.length, '본문 브랜드 중복 없음');
 
-  // 첫 댓글: 4·5위 + 오늘의쇼핑 App Store + 오늘의쇼핑 웹 주소
+  // 첫 댓글: 4·5위 + 오늘의쇼핑 App Store 링크 한 줄
   assertCleanReply(res.reply, { appUrl: SHOPPING_APP_STORE_URL, webHost: SHOPPING_APP_WEB_URL, otherAppUrl: APP_STORE_URL });
   const rl = res.reply.split('\n');
   assert.ok(rl[0].startsWith('4. '), rl[0]);
   assert.ok(rl[1].startsWith('5. '), rl[1]);
   assert.ok(rl[0].includes('(W컨셉 · 67,276원)'), rl[0]);
-  assert.equal(rl[rl.length - 2], `오늘의쇼핑 앱 다운로드 👉 ${SHOPPING_APP_STORE_URL}`);
-  assert.equal(rl[rl.length - 1], `더 보기: ${SHOPPING_APP_WEB_URL}`);
+  assert.equal(rl[rl.length - 1], `오늘의쇼핑 앱 다운로드 👉 ${SHOPPING_APP_STORE_URL}`);
+  assert.equal(rl.length, 4, '첫 댓글은 앱 다운로드 링크 한 줄로 끝난다(더 보기 줄 없음)');
   assert.equal(res.meta.replyCharCount, threadsLen(res.reply));
 });
 
