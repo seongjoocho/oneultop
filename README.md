@@ -1,6 +1,7 @@
 # 오늘의탑 (가칭) — 오늘의 인기글 TOP
 
 > 저장소: <https://github.com/seongjoocho/oneultop> (private) · 자동 수집: GitHub Actions(해외 10곳: 개드립·더쿠·네이트판·클리앙·보배드림·82쿡·인벤·MLB파크·인스티즈·SLR클럽, 30분마다) + 갤럭시북(국내 4곳: 에펨·루리웹·뽐뿌·웃긴대학, `collector/run_domestic.bat`)
+> **v4.6.6 (2026-12-28)**: **25곳 확장 — 리멤버 커뮤니티** — `remember`(community.rememberapp.co.kr/main · Next.js SSR `__NEXT_DATA__` 의 React Query `dehydratedState` · 베스트글 20 + 추천글 10 + 새글피드 15 = 실측 45건, 성인 본문 1건 하드 제외 후 44건) · 글 id 는 추천 레코드 id 가 아니라 실제 글 id(`postId`) · 링크 `https://community.rememberapp.co.kr/post/<번호>`(HTTP 200 · canonical 일치) · `category` 는 추천글의 `community{id,name}` 표 → 회사생활·이직/커리어·결혼생활·연애·재테크·자유주제(없으면 `boardName`) · 지표 `viewCount`·`commentCount`·`reaction.count.likeCount`·`createdAt` ISO · 제목·분류 `isAdultNsfw` + 본문 `SENSITIVE_ADULT_RE` 하드 필터 · Node fetch 403 Cloudflare 차단 페이지는 `isChallengeText` 에 넣어 curl 1회 폴백(같은 URL 200) · 앱 `DEFAULT_SITES`·`SITE_COLORS`·`SITE_TONES` 25곳 · `manifest.json`·OG/description `25곳` · `?v=466`.
 > **v4.6.5 (2026-12-27)**: **apple-design 핵심 물리 규칙 3가지** — ① 시트 관성 투영 `project(v, 0.996) = (v/1000)·decel/(1-decel)` + 최근 120ms(4~6표본) 릴리즈 속도 이어받기(빠른 플릭 `vy>700px/s` 또는 `현재 Y + project > 닫힘 임계값(높이 22%·최소 90px)`면 닫힘) · rAF 1D 스프링 복귀/닫힘(일반 damping 1.0 · 던진 복귀만 0.9 · reduced-motion 즉시 전환) · 위로 당김 고무줄 `-|dy|^0.7`(최대 64px) ② 닫힘·복귀 애니 도중 재드래그(인터럽트): `DOMMatrix.m42` 현재 화면 Y에서 점프 0 · `setPointerCapture` · 다시 끌어올리면 열림 상태(`state.siteSheetOpen`/`state.menuId`/`state.onboardingOpen`)·body 잠금·`__appBack` 그대로 복구 ③ `pointerdown` 즉시 눌림 `.is-pressing`(86개 `:active` 규칙 미러 + 저특이도 `:where` 기본 0.97 · pointerup/cancel/leave/스크롤 8px에서 해제) · 시트 3종(커뮤니티·카드 액션·설정/온보딩) 전부 적용 · `?v=465`.
 > **v4.6.4 (2026-12-27)**: **손맛 패치 10선 전면 적용(앱 준비본 포함)** — ① Capacitor Haptics 브리지(`__appHaptic`, 35ms 쓰로틀·reduced-motion, Android `VIBRATE`) · ② Android 뒤로가기 스택(`__appBack`: 시트 3종→전체 TOP 탭) · ③ iOS 120Hz(`CADisableMinimumFrameDurationOnPhone`) · ⑥ 시트 열림 중 body `position:fixed; top:-scrollY` 완전 잠금/복원 · ⑩ 콜드스타트 캐시/번들 선렌더 후 원격 교체(3초 대기 제거)·오프라인 배너 유지 · app `1.1.0 (build 2)` 준비본 · `?v=464` · 단위 77/77.
 > **v4.6.3 (2026-12-27)**: **자바모카 QA 3건 공통 패치** — ② 하단 독 큰 글씨(1.5~2배) 대응: `.tabbar` flex · `min-height: 56px` · 높이 auto · 탭 `flex:1 1 0; min-width:0` · 터치 ≥48px · 아이콘 24px 고정 · 라벨 `clamp(10px, 2.7vw, 12.5px)` + 한 줄 ellipsis · **≥1.8배(html.font-x2)면 라벨 시각적 숨김 + 아이콘만(aria-label 유지)** · ③ 앱 `native.js` 에 `html[data-theme]` MutationObserver 추가 — 테마 전환마다 `SystemBars.setStyle` Dark/Light 즉시 재호출(기존 1회 고정 버그 수정) + rAF·240ms 재호출 + CSS color-scheme · ① `.app` 480 고정 해제 → **640 → 760** 단계 확장 · 독 최대 480 중앙 · 시트 최대 640 · `mobile/android` 방향 고정 해제 · app `1.1.0 (build 2)` 준비본(www 동기화) · `?v=463` · `tools/capture_v463.py` 30/30 OK.
@@ -11,7 +12,7 @@
 > **v4.5.8 (2026-12-26)**: **교차 프로모 필 + OG 카드 + 딥링크** — 헤더 바로 아래 얇은 Apple·토스 톤 필 `🛍️ 오늘의쇼핑 22곳 특가 →`(https://oneulshopping-app.vercel.app/?utm_source=oneultop&utm_medium=cross_ribbon · 새 창 · `html.ot-app` 앱에서는 CSS로 숨김 · 데스크톱 ≥460px에서는 부제 `무신사 · 29CM · 다이소몰 등` 노출) · `index.html`에 OpenGraph(`og:title`·`og:description`·`og:url`=`https://oneultop.vercel.app/`·`og:image`=`https://oneultop.vercel.app/icons/icon-512.png` 512×512·`og:type`) + `twitter:card=summary` · **딥링크** `?tab=`(`all`·`humor`·`hotdeal`) · `?sort=`(`popular`·`rising`·`latest`) · 해시(`#tab=humor&sort=rising`)도 동일 · 초기 로드에서 마지막 보기(`lastView`)보다 우선하지만 저장 설정은 덮어쓰지 않음 · `?onboarding=1` 그대로 · `?v=458`.
 > **v4.5.7 (2026-12-26)**: 피드 라이브 읽기(feed·main raw 중 최신 · 로컬/실패 폴백) · `collector/run_domestic.bat` 피드 푸시를 `feed` 브랜치로 전환.
 
-에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드 · 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 · 긱뉴스 · OKKY **24개 커뮤니티**의 인기글을 한 화면에 모아 보는 모바일 퍼스트 앱과 24곳 통합 수집기입니다.
+에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드 · 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 · 긱뉴스 · OKKY · 리멤버 커뮤니티 **25개 커뮤니티**의 인기글을 한 화면에 모아 보는 모바일 퍼스트 앱과 25곳 통합 수집기입니다.
 **v4.4 교차 QA 전수 마감판**: 정치·민감·욕설 필터 보강(지지율·공화당·국힘·시신·살해·긴급체포·사체·글레·ㅅㅅ·좃창·강간·시국선언·성매매·약혐·정치인명 + 문맥 가드) · `지금 화제` 불용어(아니라·자신의·논란중인·있는거·나홀로·이렇게·올라온·거리로·이브에 + 조사·관형어)와 정치·민감 필터 통과 목록에서만 칩 생성 · 상단 `• N건` = 실제 보이는 카드 수 실시간 · 작성 시간 단일 형식(방금/N시간 전/N분 전/N일 전/MM-DD) · 히어로 메타 점 간격 · 칩 줄 페이드 마스크 · 웹 빈 `광고` 자리 숨김(앱 `ot-app.ot-banner`·`data-demo-ad` 만) · 저장함/핫딜 UX(칩 줄 숨김·`저장한 글 N` 중복 0·푸터 하단 정렬·핫딜 ∨ 숨김) · AI 티 0% 문구("읽기 편하게 취향대로 맞춰 두세요."·키워드 중복 설명 0·placeholder "예: 삼성, 특가, 할인"·"커뮤니티 선택"+× · 다크 슬림 스크롤바) · 웃긴글 탭 핫딜 제외 · ↑/↓ 44×44 히트박스 · 다크 세그먼트 `#93C5FD`(9.24:1) · 헤더 aria-label 실시간 · 커뮤니티명 정식명 통일 · `?v=440`.
 **v4.3 소비자·AI 티 0% 출시판**: 다음 글 바가 뜨면 하단 배너를 부드럽게 숨겨 **겹침 0px** · 글씨 크기 3단계 체감 확대(작게 13.5 / 보통 16 / 크게 19px) · 새로고침 시 직전 글 ID와 비교해 **'방금 14곳 다 훑었어요 · 새 글 N개' / '· 최신 상태예요'** 토스트 + 새 글 왼쪽 **파란 점 ●** · 사람 말투 문구('정치 글 숨겼어요' · '마지막 위치로 돌아왔어요') · 오프닝 1.4초 유지 + 아무 곳이나 탭하면 즉시 스킵 · 상태줄 오른쪽 **인기순 | 최신순** 정렬 토글(최신순 = 새 글 최상단 → 작성 시각 최신순, localStorage 기억) · `?v=430`.
 **v3.5**에서 라인업을 크게 늘리고(현재 **v3.6 14곳** = 해외 10 + 국내 4, 사이트별 상한 30건 · 교차 사이트 중복·재탕 병합) 앱 UX를 크게 올렸습니다: **전체 칩 좌측 고정(sticky)** + 로고 탭 = 전체·맨 위 복귀 · **첫 실행 온보딩 제거** · **「14점 수렴 → 오탑」 스플래시 인트로**(v4.2.2에서 1.4초로 조정 · 세션당 1회) · 상단 **최근 본 글 1줄 바** + 저장함 **북마크 | 최근 본 글(최대 50건)** 세그먼트 · **다크모드 3단(시스템/라이트/다크, #0B0F19/#141B2D)** · 원문 열기 실패 폴백 + 추적 파라미터 제거 · 오프라인 배너 + 소스별 수집 실패 점 · **카드 메뉴(이 글 숨기기 · 신고하기)** · **정치·민감·욕설 글 숨기기 확장** · **핫딜 탭 엄격 판정**(전용 소스 + 분류가 핫딜인 글만) · 배지/스트립 문구 **`N곳 화제` · `지금 여러 곳에서 화제`**. (다모앙·알구몬은 Cloudflare/봇 차단으로 **14곳 라인업에서 제외** — 파서 함수는 재개 대비로 `collector/collect.mjs`에만 보존)
@@ -32,7 +33,7 @@ work/oneultop/
 │  ├─ app-ads.txt                AdMob app-ads.txt (google.com, pub-6790577552144462, DIRECT, f08c47fec0942fa0)
 │  ├─ css/styles.css             화이트 클린 스타일
 │  ├─ js/app.js                  탭/필터/정치·민감 숨기기/북마크(localStorage)/외부 열기 · 온보딩·공유·당겨서 새로고침·새 글 배지
-│  ├─ data/feed.json             24곳 수집 결과 (수집기가 갱신)
+│  ├─ data/feed.json             25곳 수집 결과 (수집기가 갱신)
 │  ├─ fonts/                     PretendardVariable.woff2 (v1.3.9 가변폰트 2.06MB · OFL)
 │  ├─ icons/                     icon-192/512/maskable-512 + apple-touch-icon(180) + favicon-32.png (＋ favicon.ico)
 │  └─ manifest.json              PWA 매니페스트 (name·theme_color·icons)
@@ -49,10 +50,10 @@ work/oneultop/
 ├─ tools/capture_v460.py        v4.6.0 검증 (22곳 칩·커뮤니티 시트 22곳·신규 5곳 카드·핫딜 탭 3곳·성인·NSFW 0건·?v=460·390 가로 넘침 0) + 390px 스크린샷
 ├─ tools/capture_v461.py        v4.6.1 검증 (분할 렌더 60장 + 더 보기 · ?v=461 · 390 가로 넘침 0) + 390px 스크린샷
 ├─ tools/capture_v462.py        v4.6.2 검증 (24곳 칩·커뮤니티 시트 25칸=전체+24곳·긱뉴스·OKKY 노출·성인·NSFW 0건·?v=462·390 가로 넘침 0 · 라이브/로컬) + 390px 스크린샷 2장
-└─ collector/                    ← 24곳 통합 수집기
+└─ collector/                    ← 25곳 통합 수집기
    ├─ collect.mjs                Node 18+ 무의존성 수집기 (순차 · 1.5~2초 딜레이 · 15초 타임아웃)
    ├─ samples.mjs                "예시" 카드 문구 — 로컬 미리보기(`--samples`) 전용 (라이브 feed.json 에는 절대 안 들어감)
-   ├─ run_collect.bat            Windows 더블클릭/작업 스케줄러용 — 24곳 전부 수집 (UTF-8)
+   ├─ run_collect.bat            Windows 더블클릭/작업 스케줄러용 — 25곳 전부 수집 (UTF-8)
    ├─ run_domestic.bat           갤럭시북용 — 국내 4곳(에펨·루리웹·뽐뿌·웃긴대학) 수집 + git pull/commit/push 한 번에
    └─ README.md                  실행법 · 사이트별 현황 · GitHub Actions · Capacitor/스토어 체크리스트
 ```
@@ -85,10 +86,10 @@ python3 -m http.server 8765 --bind 127.0.0.1 --directory work/oneultop/app
 ## 피드 갱신
 
 ```bash
-node work/oneultop/collector/collect.mjs        # 24곳 순차 수집 → app/data/feed.json (+ 중복 병합 · crossHot 재계산)
+node work/oneultop/collector/collect.mjs        # 25곳 순차 수집 → app/data/feed.json (+ 중복 병합 · crossHot 재계산)
 ```
 
-- 해외 IP(현재 환경)에서도 14곳(기존 15곳 + v4.5.9 블라인드·이토랜드) + **v4.6.2 긱뉴스·OKKY(공식 RSS / 홈 SSR)**, 국내 IP(갤럭시북)에서는 **v4.6.0 신규 5곳(쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머)** 을 포함해 24곳이 수집됩니다. 2026-12-27 v4.6.2 실측: 해외 IP에서 긱뉴스 20건 · OKKY 10건 `ok: true` (기존 17곳 `ok: true`) + v4.6.0 5곳은 국내 IP 실측 HTML로 파서 검증 완료(쿨엔조이 28 · 다모앙 30 · 어미새 18 · 퀘이사존 30 · 오늘의유머 30건).
+- 해외 IP(현재 환경)에서도 14곳(기존 15곳 + v4.5.9 블라인드·이토랜드) + **v4.6.2 긱뉴스·OKKY(공식 RSS / 홈 SSR)** + **v4.6.6 리멤버 커뮤니티(__NEXT_DATA__ · Node fetch 403 → curl 1회 폴백 200)**, 국내 IP(갤럭시북)에서는 **v4.6.0 신규 5곳(쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머)** 을 포함해 25곳이 수집됩니다. 2026-12-27 v4.6.2 실측: 해외 IP에서 긱뉴스 20건 · OKKY 10건 `ok: true` (기존 17곳 `ok: true`) + v4.6.0 5곳은 국내 IP 실측 HTML로 파서 검증 완료(쿨엔조이 28 · 다모앙 30 · 어미새 18 · 퀘이사존 30 · 오늘의유머 30건). 2026-12-28 v4.6.6 실측: 리멤버 커뮤니티 44~45건 `ok: true`(성인 본문 1건 하드 제외).
 - **v4.6.0 국내 전용 5곳의 해외 IP 차단**: 쿨엔조이(타임아웃) · 다모앙·오늘의유머(Cloudflare 403) · 어미새(nginx 403) · 퀘이사존(Cloudflare 보안 확인 403) → 수집기는 실패로 세지 않고 `meta.status[site].skipped: true` 로 건너뛰며 직전 수집분을 `stale: true` 로 유지합니다(직전 수집분이 없으면 `ok: false` 건너뜀).
 - **에펨코리아 · 루리웹 · 뽐뿌 · 웃긴대학** 실데이터는 국내 IP(집 갤럭시북)에서 채워지며, `--only` 실행 시 기존 실수집분이 보존됩니다.
 - **알구몬**은 봇 차단으로 수집 목록에서 제외(보류)했습니다. 파서 함수는 재개 대비로 코드에만 남겨 둡니다. (다모앙은 v4.6.0에서 `damoang.net/best` 주간 인기글로 라인업 복귀 — 예전 `/free` 파서 `parseDamoang` 도 코드에 유지)
@@ -97,7 +98,7 @@ node work/oneultop/collector/collect.mjs        # 24곳 순차 수집 → app/da
 ## 데이터·광고 자리 요약
 
 - `feed.json` → `meta.status`(사이트별 성공/건수/오류), `meta.totals`(real/stale/sample/merged), `meta.merged`(교차 사이트 중복 병합 기록), `meta.crossHot.topics`(여러 곳 화제 키워드), `items[]`(rank는 사이트 내 순위 · 사이트별 최대 80건(v4.6.1), 교차 키워드 글은 `crossHot: { count, sites, keyword }`, 병합된 글은 `alsoSites`).
-- 앱 "전체 TOP"은 24개 사이트를 **1위 → 2위 → 3위 라운드로빈**으로 섞어 보여 줍니다.
+- 앱 "전체 TOP"은 25개 사이트를 **1위 → 2위 → 3위 라운드로빈**으로 섞어 보여 줍니다.
 - **성인·NSFW 하드 필터(v4.5.9 → v4.6.0 5곳 적용)**: v4.6.0 신규 5곳(쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머)도 같은 필터를 거칩니다. 이토랜드 HIT·블라인드·신규 5곳 글은 제목·태그에 `약후·ㅇㅎ·후방·19금·성인·그라비아·자위·섹시·G컵·노출·야짤·야동·꼴·몸매·비키니·가슴·골반·란제리·속옷` 이 있으면 수집 단계에서 완전히 뺍니다(App Store 1.2 · 앱의 숨기기 토글과 무관). 앱 `SENSITIVE_RE` 에도 같은 단어를 추가했습니다.
 - **핫딜 탭(v3.5 → v4.6.0)**: 전용 핫딜 소스(`ppomppu` · `coolenjoy` · `quasarzone` · `hotdeal: true`)와 `category`가 `핫딜·지름·할인정보·쇼핑`인 글만. 제목의 '할인·반값' 같은 단어만으로는 핫딜로 넣지 않습니다.
 - 광고 자리: 피드 **6번째 카드 뒤** 네이티브(`.ad-native`) + **하단 고정 배너**(`.ad-banner`). 출시 시 AdMob으로 교체할 placeholder이며 점선 + `AD` 칩으로만 표시됩니다.

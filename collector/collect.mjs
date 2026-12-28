@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 24개 커뮤니티 통합 수집기 (v4.6.2)
+ * 오늘의탑 — 25개 커뮤니티 통합 수집기 (v4.6.6)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
@@ -8,10 +8,11 @@
  *        · 쿨엔조이(v4.6.0 핫딜) · 다모앙 베스트(v4.6.0) · 어미새(v4.6.0) · 퀘이사존 핫딜(v4.6.0 핫딜) · 오늘의유머 베오베(v4.6.0)
  *          — v4.6.0 5곳은 국내 IP(갤럭시북)에서만 열림: 해외 IP의 403·타임아웃·0B 는 skipped:true 로 건너뛰고 직전 수집분 유지
  *        · 긱뉴스(v4.6.2 · news.hada.io 공식 Atom RSS 약 20건) · OKKY(v4.6.2 · okky.kr 홈 SSR '오늘의 인기글' TODAY_BEST 약 10건)
+ *        · 리멤버 커뮤니티(v4.6.6 · community.rememberapp.co.kr/main __NEXT_DATA__ 베스트글 20 · 추천글 10 · 새글피드 15 = 약 44건)
  *        (보류: 알구몬 — 봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
- * 출력 : ../app/data/feed.json  (+ 24곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
+ * 출력 : ../app/data/feed.json  (+ 25곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (24곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (25곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500
  *
@@ -61,7 +62,7 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      24개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      25개 사이트 전체 수집 → ../app/data/feed.json
   (v4.6.1: 사이트당 상한 80건 · 안전한 공개 목록은 1~3페이지를 1.0~1.5초 간격으로 순차 요청)
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
@@ -71,10 +72,11 @@ if (OPTS.help) {
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
            instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland,
-           coolenjoy, damoang, eomisae, quasarzone, todayhumor, geeknews, okky
+           coolenjoy, damoang, eomisae, quasarzone, todayhumor, geeknews, okky, remember
   (보류: algumon — 봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)
   (v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머는 국내 IP 전용 — 해외 IP 차단은 skipped:true 로 건너뜀)
-  (v4.6.2 긱뉴스·OKKY 는 해외 IP 에서도 200 — 긱뉴스는 공식 Atom RSS, OKKY 는 홈 SSR '오늘의 인기글' TODAY_BEST)`);
+  (v4.6.2 긱뉴스·OKKY 는 해외 IP 에서도 200 — 긱뉴스는 공식 Atom RSS, OKKY 는 홈 SSR '오늘의 인기글' TODAY_BEST)
+  (v4.6.6 리멤버 커뮤니티 — 해외 IP 200 · /main SSR __NEXT_DATA__ 베스트글·추천글·새글피드)`);
   process.exit(0);
 }
 
@@ -219,7 +221,9 @@ function decodeBody(buf, contentType, forcedCharset) {
   return best ? best.text : new TextDecoder('utf-8').decode(buf);
 }
 
-const isChallengeText = (t) => /turnstile|보안\s*검사|보안\s*시스템|Just a moment|cf-chl|challenge-platform/i.test(String(t).slice(0, 6000));
+/* v4.6.6 — Cloudflare 차단 안내 페이지('Attention Required! | Cloudflare' · 'Sorry, you have been blocked' · cf-error-details)도
+   같은 curl 폴백 대상에 넣는다 (리멤버 커뮤니티: Node fetch 403 · 같은 URL curl 은 200 실측) */
+const isChallengeText = (t) => /turnstile|보안\s*검사|보안\s*시스템|Just a moment|cf-chl|challenge-platform|attention\s*required|sorry,\s*you\s+have\s+been\s+blocked|cf-error-details/i.test(String(t).slice(0, 6000));
 
 /**
  * curl 폴백: Node(undici) TLS 지문만 보고 Cloudflare 챌린지를 주는 사이트(예: 더쿠)가 있어서,
@@ -1957,6 +1961,87 @@ function parseOkky(html) {
 }
 
 /**
+ * 리멤버 커뮤니티 (community.rememberapp.co.kr/main) — Next.js SSR `__NEXT_DATA__` (React Query dehydratedState)
+ * - 한 번의 /main 응답(실측 2026-12-28 · HTTP 200 · 약 270KB)에 세 목록이 들어 있다 (총 45건):
+ *   ① best_posts/data[] — '베스트글' 20건 (post.id · title · viewCount · commentCount · reaction.count.likeCount · createdAt · boardName)
+ *   ② recommendation_posts/data[] — '추천글'(좋아요 30+) 10건 (postId · title · community{id,name} · board{name} · 지표 · createdAt 없음)
+ *   ③ posts/data[] — '새글피드' 15건 (①과 같은 모양)
+ * - 링크는 https://community.rememberapp.co.kr/post/<id> (실측 HTTP 200 · canonical 일치)
+ * - category: ②의 community{id,name} 으로 만든 id→name 표에서 고르고(예: 회사생활·이직/커리어·결혼생활), 없으면 boardName.
+ * - 성인·NSFW 하드 필터: 제목·분류(isAdultNsfw) + 본문 텍스트의 SENSITIVE_ADULT_RE (App Store 1.2).
+ *   예: "도와주세요 ㅠㅠ 스웨디시가 무엇인가요?? ㅠㅠ" 는 본문에 '모텔' → 제외.
+ * - 같은 글이 두 목록에 겹치면 먼저 나온 것(베스트 → 추천 → 새글)만 남긴다 · sensitiveKind 는 제목·분류만 판정.
+ */
+function parseRemember(html) {
+  const src = String(html);
+  const m = src.match(/<script\b[^>]*\bid\s*=\s*["']__NEXT_DATA__["'][^>]*>([\s\S]*?)<\/script>/i);
+  if (!m) return [];
+  let next;
+  try { next = JSON.parse(m[1]); } catch { return []; }
+  const queries = next?.props?.pageProps?.dehydratedState?.queries;
+  if (!Array.isArray(queries)) return [];
+
+  const byKey = new Map();
+  for (const q of queries) {
+    const key = Array.isArray(q?.queryKey) ? q.queryKey : [];
+    if (typeof key[0] === 'string' && !byKey.has(key[0])) byKey.set(key[0], q);
+  }
+  const listOf = (name) => {
+    const arr = byKey.get(name)?.state?.data?.data;
+    return Array.isArray(arr) ? arr : [];
+  };
+
+  const communityNames = new Map();
+  for (const p of listOf('recommendation_posts')) {
+    const c = p?.community;
+    if (c?.id != null && c?.name) communityNames.set(Number(c.id), cleanText(c.name));
+  }
+
+  const items = [];
+  const seen = new Set();
+  const count = (v) => {
+    if (v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : null;
+  };
+  const push = (p, boardName) => {
+    if (!p) return;
+    const rawId = p.postId ?? p.id; // 추천글은 추천 레코드 id(p.id)와 실제 글 id(p.postId)가 다르다 → 글 id 우선
+    if (rawId == null) return;
+    const id = String(rawId);
+    if (!/^\d+$/.test(id) || seen.has(id)) return;
+    const title = cleanText(p.title).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) return;
+    const cid = p.communityId ?? p.community?.id;
+    const communityName = cid != null ? communityNames.get(Number(cid)) : null;
+    const category = cleanText(communityName || boardName || p.board?.name || '') || null;
+    const body = typeof p.text === 'string' ? p.text : '';
+    if (isAdultNsfw(title, category || '')) return;                 // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    if (body && SENSITIVE_ADULT_RE.test(body)) return;             // 본문의 성인·유흥 표현(모텔·원나잇 …)도 하드 제외
+    const sensitiveKind = classifySensitive(title, category || '');
+    const rc = p.reaction?.count;
+    seen.add(id);
+    items.push({
+      id: `remember-${id}`,
+      site: 'remember',
+      title,
+      url: `https://community.rememberapp.co.kr/post/${id}`,
+      comments: count(p.commentCount),
+      views: count(p.viewCount),
+      votes: rc ? count(rc.likeCount ?? rc.totalCount) : null,
+      time: p.createdAt || null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  };
+
+  for (const row of listOf('best_posts')) push(row?.post, row?.post?.boardName);
+  for (const p of listOf('recommendation_posts')) push(p, p?.board?.name);
+  for (const p of listOf('posts')) push(p, p?.boardName);
+  return dedupe(items);
+}
+
+/**
  * 다모앙 자유게시판 (damoang.net/free) — 해외 IP는 Cloudflare 챌린지로 막혀
  * 한국 IP(갤럭시북)에서만 수집된다. 마크업이 바뀌어도 동작하도록
  * li.list-group-item 블록 우선 → 없으면 /free/<번호> 앵커 기준으로 폴백한다.
@@ -2671,6 +2756,18 @@ function buildSites() {
         return { items: parseOkky(text), httpStatus: status, bytes, ms };
       },
     },
+    /* ── v4.6.6 신규: 리멤버 커뮤니티(community.rememberapp.co.kr/main) — 해외 IP 200 · __NEXT_DATA__ 45건 ── */
+    {
+      id: 'remember',
+      name: '리멤버 커뮤니티',
+      short: '리멤버',
+      group: 'humor',
+      url: 'https://community.rememberapp.co.kr/main',
+      async collect() {
+        const { text, ms, status, bytes } = await fetchText(this.url);
+        return { items: parseRemember(text), httpStatus: status, bytes, ms };
+      },
+    },
   ];
 }
 
@@ -3023,6 +3120,7 @@ export {
   parseTodayhumor,
   parseGeeknews,
   parseOkky,
+  parseRemember,
   isDomesticBlockError,
   looksChallengePage,
   domesticCurlArgs,

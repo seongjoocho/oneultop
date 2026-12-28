@@ -3,11 +3,11 @@ setlocal EnableExtensions
 cd /d "%~dp0.."
 
 rem ============================================================
-rem  Oneultop - ALL 24 sites collection + GitHub push (feed branch)
+rem  Oneultop - ALL 25 sites collection + GitHub push (feed branch)
 rem  Sites: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien,
 rem         bobaedream, instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu,
 rem         teamblind, etoland, coolenjoy, damoang, eomisae, quasarzone, todayhumor,
-rem         geeknews, okky
+rem         geeknews, okky, remember
 rem  1) git pull --ff-only origin main   (code only - main is never pushed)
 rem  2) git fetch origin feed + restore origin/feed:app/data/feed.json as seed
 rem  3) node collector/collect.mjs --delay=0 --no-samples   (all sites, default/all mode)
@@ -19,6 +19,8 @@ rem  NOTE: algumon is on hold (bot block) and not collected. damoang is back as 
 rem  NOTE: v4.6.0 adds 5 Korean-IP-only sites (coolenjoy, damoang, eomisae, quasarzone, todayhumor).
 rem  NOTE: v4.6.2 adds 2 sites reachable from anywhere: geeknews (news.hada.io Atom RSS) and okky (okky.kr home TODAY_BEST).
 rem        Outside Korea they are blocked (403/timeout) and the collector marks them skipped:true (keeps prior items).
+rem  NOTE: v4.6.6 adds remember (community.rememberapp.co.kr/main, __NEXT_DATA__ 45 posts). Node fetch gets 403
+rem        Cloudflare block page and falls back to curl once (same URL, 200).
 rem  NOTE: --no-samples is the collector default now - live feed never shows sample cards.
 rem        fmkorea has a built-in cooldown (60 min after success, 60->120 min backoff on 435).
 rem  NOTE: keep this file pure ASCII with CRLF line endings.
@@ -66,7 +68,7 @@ if errorlevel 1 (
 )
 
 echo.
-echo [3/4] Collect ALL 24 sites: collect.mjs --delay=0 --no-samples
+echo [3/4] Collect ALL 25 sites: collect.mjs --delay=0 --no-samples
 node collector/collect.mjs --delay=0 --no-samples
 set "RC=%ERRORLEVEL%"
 echo.
@@ -105,7 +107,7 @@ if not errorlevel 1 (
   echo No changes - skip commit and push.
   goto :cleanup
 )
-git -C "%WT%" commit -m "feed: auto collect - all 24 sites [galaxybook]"
+git -C "%WT%" commit -m "feed: auto collect - all 25 sites [galaxybook]"
 if errorlevel 1 (
   echo [oneultop] ERROR: git commit failed in the feed worktree.
   set "EXITCODE=1"
@@ -136,7 +138,7 @@ if not errorlevel 1 (
   echo Feed on origin/feed already matches - nothing left to push.
   goto :cleanup
 )
-git -C "%WT%" commit -m "feed: auto collect - all 24 sites [galaxybook]"
+git -C "%WT%" commit -m "feed: auto collect - all 25 sites [galaxybook]"
 if errorlevel 1 (
   echo [oneultop] ERROR: git commit failed on retry.
   set "EXITCODE=1"

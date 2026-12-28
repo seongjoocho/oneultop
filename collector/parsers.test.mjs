@@ -33,6 +33,7 @@ import {
   parseTodayhumor,
   parseGeeknews,
   parseOkky,
+  parseRemember,
   isDomesticBlockError,
   looksChallengePage,
   domesticCurlArgs,
@@ -823,19 +824,19 @@ test('v4.6.0 오늘의유머: table.table_list — 광고 행 제외 · 게시�
 
 /* ─────────────────────────── v4.6.0 국내 IP 전용 5곳 — 해외 IP 차단은 skipped(건너뜀)로 직전 수집분 유지 ─────────────────────────── */
 
-test('v4.6.2 사이트 정의 24곳: 신규 긱뉴스·OKKY는 끝에 추가 · group humor · 해외 IP OK(skipOnBlock 없음)', () => {
+test('v4.6.2 사이트 정의 25곳: 신규 긱뉴스·OKKY·리멤버는 끝에 추가 · group humor · 해외 IP OK(skipOnBlock 없음)', () => {
   const sites = buildSites();
-  assert.equal(sites.length, 24);
+  assert.equal(sites.length, 25);
   assert.deepEqual(sites.map((s) => s.id), [
     'fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'ppomppu', 'clien', 'bobaedream', 'instiz', 'mlbpark',
     'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'teamblind', 'etoland',
     'coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor',
-    'geeknews', 'okky',
+    'geeknews', 'okky', 'remember',
   ]);
   const byId = Object.fromEntries(sites.map((s) => [s.id, s]));
   assert.equal(byId.coolenjoy.group, 'hotdeal');
   assert.equal(byId.quasarzone.group, 'hotdeal');
-  for (const id of ['damoang', 'eomisae', 'todayhumor', 'geeknews', 'okky']) assert.equal(byId[id].group, 'humor');
+  for (const id of ['damoang', 'eomisae', 'todayhumor', 'geeknews', 'okky', 'remember']) assert.equal(byId[id].group, 'humor');
   for (const id of ['coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor']) {
     assert.equal(byId[id].skipOnBlock, true, `${id} skipOnBlock`);
     assert.ok(/^https:\/\//.test(byId[id].url), `${id} url`);
@@ -845,15 +846,19 @@ test('v4.6.2 사이트 정의 24곳: 신규 긱뉴스·OKKY는 끝에 추가 · 
   assert.equal(byId.eomisae.url, 'https://eomisae.co.kr/fe');
   assert.equal(byId.quasarzone.url, 'https://quasarzone.com/bbs/qb_saleinfo');
   assert.equal(byId.todayhumor.url, 'https://www.todayhumor.co.kr/board/list.php?table=bestofbest');
-  // v4.6.2 긱뉴스·OKKY — 해외 IP에서도 200(실측) 이므로 skipOnBlock 없음 · 1페이지(RSS/홈 SSR) 유지
+  // v4.6.2 긱뉴스·OKKY · v4.6.6 리멤버 — 해외 IP에서도 200(실측) 이므로 skipOnBlock 없음 · 1페이지(단일 응답) 유지
   assert.equal(byId.geeknews.url, 'https://news.hada.io/rss/news');
   assert.equal(byId.okky.url, 'https://okky.kr/');
-  for (const id of ['geeknews', 'okky']) {
+  assert.equal(byId.remember.url, 'https://community.rememberapp.co.kr/main');
+  assert.equal(byId.remember.name, '리멤버 커뮤니티');
+  assert.equal(byId.remember.short, '리멤버');
+  for (const id of ['geeknews', 'okky', 'remember']) {
     assert.equal(byId[id].skipOnBlock, undefined, `${id} skipOnBlock 없음`);
     assert.equal(byId[id].pages, undefined, `${id} 1페이지 유지`);
   }
   assert.equal(typeof byId.geeknews.collect, 'function');
   assert.equal(typeof byId.okky.collect, 'function');
+  assert.equal(typeof byId.remember.collect, 'function');
   // 기존 17곳은 skipOnBlock 없음 (해외 IP 차단을 기존 실패/쿨다운 방식 그대로)
   assert.ok(sites.slice(0, 17).every((s) => s.skipOnBlock === undefined));
 });
@@ -946,7 +951,7 @@ test('v4.6.1 사이트 상한 80건 · 최대 3페이지 · 페이지 이어받�
     assert.equal(byId[id].pages, 3, `${id} pages`);
   }
   // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트
-  for (const id of ['fmkorea', 'damoang', 'quasarzone', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'geeknews', 'okky']) {
+  for (const id of ['fmkorea', 'damoang', 'quasarzone', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'geeknews', 'okky', 'remember']) {
     assert.equal(byId[id].pages, undefined, `${id} 는 1페이지 유지`);
   }
 });
@@ -1081,4 +1086,48 @@ test('v4.6.2 OKKY: 홈 SSR TODAY_BEST 패널만 — 데스크톱·모바일 중�
   assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
   // TODAY_BEST 패널이 없으면 0건 (다른 목록으로 대체하지 않는다)
   assert.deepEqual(parseOkky('<html><body><a href="/articles/1">x</a></body></html>'), []);
+});
+
+test('v4.6.6 리멤버 커뮤니티: __NEXT_DATA__(베스트글·추천글·새글피드) — 글 id·제목·링크·지표·커뮤니티명 category · 성인 본문 글 제외', () => {
+  const items = parseRemember(fixture('remember-main.html'));
+  assert.equal(items.length, 16); // 베스트글 4건 중 성인 본문 1건 제외 = 3 · 추천글 10 · 새글피드 3
+  assert.deepEqual(items.map((it) => it.id), [
+    'remember-219028', 'remember-219133', 'remember-218956',
+    'remember-214249', 'remember-213759', 'remember-213724', 'remember-213064', 'remember-213062',
+    'remember-213049', 'remember-213026', 'remember-212564', 'remember-212509', 'remember-212379',
+    'remember-219445', 'remember-219468', 'remember-219502',
+  ]);
+  const first = items[0];
+  assert.equal(first.title, '평가 듣고 현타가 오네요');
+  assert.equal(first.url, 'https://community.rememberapp.co.kr/post/219028');
+  assert.equal(first.category, '회사생활');
+  assert.equal(first.comments, 21);
+  assert.equal(first.views, 13496);
+  assert.equal(first.votes, 149);
+  assert.equal(first.time, '2026-12-23T11:49:52.983+09:00');
+  // 추천글은 추천 레코드 id(2164)가 아니라 실제 글 id(postId 214249)로 링크한다
+  const rec = items.find((it) => it.id === 'remember-214249');
+  assert.equal(rec.title, '5억 파이어 준비중입니다');
+  assert.equal(rec.url, 'https://community.rememberapp.co.kr/post/214249');
+  assert.equal(rec.category, '재테크');
+  assert.equal(rec.comments, 76);
+  assert.equal(rec.views, 8817);
+  assert.equal(rec.votes, 273);
+  assert.equal(rec.time, null);
+  // 새글피드 · 좋아요 0 은 0 그대로 (null 아님)
+  const feed0 = items.find((it) => it.id === 'remember-219468');
+  assert.equal(feed0.category, '자유주제');
+  assert.equal(feed0.comments, 5);
+  assert.equal(feed0.views, 274);
+  assert.equal(feed0.votes, 0);
+  // 성인 본문(모텔 …) 글은 하드 제외
+  assert.ok(!items.some((it) => it.id === 'remember-219179'), '성인 본문 글이 남음');
+  assert.ok(items.every((it) => /^remember-\d+$/.test(it.id)));
+  assert.ok(items.every((it) => /^https:\/\/community\.rememberapp\.co\.kr\/post\/\d+$/.test(it.url)));
+  assert.ok(items.every((it) => it.title && it.title.length >= 2 && !looksGarbled(it.title)));
+  assert.ok(items.every((it) => it.views != null && it.comments != null && it.votes != null));
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+  // __NEXT_DATA__ 가 없거나 깨진 응답은 0건
+  assert.deepEqual(parseRemember('<html><body>no data</body></html>'), []);
+  assert.deepEqual(parseRemember('<script id="__NEXT_DATA__">{broken</script>'), []);
 });
