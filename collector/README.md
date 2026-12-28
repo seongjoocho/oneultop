@@ -1,9 +1,10 @@
-# 오늘의탑 — 25곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.6.6)
+# 오늘의탑 — 25곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.7)
 
 `에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드 · 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 · 긱뉴스 · OKKY · 리멤버 커뮤니티` 25개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
+- **v4.7 주제 분류(`topic_classifier.mjs`, 0토큰)**: 각 글에 `topic`(대표 1개 · 주제 10개 + `other`) · `tags`(보조 0~1개 · 제목에서 함께 걸린 다른 주제)를 붙인다. 룰은 `/team` 자문 실측(`sim_classify.py`) 그대로: 제목 강 키워드 > 보드(`category`) 성향 > 사이트 기본 성향 > 기타. 제외어(`EXCLUDE_WORDS`)로 동음이의어 오탐을 막고, 핫딜 항목(뽐뿌·쿨엔조이·퀘이사존 · `hotdeal:true`)은 분류하지 않는다. `app/js/topic_classifier.js` 와 같은 파일(바이트 동일 — `node --test collector/topic_classifier.test.mjs` 가 검사)이며, 앱은 `topic` 이 없는 옛 feed 도 이 룰로 즉시 분류한다. `meta.topics` 에 주제별 건수가 남는다. `crosshot.mjs` 불용어에는 `최근·생각보다·검토·반드시·분들·여성` 등 일반어가 추가됐다.
 - **GitHub Actions가 30분마다 자동 수집(해외 IP OK, v3.5 10곳)**: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 82쿡 · 인벤 · MLB파크 · 인스티즈 · SLR클럽
   → 새 워크플로 `downloads/collect_v35.yml`을 `.github/workflows/`에 올리면 `node collector/collect.mjs --only=dogdrip,theqoo,natepann,clien,bobaedream,82cook,inven,mlbpark,instiz,slrclub` 후 `feed.json` 자동 커밋·푸시
   (기존 `collect.yml`·`collect-2.yml`은 그대로 두어도 됨)

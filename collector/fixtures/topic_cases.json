@@ -1,0 +1,536 @@
+[
+ {
+  "site": "bobaedream",
+  "category": "블박",
+  "title": "인천 눈 상황",
+  "topic": "car",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "bobaedream",
+  "category": "블박",
+  "title": "안녕하세요. 제가 이상한가 고견 여쭤봅니다.",
+  "topic": "car",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "slrclub",
+  "category": "자유",
+  "title": "자율주행 기능은 사다 쓰는게 맞음",
+  "topic": "car",
+  "via": "title",
+  "matched": [
+   "자율주행"
+  ]
+ },
+ {
+  "site": "ruliweb",
+  "category": null,
+  "title": "현대차 실적 기대치 -40% ㄷㄷ",
+  "topic": "car",
+  "via": "title",
+  "matched": [
+   "현대차"
+  ]
+ },
+ {
+  "site": "teamblind",
+  "category": "헬스·다이어트",
+  "title": "등어깨완",
+  "topic": "family",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "teamblind",
+  "category": "자녀교육·입시",
+  "title": "서강대 경영VS 성균관대 글로벌경제",
+  "topic": "family",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "82cook",
+  "category": null,
+  "title": "김무성 \"이,내가 칭찬도 했는데 결국 본색 드러내&qu..",
+  "topic": "family",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "82cook",
+  "category": null,
+  "title": "김어준이나 김민석형은",
+  "topic": "family",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "natepann",
+  "category": null,
+  "title": "초6 아이가 충격적인 말을 했습니다",
+  "topic": "family",
+  "via": "title",
+  "matched": [
+   "아이",
+   "초6"
+  ]
+ },
+ {
+  "site": "todayhumor",
+  "category": "유머자료",
+  "title": "딸 육아 누가 쉽다 그랬냐",
+  "topic": "family",
+  "via": "title",
+  "matched": [
+   "육아"
+  ]
+ },
+ {
+  "site": "etoland",
+  "category": "음식",
+  "title": "랍스타, 킹크랩, 대하 등 크리스마스 저녁",
+  "topic": "food",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "ygosu",
+  "category": "음식",
+  "title": "저녁",
+  "topic": "food",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "natepann",
+  "category": null,
+  "title": "2026년도 유행한 디저트들",
+  "topic": "food",
+  "via": "title",
+  "matched": [
+   "디저트"
+  ]
+ },
+ {
+  "site": "teamblind",
+  "category": "나들이 명소",
+  "title": "제주도는 겨울에오는게아니였나보다ㅜㅜ",
+  "topic": "food",
+  "via": "title",
+  "matched": [
+   "제주"
+  ]
+ },
+ {
+  "site": "ygosu",
+  "category": "엽게",
+  "title": "ㅇㅎ) 할아버지 90살 생일 천국 보여준 손주 ㅋㅋㅋ",
+  "topic": "humor",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "theqoo",
+  "category": "유머",
+  "title": "현재 겉으로는 싫은척해도 마음속으로는 다 그리워하고있다는것....",
+  "topic": "humor",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "ruliweb",
+  "category": null,
+  "title": "[해리포터] 해그리드 전임자 신비한 동물 교수",
+  "topic": "humor",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "dogdrip",
+  "category": null,
+  "title": "우리나라 살기 쉽지않은 친구",
+  "topic": "humor",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "ygosu",
+  "category": "엽게",
+  "title": "19금썰 푸는 10년차 펜션 사장님 ㅋㅋㅋ",
+  "topic": "humor",
+  "via": "title",
+  "matched": [
+   "썰"
+  ]
+ },
+ {
+  "site": "humoruniv",
+  "category": null,
+  "title": "비빔밥 레전드 먹방",
+  "topic": "humor",
+  "via": "title",
+  "matched": [
+   "레전드"
+  ]
+ },
+ {
+  "site": "teamblind",
+  "category": "썸·연애",
+  "title": "예쁜여자 결정사 추천 ,,?",
+  "topic": "love",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "teamblind",
+  "category": "결혼생활",
+  "title": "사돈간 만남.",
+  "topic": "love",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "natepann",
+  "category": null,
+  "title": "재능은 애매하지않다 하는 말이 싫다는 쓰레드인",
+  "topic": "love",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "natepann",
+  "category": null,
+  "title": "기가 차다",
+  "topic": "love",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "remember",
+  "category": "결혼생활",
+  "title": "신혼이혼하신분 계신가요",
+  "topic": "love",
+  "via": "title",
+  "matched": [
+   "이혼",
+   "신혼"
+  ]
+ },
+ {
+  "site": "theqoo",
+  "category": "이슈",
+  "title": "개인적으로 결혼 안한 30후반 이상 나이대의 여성 중 자가가 있나없나 여부가 노후의 안정성을 판가름하는 가장 큰 베이스라인이 된다고 봄.",
+  "topic": "love",
+  "via": "title",
+  "matched": [
+   "결혼"
+  ]
+ },
+ {
+  "site": "teamblind",
+  "category": "경제·자산관리",
+  "title": "가난과 자녀문제 고민",
+  "topic": "money",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "remember",
+  "category": "재테크",
+  "title": "5억 파이어 준비중입니다",
+  "topic": "money",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "etoland",
+  "category": "부동산",
+  "title": "좌우할거 없이 부동산 호가는 비열한거 맞지.JPG",
+  "topic": "money",
+  "via": "title",
+  "matched": [
+   "부동산",
+   "호가"
+  ]
+ },
+ {
+  "site": "dogdrip",
+  "category": null,
+  "title": "실시간 예금보험공사 앞 근황..jpg",
+  "topic": "money",
+  "via": "title",
+  "matched": [
+   "예금"
+  ]
+ },
+ {
+  "site": "bobaedream",
+  "category": "이슈",
+  "title": "여자가 남자 때려도 형사처벌이 되나요?",
+  "topic": "news",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "theqoo",
+  "category": "이슈",
+  "title": "외국인들이 생각하는 한국 계층별 차이.jpg",
+  "topic": "news",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "clien",
+  "category": null,
+  "title": "토끼풀이 취재했네요 교복행진에 대해서",
+  "topic": "news",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "clien",
+  "category": null,
+  "title": "한국은행의 이전에 관하여",
+  "topic": "news",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "humoruniv",
+  "category": null,
+  "title": "1억 주면 군대 다시 간다 vs 안 간다",
+  "topic": "news",
+  "via": "title",
+  "matched": [
+   "군대"
+  ]
+ },
+ {
+  "site": "clien",
+  "category": null,
+  "title": "이재명 대통령 독재 애기하는 국짐당에게 일침.jpg",
+  "topic": "news",
+  "via": "title",
+  "matched": [
+   "대통령",
+   "이재명"
+  ]
+ },
+ {
+  "site": "etoland",
+  "category": "핫딜",
+  "title": "오늘의 알리익스프레스 핫딜 BEST 10 (12월 28일)",
+  "topic": "other",
+  "via": null,
+  "matched": []
+ },
+ {
+  "site": "inven",
+  "category": "기타",
+  "title": "태권누나",
+  "topic": "other",
+  "via": null,
+  "matched": []
+ },
+ {
+  "site": "etoland",
+  "category": "연예인",
+  "title": "프로미스나인 (fromis_9) 백지헌",
+  "topic": "star",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "etoland",
+  "category": "연예인",
+  "title": "TWICE (트와이스) 사나",
+  "topic": "star",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "instiz",
+  "category": null,
+  "title": "인강 중단' 일타 이지영 초강수 통했다…월 1만7000원 강의 부활",
+  "topic": "star",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "instiz",
+  "category": null,
+  "title": "[포토] 첫 내한 정백연, 입국장은 아수라장",
+  "topic": "star",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "slrclub",
+  "category": "자유",
+  "title": "[이벤트] 월드컵 조추첨 맞추기.JPG",
+  "topic": "star",
+  "via": "title",
+  "matched": [
+   "월드컵"
+  ]
+ },
+ {
+  "site": "slrclub",
+  "category": "포럼",
+  "title": "니콘 카메라가 나오는 넷플릭스 영화 ^^",
+  "topic": "star",
+  "via": "title",
+  "matched": [
+   "영화",
+   "넷플릭스"
+  ]
+ },
+ {
+  "site": "slrclub",
+  "category": "포럼",
+  "title": "여러분 의견에 따라 85금을 처분하고 50금 지르겟슴다..",
+  "topic": "tech",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "slrclub",
+  "category": "포럼",
+  "title": "이정도면 만투인가요...?",
+  "topic": "tech",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "geeknews",
+  "category": null,
+  "title": "웹사이트에서 봇을 막는 애니메이션 소녀, Anubis",
+  "topic": "tech",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "geeknews",
+  "category": null,
+  "title": "생각이 글쓰기를 이끄는 게 아니라 글쓰기가 생각을 이끈다",
+  "topic": "tech",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "okky",
+  "category": "AI",
+  "title": "[게임] 버그 피하기 3D, 쌩쓰투티보",
+  "topic": "tech",
+  "via": "title",
+  "matched": [
+   "게임"
+  ]
+ },
+ {
+  "site": "ruliweb",
+  "category": null,
+  "title": "22년만에 복귀한 게임 보스.jpg",
+  "topic": "tech",
+  "via": "title",
+  "matched": [
+   "게임"
+  ]
+ },
+ {
+  "site": "remember",
+  "category": "회사생활",
+  "title": "정신과에서 진단서 2번이상 받고도 휴직안하신분?",
+  "topic": "work",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "teamblind",
+  "category": "이력서·면접 팁",
+  "title": "아모레퍼시픽이나 코스맥스 다니시는 분들 질문 있어요",
+  "topic": "work",
+  "via": "board",
+  "matched": []
+ },
+ {
+  "site": "remember",
+  "category": "자유주제",
+  "title": "오늘 새벽에 윗집이랑 멱살 잡을 뻔했습니다",
+  "topic": "work",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "teamblind",
+  "category": "직접 홍보",
+  "title": "88년생 미혼 친구들 뭐하니",
+  "topic": "work",
+  "via": "site",
+  "matched": []
+ },
+ {
+  "site": "damoang",
+  "category": "자유",
+  "title": "자영업한지 10년...지금 최악이네요....ㅜㅜ",
+  "topic": "work",
+  "via": "title",
+  "matched": [
+   "영업",
+   "자영업"
+  ]
+ },
+ {
+  "site": "remember",
+  "category": "이직/커리어",
+  "title": "이상한 조직개편으로 이직 고민 되네요...",
+  "topic": "work",
+  "via": "title",
+  "matched": [
+   "이직"
+  ]
+ },
+ {
+  "site": "ppomppu",
+  "category": "핫딜",
+  "title": "[롯데온] 프로쉬 석류 세탁세제 1.5L 2개 (체험팩 코튼블라썸 유연제 100ml 증정) (22,990원/무료)",
+  "topic": null,
+  "via": null,
+  "matched": []
+ },
+ {
+  "site": "ppomppu",
+  "category": "핫딜",
+  "title": "[토스] 미소 간장 돼지불고기 1kg (11,900원/무배)",
+  "topic": null,
+  "via": null,
+  "matched": []
+ },
+ {
+  "site": "ppomppu",
+  "category": "핫딜",
+  "title": "[지마켓] 고구려: 기록하는 소년 1 : 을불을 만나다 (13,690원/무료)",
+  "topic": null,
+  "via": null,
+  "matched": []
+ },
+ {
+  "site": "ppomppu",
+  "category": "핫딜",
+  "title": "[네이버]알뜰 미색 부사사과 꿀사과 2kg 14~16과 (5,900원/무료)",
+  "topic": null,
+  "via": null,
+  "matched": []
+ },
+ {
+  "site": "ppomppu",
+  "category": "핫딜",
+  "title": "[H몰] 남해바다 국내산 생굴 1kg (9,392원/무료)",
+  "topic": null,
+  "via": null,
+  "matched": []
+ }
+]

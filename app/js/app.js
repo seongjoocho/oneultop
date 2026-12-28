@@ -1,5 +1,11 @@
 /* ============================================================
-   오늘의탑 v4.6.6 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.7 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.7: 주제 카테고리 B안 + '지금 화제' 노이즈 청소 + 실시간 방문·클릭 분석기(no-op 기본) · ?v=470
+           · 상단 칩 바 = 주제 10개(+기타 · 0건 자동 숨김, 이모지 포함 · 칩엔 숫자 없이 선택 시 상태줄에 '연애·결혼 140건')
+           · ∨ 시트 = 25곳 '커뮤니티별 보기' · 주제(state.theme) × 커뮤니티(state.site) AND 결합 · 기존 키워드 필터(state.topic)와 분리
+           · 0토큰 주제 분류기(topic_classifier.js): feed.json 에 topic 이 없어도 앱에서 즉시 분류(1,210건 기준 · 기타 2.0%)
+           · '지금 화제' 불용어 추가(최근·생각보다·검토·반드시·분들·여성 등) + 유효 키워드 2개 미만이면 줄 자동 숨김
+           · 교차 리본 '오늘의쇼핑 특가 보기'(고정 '22곳' 제거) · 분석기(analytics.js): Vercel Web Analytics(auto) + GA4 슬롯
    - v4.6.6: 25곳 라인업 — 리멤버 커뮤니티(회사생활·이직/커리어·결혼생활 등) 추가 (사이트 목록·배지 색·톤 · ?v=466)
    - v4.6.5: apple-design 물리 규칙 — ① 시트 관성 투영(project) + 릴리즈 속도 이어받기 ② 닫힘·복귀 중 재드래그(인터럽트, m42 현재 Y에서 점프 0) ③ pointerdown 즉시 눌림(.is-pressing) · ?v=465
    - v4.6.4: 손맛 패치 — Capacitor 햅틱 브리지 · 뒤로가기 시트 스택 · iOS 배경 스크롤 잠금 · 콜드스타트 캐시 선렌더 · ?v=464
@@ -54,6 +60,10 @@
              관심 키워드 하이라이트 · 차단 키워드 · 읽은 글 흐리게 · 이어보기 · 글씨 크기 3단계
    - 북마크는 localStorage, 원문은 외부 브라우저로 열기 (Capacitor Browser 대응)
    ============================================================ */
+
+/* v4.7 — 0토큰 주제 분류기(수집기 collector/topic_classifier.mjs 와 같은 파일) · 분석기(no-op 안전) */
+import { TOPICS, OTHER_TOPIC, TOPIC_MAP, TOPIC_LIST, classifyTopic, isHotdealItem } from './topic_classifier.js?v=470';
+import { initAnalytics, trackPageview, trackThemeClick, trackSiteClick, trackPostClick } from './analytics.js?v=470';
 
 const FEED_URL_LOCAL = './data/feed.json';
 const SAVED_KEY = 'oneultop.saved.v1';
@@ -285,6 +295,8 @@ const state = {
   leaving: false,      // 창을 떠나는 중(백그라운드/외부 링크) — 복귀까지 스크롤 기억을 덮어쓰지 않는다
   /* v3.2.1 */
   topic: null,         // 선택한 '지금 동시 화제' 필터 키워드 (null = 전체)
+  /* v4.7 — 주제 카테고리 필터 (상단 칩 바): 'all' | 주제 id 10개 | 'other' · 키워드 필터(state.topic)와 별개 */
+  theme: 'all',
   visibleIds: [],      // 지금 화면에 보이는 카드 id 순서 (필터 반영 · 다음 글 바 기준)
   lastOpenedId: null,  // 마지막으로 연 카드 id (플로팅 '다음 글' 바의 현재 위치)
   /* v3.3 */
@@ -636,6 +648,37 @@ function topicMatch(it, kw) {
   return String(it?.title || '').toLowerCase().includes(k);
 }
 
+/* v4.7 — 0토큰 주제 분류 클라이언트 폴백:
+   live feed.json 에 topic 필드가 없어도(옛 피드·캐시·1.0 앱 미러) 앱에서 수집기와 같은 룰로 즉시 분류한다.
+   핫딜 항목은 주제 분류에서 빼고(핫딜 탭 전용) topic 을 지운다. */
+function decorateFeedItems(items) {
+  let need = false;
+  for (const it of items) {
+    if (!it || typeof it !== 'object') continue;
+    if (isHotdealItem(it)) { if ('topic' in it) delete it.topic; if ('tags' in it) delete it.tags; continue; }
+    if (!TOPIC_MAP[it.topic]) { need = true; break; }
+  }
+  if (!need) return items;
+  for (const it of items) {
+    if (!it || typeof it !== 'object' || isHotdealItem(it)) continue;
+    if (TOPIC_MAP[it.topic]) continue;
+    const c = classifyTopic(it);
+    it.topic = c.topic;
+    if (c.tags.length) it.tags = c.tags.slice(0, 1);
+    else if ('tags' in it) delete it.tags;
+  }
+  return items;
+}
+
+/** 항목의 주제 id (핫딜이면 null) — topic 이 없으면 그 자리에서 분류해 붙인다 */
+function topicOf(it) {
+  if (!it || isHotdealItem(it)) return null;
+  if (TOPIC_MAP[it.topic]) return it.topic;
+  const c = classifyTopic(it);
+  it.topic = c.topic;
+  return c.topic;
+}
+
 /** 받침 유무에 맞춰 조사를 고른다 (예: 삼성이 / 특가가) */
 function josa(word, withBatchim, withoutBatchim) {
   const s = String(word ?? '').trim();
@@ -975,6 +1018,10 @@ const CROSS_HOT_STOPWORDS = new Set([
   '가장', '현재', '명예회장', '지역인재',
   /* v4.5.6 — 라이브 '지금 화제'에 잡힌 일반어(많이·때문에·좋아요·시즌·정신이) */
   '많이', '때문에', '좋아요', '시즌', '정신이',
+  /* v4.7 — '지금 화제' 노이즈 청소(최근·생각보다·검토·반드시·분들·여성 + 일반어) — collector/crosshot.mjs 와 같은 목록 */
+  '최근', '생각보다', '검토', '반드시', '분들', '여성',
+  '다들', '그렇게', '보면', '계속', '받은', '생각하', '여러분', '최고의', '올해',
+  '갑자기', '바뀐', '누가', '직접', '받아', '혼자', '집에',
 ]);
 
 /** 이미 받아 둔 feed.json·캐시에 옛 불용어 crossHot 이 남아 있어도 화면에는 내보내지 않는다 */
@@ -993,7 +1040,7 @@ function stripStopwordCrossHot(items) {
 function readCache() {
   const data = storageGet(FEED_CACHE_KEY, null);
   if (!data || !Array.isArray(data.items)) return null;
-  const items = stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample));
+  const items = decorateFeedItems(stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample)));
   if (!items.length) return null;
   return { ...data, items };
 }
@@ -1086,7 +1133,7 @@ async function fetchFeedData() {
 /* v4.6.4 — 콜드스타트 선렌더: 앱 캐시/번들(native 스냅샷) → 웹 캐시 → 로컬 번들 순으로 즉시 돌려준다 */
 function cleanFeedData(data) {
   if (!data || !Array.isArray(data.items)) return null;
-  const items = stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample));
+  const items = decorateFeedItems(stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample)));
   return items.length ? { ...data, items } : null;
 }
 async function preloadFeedSnapshot() {
@@ -1107,7 +1154,7 @@ async function loadFeed() {
     const { data } = await fetchFeedData();
     if (!data || !Array.isArray(data.items)) throw new Error('feed.json 형식 오류');
     // 샘플/목업 항목은 출시 화면에 절대 노출하지 않는다
-    const items = stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample));
+    const items = decorateFeedItems(stripStopwordCrossHot(data.items.filter((it) => it && it.id && !it.sample)));
     if (!items.length) throw new Error('표시할 수 있는 글이 없습니다');
     const clean = { ...data, items };
     applyFeed(clean, false);
@@ -1214,63 +1261,65 @@ function findItem(id) {
 
 /* ─────────────────────────── 렌더 ─────────────────────────── */
 
+/* v4.7 — 주제 카테고리 칩의 보이는 글 수 (커뮤니티 필터 state.site 는 일부러 반영하지 않는다 —
+   커뮤니티를 고른 뒤에도 다른 주제 칩이 사라지지 않게) · 핫딜 항목은 주제 분류 제외 */
+function themeVisibleCounts() {
+  const counts = new Map();
+  if (!state.feed || state.tab === 'saved') return counts;
+  const enabled = new Set(enabledSiteIds());
+  for (const it of state.feed.items || []) {
+    if (!enabled.has(it.site) || !tabMatch(it, state.tab)) continue;
+    if (state.hiddenIds.has(it.id)) continue;
+    if (state.muteKeywords.length && titleHasKeyword(it.title, state.muteKeywords)) continue;
+    if (state.hideSensitive && isSensitive(it)) continue;
+    const tid = topicOf(it);
+    if (!tid) continue;
+    counts.set(tid, (counts.get(tid) || 0) + 1);
+  }
+  return counts;
+}
+
+/* v4.7 — 상단 칩 바 = 주제 카테고리 10개(+ 기타) · '전체' 칩(#allChip)은 왼쪽 고정 · ∨ 시트 = 25곳 커뮤니티 */
 function renderChips() {
   const prevLeft = el.siteChips.scrollLeft;
-  const sites = siteList();
-  const enabled = new Set(enabledSiteIds());
-  /* v4.5 — 현재 탭에서 보이는 글이 1건이라도 있는 커뮤니티 칩만 보여 준다 (0건 칩 → 빈 화면 방지)
-     · 웃긴글 탭에서는 핫딜 전용 뽐뿌가 자동으로 빠지고, 아직 수집 전인 와이고수 칩도 숨는다 */
-  let visibleSites = null;
-  if (state.feed && state.tab !== 'saved') {
-    visibleSites = new Set();
-    for (const it of state.feed.items || []) {
-      if (!enabled.has(it.site) || !tabMatch(it, state.tab)) continue;
-      if (state.hiddenIds.has(it.id)) continue;
-      if (state.muteKeywords.length && titleHasKeyword(it.title, state.muteKeywords)) continue;
-      if (state.hideSensitive && isSensitive(it)) continue;
-      visibleSites.add(it.site);
-    }
-  }
-  /* v4.5.1 — '전체' 칩은 가로 스크롤(.site-chips) 밖 왼쪽 고정 슬롯(#allChip)으로 분리 (∨ 버튼과 대칭)
-     → 스크롤 위치와 무관하게 다른 칩 글자가 '전체' 왼쪽 틈으로 비치지 않는다 */
+  const counts = themeVisibleCounts();
   const chips = [];
-  for (const s of sites) {
-    if (!enabled.has(s.id)) continue;
-    if (visibleSites && !visibleSites.has(s.id) && state.site !== s.id) continue;
-    const active = state.site === s.id;
-    /* v3.4 — 3시간 이상 지난 소스는 톤 다운 + '이전' 미니 라벨 */
-    const old = isOldSite(s.id);
-    const oldTag = old ? '<span class="chip-old">이전</span>' : '';
-    /* v3.5 — 소스별 수집 실패 점 (meta.status[id].ok === false) — v4.5 사람 말투 툴팁
-       v4.5.5 — 60분 안전 간격 쿨다운(blockedStreak 0)은 정상 상태라 경고 점을 띄우지 않는다 */
-    const st = siteStatus(s.id);
-    const cooldownOk = isHealthyCooldown(st);
-    const failed = !!(st && st.ok === false && !cooldownOk);
-    const warnTag = failed ? '<span class="chip-warn" aria-hidden="true"></span>' : '';
-    const tip = failed
-      ? `${s.name} · 연결이 잠시 지연되고 있어요`
-      : cooldownOk ? `${s.name} · 60분 간격 안전 수집 중`
-      : old ? `${s.name} · 이전 데이터 (${relTime(siteUpdatedIso(s.id))})` : s.name;
-    chips.push(`<button class="chip${active ? ' is-active' : ''}${old ? ' is-old' : ''}${failed ? ' is-failed' : ''}" type="button" data-site="${esc(s.id)}" aria-pressed="${active}" title="${esc(tip)}">${esc(s.short || s.name)}${oldTag}${warnTag}</button>`);
-  }
+  const addChip = (t) => {
+    const n = counts.get(t.id) || 0;
+    const active = state.theme === t.id;
+    if (n === 0 && !active) return;   // 0건 주제·기타 칩은 자동 숨김 (선택 중인 칩은 해제할 수 있게 유지)
+    const emoji = t.emoji ? `<span class="chip-emoji" aria-hidden="true">${t.emoji}</span>` : '';
+    const tip = `${t.label} · ${n}건${active ? ' · 다시 누르면 전체' : ''}`;
+    chips.push(`<button class="chip chip-topic${active ? ' is-active' : ''}" type="button" data-theme-chip="${esc(t.id)}" aria-pressed="${active}" aria-label="${esc(`${t.label} ${n}건`)}" title="${esc(tip)}">${emoji}${esc(t.label)}</button>`);
+  };
+  for (const t of TOPICS) addChip(t);
+  addChip(OTHER_TOPIC);
   el.siteChips.innerHTML = chips.join('');
   el.siteChips.scrollLeft = prevLeft;
   if (el.allChip) {
-    const allOn = state.site === 'all';
+    const allOn = state.theme === 'all';
     el.allChip.classList.toggle('is-active', allOn);
     el.allChip.setAttribute('aria-pressed', String(allOn));
   }
-  /* v4.4 — 핫딜 탭에서 커뮤니티가 1곳(뽐뿌)뿐이면 ∨ 커뮤니티 선택 버튼 숨김 (v4.5.1 전체 칩 분리 반영) */
-  if (el.siteSheetBtn) el.siteSheetBtn.hidden = state.tab === 'hotdeal' && el.siteChips.children.length <= 1;
-  /* v4.1 — '전체' ↔ 다른 커뮤니티 칩 전환: 새 활성 칩이 페이드 + 슬라이드로 들어온다 */
-  if (lastChipSite !== null && lastChipSite !== state.site && (lastChipSite === 'all' || state.site === 'all')) {
-    const activeEl = state.site === 'all' ? el.allChip : el.siteChips.querySelector('.chip.is-active');
+  /* v4.7 — ∨ 버튼(커뮤니티별 보기)은 항상 보이고, 커뮤니티 필터가 켜지면 강조 점을 띄운다 */
+  if (el.siteSheetBtn) {
+    el.siteSheetBtn.hidden = false;
+    const siteOn = state.site !== 'all';
+    el.siteSheetBtn.classList.toggle('is-filtered', siteOn);
+    const meta = siteOn ? siteList().find((s) => s.id === state.site) : null;
+    const label = siteOn ? `커뮤니티별 보기 — 현재 ${meta?.name || state.site}` : '커뮤니티별 보기 (전체 25곳)';
+    el.siteSheetBtn.setAttribute('aria-label', label);
+    el.siteSheetBtn.title = label;
+  }
+  /* v4.1 — '전체' ↔ 다른 주제 칩 전환: 새 활성 칩이 페이드 + 슬라이드로 들어온다 */
+  if (lastChipSite !== null && lastChipSite !== state.theme && (lastChipSite === 'all' || state.theme === 'all')) {
+    const activeEl = state.theme === 'all' ? el.allChip : el.siteChips.querySelector('.chip.is-active');
     if (activeEl) activeEl.classList.add(lastChipSite === 'all' ? 'is-chip-in-left' : 'is-chip-in-right');
   }
-  lastChipSite = state.site;
+  lastChipSite = state.theme;
 }
 
-/* v4.1 — 직전에 활성화돼 있던 칩 (전체↔커뮤니티 전환 방향 판정용) */
+/* v4.1 — 직전에 활성화돼 있던 칩 (전체↔주제 전환 방향 판정용) */
 let lastChipSite = null;
 
 function scrollActiveChip(smooth = true) {
@@ -1419,6 +1468,8 @@ function trendRowHTML(items, activeTopic) {
     topics.unshift({ keyword: activeTopic, count: crossCount, posts: hits.length });
   }
   if (!topics.length && !activeTopic) return '';
+  /* v4.7 — 노이즈 청소 뒤 유효 키워드가 2개 미만이면 '지금 화제' 줄 자체를 숨긴다 */
+  if (!activeTopic && topics.length < 2) return '';
   /* v3.4 — 필터가 켜진 키워드 칩은 접힌 1줄에서도 항상 맨 앞에 보이게 */
   if (activeTopic) {
     const ai = topics.findIndex((t) => t.keyword === activeTopic);
@@ -1486,10 +1537,16 @@ function emptyHTML(tab) {
     return `<div class="empty">${ICON.emptyBookmark}<strong>저장한 글이 없어요</strong><span>마음에 드는 글을 담아보세요.</span></div>${NOTICE_HTML}`;
   }
   if (state.topic) {
-    return `<div class="empty">${ICON.emptyFeed}<strong>‘${esc(state.topic)}’에 맞는 글이 없어요</strong><span>다른 커뮤니티 칩을 골라 보거나<br>칩 줄의 취소를 눌러 전체로 돌아가세요.</span></div>${NOTICE_HTML}`;
+    return `<div class="empty">${ICON.emptyFeed}<strong>‘${esc(state.topic)}’에 맞는 글이 없어요</strong><span>다른 주제 칩을 골라 보거나<br>화제 필터의 취소를 눌러 전체로 돌아가세요.</span></div>${NOTICE_HTML}`;
+  }
+  if (state.theme !== 'all' || state.site !== 'all') {
+    const tm = state.theme !== 'all' ? TOPIC_MAP[state.theme] : null;
+    const sm = state.site !== 'all' ? siteList().find((s) => s.id === state.site) : null;
+    const what = [tm ? tm.label : '', sm ? (sm.short || sm.name || state.site) : ''].filter(Boolean).join(' · ');
+    return `<div class="empty">${ICON.emptyFeed}<strong>${esc(what)}에 맞는 글이 없어요</strong><span>다른 주제 칩을 골라 보거나<br>∨ 커뮤니티별 보기에서 다른 곳을 골라 보세요.</span></div>${NOTICE_HTML}`;
   }
   const hint = state.hideSensitive
-    ? '정치·민감·욕설 글 숨기기를 끄거나 다른 커뮤니티 칩을 골라 보세요.'
+    ? '정치·민감·욕설 글 숨기기를 끄거나 다른 주제 칩을 골라 보세요.'
     : '아래로 당기거나 새로고침 버튼을 눌러 보세요.';
   return `<div class="empty">${ICON.emptyFeed}<strong>표시할 글이 없어요</strong><span>${hint}</span></div>${NOTICE_HTML}`;
 }
@@ -1587,8 +1644,8 @@ function renderFeed(items, tab, trendBase) {
   if (mynew) html.push(mynew);
   if (trend) html.push(trend);
   if (risingGuide) html.push(risingGuide);
-  // 화제·내 키워드 새 글 필터·최신순에서는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
-  const ranked = tab !== 'saved' && !state.topic && !state.kwNewOnly && state.sortMode !== 'latest';
+  // 화제·내 키워드 새 글 필터·주제 필터·최신순에서는 순위 숫자·1위 히어로를 새로 매기지 않고 차례대로 보여준다
+  const ranked = tab !== 'saved' && !state.topic && !state.kwNewOnly && state.theme === 'all' && state.sortMode !== 'latest';
   /* v4.6.1 — 분할 렌더: 처음 FEED_CHUNK 장만 그리고 나머지는 '더 보기' 버튼으로 60장씩 이어 붙인다 */
   const limit = Math.min(items.length, Math.max(FEED_CHUNK, state.feedLimit || FEED_CHUNK));
   let shown = 0;
@@ -1752,14 +1809,17 @@ function render() {
 
   const enabled = new Set(enabledSiteIds());
   if (state.site !== 'all' && !enabled.has(state.site)) state.site = 'all';
+  if (state.theme !== 'all' && !TOPIC_MAP[state.theme]) state.theme = 'all';
 
   renderUpdatedAt();
   /* v4.5.5 — 정상 쿨다운으로 유지 중인 소스의 글은 '이전 목록' 배지에 반영하지 않는다 */
   el.staleBadge.hidden = !(state.usingStale || items.some((it) => it.stale && !isHealthyCooldown(siteStatus(it.site))));
 
-  /* v4.4 — 헤더 aria-label·title 안의 커뮤니티 필터명을 현재 선택에 맞춰 실시간 갱신 */
+  /* v4.4 — 헤더 aria-label·title 안의 커뮤니티·주제 필터명을 현재 선택에 맞춰 실시간 갱신 (v4.7 주제 + 커뮤니티) */
   const filterMeta = state.site === 'all' ? null : siteList().find((s) => s.id === state.site);
-  const filterName = state.site === 'all' ? '전체' : (filterMeta?.short || filterMeta?.name || state.site);
+  const themeMeta = state.theme === 'all' ? null : TOPIC_MAP[state.theme];
+  const siteShort = filterMeta?.short || filterMeta?.name || state.site;
+  const filterName = [themeMeta ? themeMeta.label : '', filterMeta ? siteShort : ''].filter(Boolean).join(' · ') || '전체';
   if (el.brandHome) {
     el.brandHome.setAttribute('aria-label', `오탑 오늘의탑 · ${filterName} · 맨 위로`);
     el.brandHome.title = `${filterName} · 맨 위로`;
@@ -1786,10 +1846,11 @@ function render() {
   } else {
     let res = buildFeedScope(enabled);
     // v3.4 — 핫딜 탭: 고른 커뮤니티·필터에 핫딜 글이 0건이면 전체('all')로 되돌려 빈 화면을 막는다
-    if (state.tab === 'hotdeal' && !res.list.length && (state.site !== 'all' || state.topic || state.kwNewOnly)) {
+    if (state.tab === 'hotdeal' && !res.list.length && (state.site !== 'all' || state.topic || state.kwNewOnly || state.theme !== 'all')) {
       state.site = 'all';
       state.topic = null;
       state.kwNewOnly = false;
+      state.theme = 'all';
       res = buildFeedScope(enabled);
     }
     // v3.4 — 관심 키워드 새 글 필터 결과가 사라졌으면 조용히 해제
@@ -1808,19 +1869,25 @@ function render() {
       ? `내 키워드 새 글 ${list.length}건${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`
       : state.topic
         ? `‘${state.topic}’ ${list.length}건${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`
-        : `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
+        : themeMeta
+          ? `${themeMeta.label} ${list.length}건${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`
+          : `표시 ${list.length}${hiddenCount ? ` · 숨김 ${hiddenCount}` : ''}`;
   }
   el.clearSavedBtn.hidden = !(state.tab === 'saved' && state.savedSeg === 'bookmark' && state.saved.size > 0);
   if (el.savedTools) el.savedTools.hidden = !(state.tab === 'saved' && state.savedSeg === 'bookmark');
 
-  /* v4.4 — 상단 '• N건' = 지금 실제로 보이는 카드 수 (전체 350 · 개드립 19 · 저장함 1 …) — 필터 변경 시 실시간 갱신 */
+  /* v4.4 — 상단 '• N건' = 지금 실제로 보이는 카드 수 (전체 350 · 개드립 19 · 저장함 1 …) — 필터 변경 시 실시간 갱신
+     v4.7 — 주제/커뮤니티 필터를 켜면 상태줄에 '연애·결혼 140건' · '연애·결혼 · 더귀 42건' 처럼 무엇을 보는지 함께 보여 준다 */
   const shownCount = state.tab === 'saved'
     ? (state.savedSeg === 'recent' ? state.recent.length : list.length)
     : list.length;
-  el.totalCount.textContent = `${shownCount}건`;
+  const shownFilter = state.tab === 'saved' ? '' : [themeMeta ? themeMeta.label : '', filterMeta ? siteShort : ''].filter(Boolean).join(' · ');
+  el.totalCount.textContent = shownFilter ? `${shownFilter} ${shownCount}건` : `${shownCount}건`;
+  /* v4.7 — 필터가 켜지면 상태줄이 길어져 갱신 시각이 '1…' 로 잘리는 문제 → 상태줄.is-filtered 로 시각·점 구분자를 숨긴다 (title 에는 시각 유지) */
+  el.totalCount.closest?.('.header-sub')?.classList.toggle('is-filtered', !!shownFilter);
 
   /* v4.6.1 — 화면 조건(탭·칩·정렬·필터·피드 갱신)이 바뀌면 분할 렌더 상한을 처음 60장으로 되돌린다 */
-  const feedViewKey = [state.tab, state.site, state.sortMode, state.topic || '', state.kwNewOnly ? 1 : 0, state.hideSensitive ? 1 : 0, state.savedSeg, data.meta?.updatedAt || ''].join('|');
+  const feedViewKey = [state.tab, state.theme, state.site, state.sortMode, state.topic || '', state.kwNewOnly ? 1 : 0, state.hideSensitive ? 1 : 0, state.savedSeg, data.meta?.updatedAt || ''].join('|');
   if (feedViewKey !== state.feedKey) {
     state.feedKey = feedViewKey;
     state.feedLimit = FEED_CHUNK;
@@ -1846,8 +1913,11 @@ function buildFeedScope(enabledSet = new Set(enabledSiteIds())) {
   if (state.hiddenIds.size) scope = scope.filter((it) => !state.hiddenIds.has(it.id));
   const audible = state.muteKeywords.length ? scope.filter((it) => !titleHasKeyword(it.title, state.muteKeywords)) : scope;
   const pre = orderItems(audible);
-  const trendBase = state.hideSensitive ? pre.filter((it) => !isSensitive(it)) : pre;
+  let trendBase = state.hideSensitive ? pre.filter((it) => !isSensitive(it)) : pre;
   const hiddenCount = before - trendBase.length;
+  /* v4.7 — 주제 카테고리 필터(state.theme) · 커뮤니티 필터(state.site)와 AND 결합.
+     핫딜 항목은 주제 분류 제외(topicOf → null)라 주제 필터에서 빠진다. */
+  if (state.theme && state.theme !== 'all') trendBase = trendBase.filter((it) => topicOf(it) === state.theme);
   // v3.2.1 — 화제 필터 안에서도 정치·민감·욕설 숨기기와 차단 키워드는 그대로 적용된다
   // v3.4 — '내 키워드 새 글' 필터(관심 키워드 + lastSeenAt 이후 새 글)는 화제 필터와 겹치지 않는다
   let list = trendBase;
@@ -1995,9 +2065,9 @@ function acknowledgeNew(silent = false) {
 
 /* ─────────────────────────── v3.2 사용성 4종 ─────────────────────────── */
 
-/* 3) 이어보기 — 탭/커뮤니티 칩/동시 화제 필터별 스크롤 위치 */
+/* 3) 이어보기 — 탭/주제·커뮤니티 필터/동시 화제 필터별 스크롤 위치 (v4.7 state.theme 포함) */
 function viewKey() {
-  return `${state.tab}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}|${state.sortMode}`;
+  return `${state.tab}|${state.theme}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}|${state.sortMode}`;
 }
 
 /* v4.5.3 — 앱 재오픈 복원용: 마지막 탭 · 정렬 · 스크롤 위치를 localStorage 에 저장 */
@@ -2274,8 +2344,10 @@ function setTab(tab) {
   closeNextBar();
   state.tab = tab;
   /* v4.5 — 탭을 바꿀 때 이전에 골랐던 커뮤니티 필터(state.site)는 항상 리셋 (빈 화면·혼동 0)
-     · 핫딜·저장함은 화제 필터·키워드 새 글 필터도 함께 리셋(전체 기준으로 보여 준다) */
+     · 핫딜·저장함은 화제 필터·키워드 새 글 필터도 함께 리셋(전체 기준으로 보여 준다)
+     v4.7 — 주제 필터(state.theme)도 탭 전환 시 전체로 리셋 */
   state.site = 'all';
+  state.theme = 'all';
   if (tab === 'saved' || tab === 'hotdeal') {
     state.topic = null;
     state.kwNewOnly = false;
@@ -2287,6 +2359,26 @@ function setTab(tab) {
     storageSet(SAVED_UNREAD_KEY, false);
     state.scrollMem.set(viewKey(), 0);
   }
+  state.menuId = null;
+  state.animateNext = true;
+  haptic(10);
+  render();
+  animateFeedFade();
+  restoreScroll();
+  trackPageview({ tab: state.tab, sort: state.sortMode });
+}
+
+/* v4.7 — 상단 주제 카테고리 칩 선택/해제 (같은 칩을 다시 누르면 '전체')
+   v4.5.3 원칙 유지: 주제를 골라도 현재 정렬(state.sortMode)은 바꾸지 않는다 */
+function setTheme(themeId) {
+  const next = themeId && themeId !== 'all' && TOPIC_MAP[themeId] && state.theme !== themeId ? themeId : 'all';
+  if (next === state.theme) return;
+  saveScroll();
+  cancelInitialRestore();
+  closeNextBar();
+  state.theme = next;
+  state.topic = null;          // '지금 화제' 키워드 필터(state.topic)는 주제가 바뀌면 함께 해제
+  state.kwNewOnly = false;
   state.menuId = null;
   state.animateNext = true;
   haptic(10);
@@ -2332,6 +2424,7 @@ function openRecentHistory() {
   state.tab = 'saved';
   state.savedSeg = 'recent';
   state.site = 'all';
+  state.theme = 'all';
   state.topic = null;
   state.kwNewOnly = false;
   state.menuId = null;
@@ -2353,6 +2446,7 @@ function goHome() {
   state.tab = 'all';
   state.savedSeg = 'bookmark';
   state.site = 'all';
+  state.theme = 'all';
   state.topic = null;
   state.kwNewOnly = false;
   state.menuId = null;
@@ -2578,7 +2672,7 @@ function closeActionSheet(vy = 0) {
   });
 }
 
-/** ∨ 칩 바 끝 버튼: 25곳 커뮤니티 3열 그리드 */
+/** ∨ 칩 바 끝 버튼: 25곳 커뮤니티 3열 그리드 (v4.7 — 시트 제목 '커뮤니티별 보기' · 주제 필터(state.theme)와 AND 결합) */
 function renderSiteGrid() {
   if (!el.siteGrid) return;
   const enabled = new Set(enabledSiteIds());
@@ -2590,6 +2684,18 @@ function renderSiteGrid() {
     cells.push(`<button class="site-cell${on ? ' is-on' : ''}" type="button" data-site-pick="${esc(s.id)}" aria-pressed="${on}" title="${esc(s.name || s.short || s.id)}">${esc(s.name || s.short || s.id)}</button>`);
   }
   el.siteGrid.innerHTML = cells.join('');
+  /* v4.7 — 시트 부제: 지금 주제 필터가 켜져 있으면 무엇과 함께 적용되는지 보여 준다 */
+  if (el.siteSheetSub) {
+    const tm = state.theme !== 'all' ? TOPIC_MAP[state.theme] : null;
+    if (tm) {
+      const n = themeVisibleCounts().get(tm.id) || 0;
+      el.siteSheetSub.hidden = false;
+      el.siteSheetSub.innerHTML = `지금 주제 <b>${esc(`${tm.emoji} ${tm.label}`)}</b> ${n}건 · 커뮤니티를 고르면 주제와 함께 적용돼요`;
+    } else {
+      el.siteSheetSub.hidden = true;
+      el.siteSheetSub.textContent = '';
+    }
+  }
 }
 
 function openSiteSheet() {
@@ -2615,12 +2721,13 @@ function closeSiteSheet(vy = 0) {
   });
 }
 
-/** 시트에서 커뮤니티 선택 → 필터 적용 · 시트 닫힘 · 칩 자동 중앙 스크롤(전체는 맨 앞) */
+/** 시트에서 커뮤니티 선택 → 필터 적용(주제 필터와 AND) · 시트 닫힘 · 칩 자동 중앙 스크롤 */
 function pickSiteFromSheet(site) {
   closeSiteSheet();
   const target = site || 'all';
   if (state.site !== target) setSite(target);
   haptic(8);
+  trackSiteClick(target, { via: 'sheet', tab: state.tab, theme: state.theme });
   if (target === 'all') {
     el.siteChips?.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
   } else {
@@ -2793,6 +2900,7 @@ function openItemFromBar(id) {
   syncRecentBar();
   updateNextBar();
   haptic(10);
+  trackPostClick(item, { tab: state.tab, theme: state.theme, via: 'nextbar' });
   /* v4.5.3 — 원문을 여는 순간 보던 위치를 저장 (재방문 복원용) */
   saveScroll();
   const url = item.url ? cleanUrl(item.url) : '';
@@ -2804,32 +2912,42 @@ function closeNextBar() {
   hideNextBar();
 }
 
-/* ─────────────────────────── 좌우 스와이프로 커뮤니티 칩 이동 (v3.1) ─────────────────────────── */
+/* ─────────────────────────── 좌우 스와이프로 주제 칩 이동 (v3.1 · v4.7 주제 칩 기준) ─────────────────────────── */
+
+/** 지금 탭에서 보이는 주제 칩 순서 — ['all', ...보이는 주제 id] */
+function themeSwipeOrder() {
+  const counts = themeVisibleCounts();
+  const ids = TOPIC_LIST.map((t) => t.id).filter((id) => (counts.get(id) || 0) > 0 || id === state.theme);
+  return ['all', ...ids];
+}
 
 /** dir = +1 이면 다음(오른쪽) 칩, -1 이면 이전(왼쪽) 칩 */
 function canSwipeDir(dir) {
   if (state.tab === 'saved') return false;
-  const order = ['all', ...enabledSiteIds()];
-  const idx = order.indexOf(state.site);
+  const order = themeSwipeOrder();
+  const idx = order.indexOf(state.theme);
   return idx >= 0 && idx + dir >= 0 && idx + dir < order.length;
 }
 
 function swipeSite(dir) {
   if (state.tab === 'saved') return;
-  const order = ['all', ...enabledSiteIds()];
-  const idx = order.indexOf(state.site);
+  const order = themeSwipeOrder();
+  const idx = order.indexOf(state.theme);
   const next = order[idx + dir];
-  if (next == null || next === state.site) return; // 끝 칩에서는 변화 없음
+  if (next == null || next === state.theme) return; // 끝 칩에서는 변화 없음
   saveScroll();
   cancelInitialRestore();
   closeNextBar();
-  state.site = next;
+  state.theme = next;
+  state.topic = null;
+  state.kwNewOnly = false;
   state.animateNext = true;
   haptic(8);
   render();
   animateFeedSlide(dir);
   state.suppressClickUntil = Date.now() + 400; // 스와이프 직후 카드 링크 클릭이 튀지 않게 잠깐 막는다
   restoreScroll();
+  trackThemeClick(next, { via: 'swipe', tab: state.tab });
 }
 
 function animateFeedSlide(dir) {
@@ -3579,24 +3697,23 @@ function bindEvents() {
   el.tabbar.addEventListener('pointerleave', pillPressOff, { passive: true });
   window.addEventListener('resize', () => updateDockPill(null, { snap: true }), { passive: true });
 
-  /* v4.5.1 — 오른쪽 고정 슬롯 '전체' 칩 (스크롤 컨테이너 밖) */
+  /* v4.5.1 — 왼쪽 고정 슬롯 '전체' 칩 (스크롤 컨테이너 밖) · v4.7 주제 필터를 전체로 되돌린다(커뮤니티 필터도 함께 해제) */
   el.allChip?.addEventListener('click', () => {
+    if (state.theme !== 'all') {
+      setTheme('all');
+      trackThemeClick('all', { via: 'all_chip', tab: state.tab });
+    }
     if (state.site !== 'all') setSite('all');
     el.siteChips.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     haptic(6);
   });
 
+  /* v4.7 — 상단 칩 바 = 주제 카테고리 칩 (같은 칩을 다시 누르면 해제 · 커뮤니티는 ∨ 시트에서만) */
   el.siteChips.addEventListener('click', (e) => {
-    const chip = e.target.closest('.chip');
+    const chip = e.target.closest('.chip[data-theme-chip]');
     if (!chip) return;
-    const site = chip.dataset.site;
-    if (site === 'all') {
-      if (state.site !== 'all') setSite('all');
-      el.siteChips.scrollTo({ left: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
-      haptic(6);
-      return;
-    }
-    setSite(site);
+    setTheme(chip.dataset.themeChip);
+    trackThemeClick(state.theme, { via: 'chip', tab: state.tab });
   });
 
   /* v4.0 — 칩 바 오른쪽 끝 ∨: 25곳 커뮤니티 3열 선택 시트 / 카드 액션 시트 */
@@ -3699,7 +3816,12 @@ function bindEvents() {
     const hit = e.target instanceof Element ? e.target.closest('a[data-action="open"]') : null;
     if (!hit) return;
     const card = hit.closest('.card');
-    if (card?.dataset.id) { saveScroll(); recordCardOpened(card.dataset.id); }
+    if (card?.dataset.id) {
+      saveScroll();
+      recordCardOpened(card.dataset.id);
+      const opened = findItem(card.dataset.id);
+      if (opened) trackPostClick(opened, { tab: state.tab, theme: state.theme });
+    }
     /* v3.5 — 최근 본 글 히스토리에서 다시 열면 그 글이 맨 위로 */
     const rid = hit.dataset?.recentId;
     if (rid) touchRecent(rid);
@@ -3981,7 +4103,7 @@ async function init() {
     /* v3.5 */
     'splash', 'offlineBanner', 'brandHome', 'themeSeg', 'hiddenFoot', 'hiddenResetBtn', 'hiddenCount',
     /* v4.0 */
-    'siteSheetBtn', 'siteSheet', 'siteSheetClose', 'siteGrid', 'actionSheet', 'actionTitle', 'actionSite', 'actionCancel', 'savedTools',
+    'siteSheetBtn', 'siteSheet', 'siteSheetClose', 'siteGrid', 'siteSheetSub', 'actionSheet', 'actionTitle', 'actionSite', 'actionCancel', 'savedTools',
     /* v4.2 */
     'dock', 'backTopBtn',
     /* v4.3 */
@@ -3996,6 +4118,9 @@ async function init() {
 
   /* v3.5 — 1.4초 오탑 브랜드 스플래시 (세션당 1회 · prefers-reduced-motion 존중 · v4.3 탭 스킵) */
   initSplash();
+
+  /* v4.7 — 실시간 방문·클릭 분석기 (기본 no-op · Vercel Web Analytics auto / GA4 슬롯 비어 있으면 요청 0) */
+  initAnalytics();
 
   /* v3.5 — 화면 모드 복원 (시스템 / 라이트 / 다크) */
   applyTheme(storageGet(THEME_KEY, THEME_DEFAULT), { persist: false });

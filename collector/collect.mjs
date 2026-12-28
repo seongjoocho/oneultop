@@ -36,6 +36,7 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SAMPLES } from './samples.mjs';
 import { applyCrossHot } from './crosshot.mjs';
+import { applyTopics } from './topic_classifier.mjs';
 
 const execFileP = promisify(execFile);
 
@@ -3036,6 +3037,9 @@ async function main() {
   // v3.1 — 여러 곳 제목을 교차 클러스터링해 'N곳 화제' 배지(crossHot)와 여러 곳 화제 목록(meta.crossHot.topics)을 계산
   const cross = applyCrossHot(withHistory, siteOrder);
 
+  // v4.7 — 0토큰 주제 분류: 각 글에 topic(대표 1개) · tags(보조 0~1개) 부여 (핫딜 항목은 제외 · 앱도 같은 규칙의 클라이언트 폴백을 가진다)
+  const topicCounts = applyTopics(withHistory);
+
   const realCount = finalItems.filter((i) => !i.sample && !i.stale).length;
   const staleCount = finalItems.filter((i) => i.stale).length;
   const sampleCount = finalItems.filter((i) => i.sample).length;
@@ -3051,6 +3055,7 @@ async function main() {
       totals: { all: finalItems.length, real: realCount, stale: staleCount, sample: sampleCount, merged: mergedCount },
       status: statusOrdered,
       crossHot: { minSites: 2, topics: cross.topics },
+      topics: topicCounts,
       merged: mergeResult.merged,
     },
     items: withHistory,
@@ -3072,6 +3077,7 @@ async function main() {
   const crossItems = finalItems.filter((it) => it.crossHot).length;
   log(`   ⚡ 여러 곳 화제: 키워드 ${cross.topics.length}개 · 배지 글 ${crossItems}건`);
   for (const t of cross.topics.slice(0, 10)) log(`      · ${t.keyword} (${t.count}곳: ${t.sites.join(',')}) ${t.posts}건`);
+  log(`   🏷 주제 분류: ${Object.entries(topicCounts).map(([k, n]) => `${k} ${n}`).join(' · ')}`);
 
   // 성공이 하나도 없으면(전부 차단) 종료코드 2 — 스케줄러가 알아챌 수 있게
   const anyOk = Object.values(statusOrdered).some((s) => s.ok);

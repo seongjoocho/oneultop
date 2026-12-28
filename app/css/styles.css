@@ -3889,3 +3889,27 @@ button, a, [role="button"], [role="tab"], .chip, .tab, .card, .site-cell, .actio
 @media (prefers-reduced-motion: reduce) {
   .is-pressing { transform: none !important; opacity: 0.72; transition-duration: 0.001s !important; }
 }
+
+/* ───────────────────────── v4.7 주제 카테고리 칩 · 커뮤니티별 보기 시트 ───────────────────────── */
+/* 주제 칩: 이모지 + 라벨 (칩엔 숫자 없음 · 선택 시 상태줄에 '연애·결혼 140건' · 0건 주제는 JS 가 숨김) */
+.chip-topic { gap: 4px; }
+.chip-topic .chip-emoji { flex: 0 0 auto; font-size: 13px; line-height: 1; }
+/* ∨ 버튼(커뮤니티별 보기) — 커뮤니티 필터가 켜지면 accent 점 표시 */
+.chips-more.is-filtered { color: var(--accent); }
+.chips-more.is-filtered::after {
+  content: "";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+/* 커뮤니티 시트 부제: 주제 필터가 켜져 있을 때 무엇과 함께 적용되는지 */
+.site-sheet-sub { margin: 6px 0 0; padding-right: 44px; font-size: 12.5px; line-height: 1.45; }
+.site-sheet-sub b { color: var(--text); font-weight: 700; }
+/* v4.7 — 주제·커뮤니티 필터가 켜진 상태줄('연애·결혼 129건')은 길어서 갱신 시각을 숨긴다 (title 에는 시각 유지) */
+.header-sub.is-filtered .dot-sep,
+.header-sub.is-filtered > #updatedAt { display: none; }
