@@ -19,6 +19,13 @@ import {
   SUBTLE_REPLY_LINE,
   MORNING_QUESTIONS,
   EVENING_QUESTIONS,
+  MORNING_TOPIC_TAGS,
+  EVENING_TOPIC_TAGS,
+  TOPIC_TAG_MAX_LEN,
+  TOPIC_TAG_KEYWORDS,
+  sanitizeTopicTag,
+  pickTopicTag,
+  isTopicTagRejection,
   HOOK_GENERIC_KEYWORDS,
   CONTAINER_POLL_ATTEMPTS,
   CONTAINER_POLL_INTERVAL_MS,
@@ -173,51 +180,62 @@ test('threadsLen: 이모지는 4바이트 보수 계산, charLen 은 코드포�
 
 /* ────────────────────── 훅 · 질문 문구 ────────────────────── */
 
-test('아침 훅 3종 로테이션과 폴백 — /team 승인 문구 그대로', () => {
+test('v5.0 아침 훅 3종 로테이션과 폴백 — 담백한 구어체(~네요/~거든요/ㅋㅋ) + 이모지 최대 1개', () => {
   // 0 수치형 (키워드 있을 때)
-  assert.equal(morningHook(0, { keyword: '해리포터', siteCount: 5, count: 3 }), '🔥 해리포터 5곳에서 동시에 터졌어요');
+  assert.equal(morningHook(0, { keyword: '해리포터', siteCount: 5, count: 3 }), '🔥 해리포터 5곳에서 동시에 터졌네요 ㅋㅋ');
   // 폴백 3종 (키워드 없음·일반어 제외)
-  assert.equal(morningHook(0, { keyword: null, count: 3 }), '🔥 오늘 아침 커뮤니티 제일 뜨거운 3개');
-  assert.equal(morningHook(1, { title: '', count: 3 }), '🔥 오늘 아침 제일 말 많은 글 3개');
-  assert.equal(morningHook(2, { keyword: null, count: 3 }), '오늘 아침 가장 뜨거웠던 글 3개');
+  assert.equal(morningHook(0, { keyword: null, count: 3 }), '🔥 오늘 아침 커뮤니티에서 제일 뜨거운 3개 골라봤거든요 ㅋㅋ');
+  assert.equal(morningHook(1, { title: '', count: 3 }), '🔥 오늘 아침 말이 제일 많은 글 3개예요');
+  assert.equal(morningHook(2, { keyword: null, count: 3 }), '오늘 아침 제일 뜨거웠던 글 3개예요');
   // 1 인용형
   const t = '아주 긴 제목이 열다섯 글자를 넘어가는 경우입니다';
   const head = [...t].slice(0, 15).join('').trimEnd();
-  assert.equal(morningHook(1, { title: t }), `'${head}…' 이 글에서 갈렸어요`);
-  assert.equal(morningHook(1, { title: '짧은 제목' }), "'짧은 제목' 이 글에서 갈렸어요");
+  assert.equal(morningHook(1, { title: t }), `'${head}…' 이 글에서 반응이 갈렸네요 ㅋㅋ`);
+  assert.equal(morningHook(1, { title: '짧은 제목' }), "'짧은 제목' 이 글에서 반응이 갈렸네요 ㅋㅋ");
   // 2 질문형
-  assert.equal(morningHook(2, { keyword: '대한항공' }), '오늘 대한항공 얘기가 왜 이렇게 많을까요?');
+  assert.equal(morningHook(2, { keyword: '대한항공' }), '오늘 대한항공 얘기 왜 이렇게 많죠? ㅋㅋ');
   // 저녁 폴백(오늘의탑 저녁 글로 폴백할 때)은 아침 → 저녁 으로 바뀐다
-  assert.equal(morningHook(0, { keyword: null, count: 3, when: '저녁' }), '🔥 오늘 저녁 커뮤니티 제일 뜨거운 3개');
-  assert.equal(morningHook(2, { keyword: null, count: 3, when: '저녁' }), '오늘 저녁 가장 뜨거웠던 글 3개');
+  assert.equal(morningHook(0, { keyword: null, count: 3, when: '저녁' }), '🔥 오늘 저녁 커뮤니티에서 제일 뜨거운 3개 골라봤거든요 ㅋㅋ');
+  assert.equal(morningHook(2, { keyword: null, count: 3, when: '저녁' }), '오늘 저녁 제일 뜨거웠던 글 3개예요');
   // 글 수에 맞춰 개수 숫자가 바뀐다
-  assert.equal(morningHook(0, { keyword: null, count: 2 }), '🔥 오늘 아침 커뮤니티 제일 뜨거운 2개');
-  assert.equal(morningHook(1, { title: '', count: 1 }), '🔥 오늘 아침 제일 말 많은 글 1개');
+  assert.equal(morningHook(0, { keyword: null, count: 2 }), '🔥 오늘 아침 커뮤니티에서 제일 뜨거운 2개 골라봤거든요 ㅋㅋ');
+  assert.equal(morningHook(1, { title: '', count: 1 }), '🔥 오늘 아침 말이 제일 많은 글 1개예요');
   // siteCount 가 2 미만이면 키워드 훅을 쓰지 않는다
-  assert.equal(morningHook(0, { keyword: '해리포터', siteCount: 1, count: 3 }), '🔥 오늘 아침 커뮤니티 제일 뜨거운 3개');
+  assert.equal(morningHook(0, { keyword: '해리포터', siteCount: 1, count: 3 }), '🔥 오늘 아침 커뮤니티에서 제일 뜨거운 3개 골라봤거든요 ㅋㅋ');
+  // 훅 이모지는 0~1개만 절제
+  for (const r of [0, 1, 2]) {
+    for (const kw of [null, '대한항공']) {
+      const h = morningHook(r, { keyword: kw, siteCount: kw ? 3 : 0, title: '제목입니다', count: 3 });
+      assert.ok((h.match(EMOJI_RE) || []).length <= 1, `훅 이모지 과다: ${h}`);
+    }
+  }
 });
 
-test('저녁 훅 3종 로테이션 — 사이트 수 문구 없음', () => {
-  assert.equal(eveningHook(0), '🛒 오늘 저녁 가장 많이 담긴 상품이에요');
-  assert.equal(eveningHook(1, { count: 3 }), '🛒 지금 가장 잘 팔리는 인기 상품 3개');
-  assert.equal(eveningHook(2), '🛒 오늘 장바구니에 제일 많이 담긴 것들');
-  assert.equal(eveningHook(1, { count: 2 }), '🛒 지금 가장 잘 팔리는 인기 상품 2개');
+test('v5.0 저녁 훅 3종 로테이션 — 사이트 수 문구 없음 · 담백한 구어체', () => {
+  assert.equal(eveningHook(0), '🛒 오늘 저녁 제일 많이 담긴 상품이에요');
+  assert.equal(eveningHook(1, { count: 3 }), '🛒 지금 제일 잘 팔리는 인기 상품 3개네요 ㅋㅋ');
+  assert.equal(eveningHook(2), '🛒 오늘 장바구니에 제일 많이 담긴 것들이에요');
+  assert.equal(eveningHook(1, { count: 2 }), '🛒 지금 제일 잘 팔리는 인기 상품 2개네요 ㅋㅋ');
   for (const r of [0, 1, 2]) assert.ok(!/곳|쇼핑몰|TOP/.test(eveningHook(r)), eveningHook(r));
+  for (const r of [0, 1, 2]) assert.ok((eveningHook(r).match(EMOJI_RE) || []).length <= 1, eveningHook(r));
 });
 
-test('질문 3종 · 첫 댓글 안내 문구가 승인 문구 그대로', () => {
+test('v5.0 질문 3종 · 첫 댓글 안내 문구 — 담백한 구어체, 이모지 없음', () => {
   assert.deepEqual(MORNING_QUESTIONS, [
     '오늘 아침 눈에 들어온 글은 몇 번이에요?',
-    '1번 vs 2번, 어느 쪽이에요?',
+    '1번 vs 2번, 어느 쪽이 더 끌려요?',
     '오늘 제일 궁금한 건 몇 번이에요?',
   ]);
   assert.deepEqual(EVENING_QUESTIONS, [
     '오늘 장바구니에 담을 건 몇 번이에요?',
-    '오늘 보자마자 실구매각인 번호 하나만 찍어 주세요.',
-    '1번 vs 2번, 어느 쪽이에요?',
+    '오늘 보자마자 실구매각인 번호 하나만 찍어 주세요 ㅋㅋ',
+    '1번 vs 2번, 어느 쪽이 더 끌려요?',
   ]);
   assert.equal(SUBTLE_REPLY_LINE, '(4·5위와 앱 링크는 첫 댓글에)');
-  for (const q of [...MORNING_QUESTIONS, ...EVENING_QUESTIONS]) assert.ok(q.endsWith('?') || q.endsWith('요.'), q);
+  for (const q of [...MORNING_QUESTIONS, ...EVENING_QUESTIONS]) {
+    assert.ok(q.endsWith('?') || q.endsWith('ㅋㅋ') || q.endsWith('요.'), q);
+    assert.equal((q.match(EMOJI_RE) || []).length, 0, `질문에 이모지 없음: ${q}`);
+  }
 });
 
 test('일반어 훅 키워드 필터: 아버지·누가·오늘·진짜는 막고 실제 키워드는 통과', () => {
@@ -416,7 +434,7 @@ test('v4.8 아침 본문: 훅(rot0 키워드) + 빈 줄 + 3개(댓글 지표 하
   assert.equal(res.kind, 'top');
   assert.equal(res.meta.rotation, 0);
   const lines = res.text.split('\n');
-  assert.equal(lines[0], '🔥 해리포터 2곳에서 동시에 터졌어요');
+  assert.equal(lines[0], '🔥 해리포터 2곳에서 동시에 터졌네요 ㅋㅋ');
   assert.equal(lines[1], '');
   assert.match(lines[2], /^1\. .+ \(댓글 4,233\)$/);
   assert.match(lines[3], /^2\. .+ \(댓글 1,151\)$/);
@@ -454,11 +472,11 @@ test('v4.8 아침 로테이션: KST 날짜 % 3 으로 훅·질문이 바뀌고 �
   const r1 = buildPost(feed, { slot: 'morning', now: DAY_ROT1 });
   const r2 = buildPost(feed, { slot: 'morning', now: DAY_ROT2 });
   assert.deepEqual([r0.meta.rotation, r1.meta.rotation, r2.meta.rotation], [0, 1, 2]);
-  assert.equal(r0.text.split('\n')[0], '🔥 해리포터 2곳에서 동시에 터졌어요');
+  assert.equal(r0.text.split('\n')[0], '🔥 해리포터 2곳에서 동시에 터졌네요 ㅋㅋ');
   const t = 'SOOP 치지직 UI 긴빠이 논란';
   const head = [...t].slice(0, 15).join('').trimEnd();
-  assert.equal(r1.text.split('\n')[0], `'${head}…' 이 글에서 갈렸어요`);
-  assert.equal(r2.text.split('\n')[0], '오늘 해리포터 얘기가 왜 이렇게 많을까요?');
+  assert.equal(r1.text.split('\n')[0], `'${head}…' 이 글에서 반응이 갈렸네요 ㅋㅋ`);
+  assert.equal(r2.text.split('\n')[0], '오늘 해리포터 얘기 왜 이렇게 많죠? ㅋㅋ');
   for (const [i, r] of [r0, r1, r2].entries()) {
     const lines = r.text.split('\n');
     assert.equal(lines[lines.length - 2], MORNING_QUESTIONS[i]);
@@ -468,7 +486,7 @@ test('v4.8 아침 로테이션: KST 날짜 % 3 으로 훅·질문이 바뀌고 �
   // 같은 시각이면 항상 같은 결과(결정적)
   assert.equal(buildPost(feed, { slot: 'morning', now: DAY_ROT2 }).text, r2.text);
   // rot 강제 옵션도 동작
-  assert.equal(buildPost(feed, { slot: 'morning', now: DAY_ROT2, rot: 0 }).text.split('\n')[0], '🔥 해리포터 2곳에서 동시에 터졌어요');
+  assert.equal(buildPost(feed, { slot: 'morning', now: DAY_ROT2, rot: 0 }).text.split('\n')[0], '🔥 해리포터 2곳에서 동시에 터졌네요 ㅋㅋ');
 });
 
 test('v4.8 아침 훅 키워드가 일반어(아버지/누가)면 폴백 훅으로 넘어간다', () => {
@@ -477,10 +495,10 @@ test('v4.8 아침 훅 키워드가 일반어(아버지/누가)면 폴백 훅으�
     const r0 = buildPost(feed, { slot: 'morning', now: DAY_ROT0 });
     const r1 = buildPost(feed, { slot: 'morning', now: DAY_ROT1 });
     const r2 = buildPost(feed, { slot: 'morning', now: DAY_ROT2 });
-    assert.equal(r0.text.split('\n')[0], '🔥 오늘 아침 커뮤니티 제일 뜨거운 3개', generic);
+    assert.equal(r0.text.split('\n')[0], '🔥 오늘 아침 커뮤니티에서 제일 뜨거운 3개 골라봤거든요 ㅋㅋ', generic);
     // rot1(인용형)은 키워드가 아니라 제목을 쓰므로 그대로 동작한다
-    assert.ok(/^'.+…' 이 글에서 갈렸어요$/.test(r1.text.split('\n')[0]), generic);
-    assert.equal(r2.text.split('\n')[0], '오늘 아침 가장 뜨거웠던 글 3개', generic);
+    assert.ok(/^'.+…' 이 글에서 반응이 갈렸네요 ㅋㅋ$/.test(r1.text.split('\n')[0]), generic);
+    assert.equal(r2.text.split('\n')[0], '오늘 아침 제일 뜨거웠던 글 3개예요', generic);
     assert.ok(!r0.text.includes(generic) && !r1.text.includes(generic) && !r2.text.includes(generic), `일반어가 훅에 남음: ${generic}`);
   }
   // pickHookTopic: 일반어 토픽은 건너뛰고 다음 유효 키워드를 고른다
@@ -510,7 +528,7 @@ test('v4.8 단일 지표: 댓글 없으면 추천 → 조회 하나만, 다 없�
   };
   const res = buildPost(feed, { slot: 'morning', now: DAY_ROT0 });
   assert.equal(res.ok, true);
-  assert.equal(res.text.split('\n')[0], '🔥 오늘 아침 커뮤니티 제일 뜨거운 2개');
+  assert.equal(res.text.split('\n')[0], '🔥 오늘 아침 커뮤니티에서 제일 뜨거운 2개 골라봤거든요 ㅋㅋ');
   assert.ok(res.text.includes('1. 댓글 없는 인기 글 (추천 120)'), res.text);
   assert.ok(res.text.includes('2. 조회만 있는 글 (조회 5,200)'), res.text);
   assert.ok(!/\(댓글 /.test(res.text), '댓글 지표 없음');
@@ -648,7 +666,7 @@ test('v4.8 오늘의쇼핑: 실제 스키마(cols+row·site 인덱스)를 풀고
   assert.equal(res.slot, 'evening');
   assert.equal(res.meta.rotation, 0);
   const lines = res.text.split('\n');
-  assert.equal(lines[0], '🛒 오늘 저녁 가장 많이 담긴 상품이에요');
+  assert.equal(lines[0], '🛒 오늘 저녁 제일 많이 담긴 상품이에요');
   assert.equal(lines[1], '');
   assert.equal(lines[2], '1. 러블리 부클 반팔 니트 가디건 (29CM · 24,900원 · 77%↓)');
   assert.equal(lines[3], '2. 크록스 클래식 플랫폼 퍼즈 라인드 클로그 (폴더 · 49,000원 · 48%↓)');
@@ -711,9 +729,9 @@ test('v4.8 오늘의쇼핑 로테이션: 날짜 % 3 으로 훅·질문이 바뀐
   const r1 = buildShoppingPost(feed, { now: DAY_ROT1 });
   const r2 = buildShoppingPost(feed, { now: DAY_ROT2 });
   assert.deepEqual([r0.meta.rotation, r1.meta.rotation, r2.meta.rotation], [0, 1, 2]);
-  assert.equal(r0.text.split('\n')[0], '🛒 오늘 저녁 가장 많이 담긴 상품이에요');
-  assert.equal(r1.text.split('\n')[0], '🛒 지금 가장 잘 팔리는 인기 상품 3개');
-  assert.equal(r2.text.split('\n')[0], '🛒 오늘 장바구니에 제일 많이 담긴 것들');
+  assert.equal(r0.text.split('\n')[0], '🛒 오늘 저녁 제일 많이 담긴 상품이에요');
+  assert.equal(r1.text.split('\n')[0], '🛒 지금 제일 잘 팔리는 인기 상품 3개네요 ㅋㅋ');
+  assert.equal(r2.text.split('\n')[0], '🛒 오늘 장바구니에 제일 많이 담긴 것들이에요');
   for (const [i, r] of [r0, r1, r2].entries()) {
     const lines = r.text.split('\n');
     assert.equal(lines[lines.length - 2], EVENING_QUESTIONS[i]);
@@ -1328,7 +1346,7 @@ test('main: --feed-url 로 원격 feed 를 읽어 초안 생성 (드라이런, �
     const saved = readFileSync(outPath, 'utf8');
     assert.ok(saved.includes('원격 피드에서 온 아침 인기글'));
     assert.ok(saved.includes(LINKS_HUB_URL));
-    assert.ok(saved.startsWith('오늘 아침 가장 뜨거웠던 글 1개\n\n1. '), saved.split('\n')[0]);
+    assert.ok(saved.startsWith('오늘 아침 제일 뜨거웠던 글 1개예요\n\n1. '), saved.split('\n')[0]);
     assert.ok(!OLD_SITE_COUNT_RE.test(saved));
     const { main: mainPart, reply: replyPart } = splitSample(saved);
     assertCleanMain(mainPart);
@@ -1411,7 +1429,7 @@ test('v4.8 main: 저녁 슬롯은 기본 쇼핑 feed URL 을 읽어 오늘의쇼
     assert.deepEqual(calls, [DEFAULT_SHOPPING_FEED_URL]);
     const raw = readFileSync(outPath, 'utf8');
     const { main: mainPart, reply: replyPart } = splitSample(raw);
-    assert.ok(mainPart.startsWith('🛒 오늘 장바구니에 제일 많이 담긴 것들\n\n1. '), mainPart.split('\n')[0]);
+    assert.ok(mainPart.startsWith('🛒 오늘 장바구니에 제일 많이 담긴 것들이에요\n\n1. '), mainPart.split('\n')[0]);
     assertCleanMain(mainPart);
     assertCleanReply(replyPart);
     assert.ok(logs.some((l) => l.includes('쇼핑 feed 출처') && l.includes(DEFAULT_SHOPPING_FEED_URL)));
@@ -1449,7 +1467,7 @@ test('v4.8 main: 저녁 쇼핑 feed 실패·상품 없음 → 오늘의탑 피�
       assert.deepEqual(calls, [shopUrl, topUrl], mode);
       const saved = readFileSync(outPath, 'utf8');
       const { main: mainPart, reply: replyPart } = splitSample(saved);
-      assert.ok(mainPart.startsWith('오늘 저녁 가장 뜨거웠던 글 1개\n\n1. '), `${mode}: ${mainPart.split('\n')[0]}`);
+      assert.ok(mainPart.startsWith('오늘 저녁 제일 뜨거웠던 글 1개예요\n\n1. '), `${mode}: ${mainPart.split('\n')[0]}`);
       assert.ok(mainPart.includes('폴백 오늘의탑 저녁 인기글'));
       assertCleanMain(mainPart);
       assertCleanReply(replyPart);
@@ -1621,13 +1639,16 @@ test('v4.9 claimSlot: 처음이면 posting 선점, 기록 있으면 SKIP, force�
 });
 
 /** Graph API 가짜 fetch — 컨테이너 id 를 c1, c2… 게시 id 를 p1, p2… 로 돌려준다 */
-function threadFetchMock({ imageFail = false } = {}) {
+function threadFetchMock({ imageFail = false, topicTagFail = false } = {}) {
   const calls = [];
   let n = 0;
   const fetchImpl = async (url, init = {}) => {
     const body = String(init.body || '');
     calls.push({ url, body });
     if (url.endsWith('/threads')) {
+      if (topicTagFail && /topic_tag=/.test(body)) {
+        return { ok: false, status: 400, json: async () => ({ error: { message: 'Invalid topic_tag: topic_tag is not allowed' } }) };
+      }
       if (imageFail && /media_type=IMAGE/.test(body)) {
         return { ok: false, status: 400, json: async () => ({ error: { message: 'image download failed' } }) };
       }
@@ -1794,4 +1815,326 @@ test('v4.9 verifyImageUrlPublic: 공개 이미지 URL 반영 대기 재시도, �
   assert.equal(ok.ok, false);
   ok = await verifyImageUrlPublic('https://x/y.jpg', { fetchImpl: null });
   assert.equal(ok.ok, false);
+});
+
+
+/* ────────────────────── v5.0 topic_tag 자동 회전 · 담백한 구어체 ────────────────────── */
+
+test('v5.0 topic_tag 풀: 아침 11개·저녁 10개 모두 1~50자, 금지 문자(. & #) 없음, 키워드 매핑 존재', () => {
+  assert.deepEqual(MORNING_TOPIC_TAGS, ['직장인', '유머', '일상', '이슈', '연예', '게임', '자동차', '테크', 'IT', '맛집', '커뮤니티']);
+  assert.deepEqual(EVENING_TOPIC_TAGS, ['패션', '뷰티', '핫딜', '쇼핑', '살림', '신발', '자취', '라이프스타일', '코디', '스킨케어']);
+  assert.equal(TOPIC_TAG_MAX_LEN, 50);
+  for (const t of [...MORNING_TOPIC_TAGS, ...EVENING_TOPIC_TAGS]) {
+    assert.equal(sanitizeTopicTag(t), t, `풀 태그가 정제를 통과하지 못함: ${t}`);
+    assert.ok(!/[.&#]/.test(t), `금지 문자가 든 태그: ${t}`);
+    assert.ok([...t].length >= 1 && [...t].length <= 50, t);
+    assert.ok(Array.isArray(TOPIC_TAG_KEYWORDS[t]) && TOPIC_TAG_KEYWORDS[t].length > 0, `키워드 없음: ${t}`);
+  }
+});
+
+test('v5.0 sanitizeTopicTag: . & # 제거 · 공백 정리 · 1~50자 검증', () => {
+  assert.equal(sanitizeTopicTag('#직장인'), '직장인');
+  assert.equal(sanitizeTopicTag('직장&인.'), '직장인');
+  assert.equal(sanitizeTopicTag('A&B.C#D'), 'ABCD');
+  assert.equal(sanitizeTopicTag('  라이프   스타일 '), '라이프 스타일');
+  assert.equal(sanitizeTopicTag('가'.repeat(50)), '가'.repeat(50));
+  assert.equal(sanitizeTopicTag('가'.repeat(51)), null, '50자 초과는 거부');
+  assert.equal(sanitizeTopicTag('a'), 'a');
+  assert.equal(sanitizeTopicTag(''), null);
+  assert.equal(sanitizeTopicTag(' . & # '), null);
+  assert.equal(sanitizeTopicTag(null), null);
+  assert.equal(sanitizeTopicTag(undefined), null);
+  // 정제 결과에는 항상 . & # 이 없다
+  for (const raw of ['#a.b&c', ' ..&&## ', '직.장.인']) {
+    const out = sanitizeTopicTag(raw);
+    if (out != null) assert.ok(!/[.&#]/.test(out), `${raw} → ${out}`);
+  }
+});
+
+test('v5.0 pickTopicTag: 아침(오늘의탑) 제목·키워드 매칭, 저녁(오늘의쇼핑) 상품명·카테고리 매칭', () => {
+  // 아침 — AI·업데이트·갤럭시·스마트폰·반도체(테크) + 개발·서버(IT) 매칭 → 매칭 태그 사이를 회전
+  const techItems = [{ title: 'AI 개발 서버 업데이트' }, { title: '갤럭시 스마트폰 반도체 공개' }];
+  assert.equal(pickTopicTag({ slot: 'morning', items: techItems, rotationIndex: 0 }), '테크');
+  assert.equal(pickTopicTag({ slot: 'morning', items: techItems, rotationIndex: 1 }), 'IT');
+  assert.equal(pickTopicTag({ slot: 'morning', items: techItems, rotationIndex: 2 }), '이슈'); // '공개'도 이슈 키워드라 3개가 매칭된다
+  // 단일 매칭: 짝수 회차엔 매칭 태그, 홀수 회차엔 다른 풀 태그(매번 같은 태그로 굳지 않게)
+  assert.equal(pickTopicTag({ slot: 'morning', items: [{ title: '갤럭시 스마트폰 업데이트' }], rotationIndex: 0 }), '테크');
+  const alt = pickTopicTag({ slot: 'morning', items: [{ title: '갤럭시 스마트폰 업데이트' }], rotationIndex: 1 });
+  assert.notEqual(alt, '테크');
+  assert.ok(MORNING_TOPIC_TAGS.includes(alt), alt);
+  // crossHot 키워드로도 매칭된다 (맛집)
+  assert.equal(pickTopicTag({ slot: 'morning', items: [{ title: 'ㄱㄴㄷ', keyword: '국밥' }], rotationIndex: 0 }), '맛집');
+  // 매칭 없음 → 아침 풀에서 회전
+  assert.ok(MORNING_TOPIC_TAGS.includes(pickTopicTag({ slot: 'morning', items: [{ title: 'zzzz' }], rotationIndex: 0 })));
+
+  // 저녁 — 신발(크록스·클로그·shoes) 단일 매칭
+  assert.equal(pickTopicTag({ slot: 'evening', items: [{ name: '크록스 클래식 클로그', category: 'shoes' }], rotationIndex: 0 }), '신발');
+  // 뷰티(마스크·beauty) + 스킨케어(수분) 두 태그 매칭 → 회전
+  const skinItems = [{ name: '수분 진정 시트 마스크', category: 'beauty' }];
+  assert.equal(pickTopicTag({ slot: 'evening', items: skinItems, rotationIndex: 0 }), '뷰티');
+  assert.equal(pickTopicTag({ slot: 'evening', items: skinItems, rotationIndex: 1 }), '스킨케어');
+  // knit/outer → 패션, 실제 쇼핑 샘플 상품도 저녁 풀 안에서 고른다
+  assert.equal(pickTopicTag({ slot: 'evening', items: [{ name: '캐시미어 터치 하이넥 니트', category: 'knit' }], rotationIndex: 0 }), '패션');
+  const sampleTag = buildShoppingPost(sampleShopFeed(), { now: DAY_ROT0 }).topicTag;
+  assert.ok(EVENING_TOPIC_TAGS.includes(sampleTag), sampleTag);
+  // 영문 키워드는 단어 경계로만 매칭 (kitchen 속 'it' 이 IT 로 오매칭되지 않는다)
+  const kitchen = pickTopicTag({ slot: 'morning', items: [{ title: 'kitchen with'}], rotationIndex: 0 });
+  assert.equal(kitchen, MORNING_TOPIC_TAGS[0]);
+  // 슬롯은 대소문자 무관
+  assert.equal(pickTopicTag({ slot: 'EVENING', items: [{ name: '크록스 클로그' }], rotationIndex: 0 }), '신발');
+});
+
+test('v5.0 pickTopicTag: 날짜·회전 기반 로테이션으로 연속 중복 회피 (결정적)', () => {
+  const noMatch = [{ title: 'zzzz' }];
+  // 아침 11회전 → 풀 11개를 한 번씩, 연속으로 같은 태그 없음
+  const mornSeq = Array.from({ length: 11 }, (_, i) => pickTopicTag({ slot: 'morning', items: noMatch, rotationIndex: i }));
+  assert.deepEqual(mornSeq, MORNING_TOPIC_TAGS);
+  for (let i = 1; i < mornSeq.length; i++) assert.notEqual(mornSeq[i], mornSeq[i - 1]);
+  // 저녁 10회전 → 풀 10개를 한 번씩, 연속으로 같은 태그 없음
+  const eveSeq = Array.from({ length: 10 }, (_, i) => pickTopicTag({ slot: 'evening', items: [{ name: 'zzzz' }], rotationIndex: i }));
+  assert.deepEqual(eveSeq, EVENING_TOPIC_TAGS);
+  for (let i = 1; i < eveSeq.length; i++) assert.notEqual(eveSeq[i], eveSeq[i - 1]);
+  // dateKey 만 줘도 날짜가 하루씩 넘어가면 연속 중복 없음
+  const days = ['2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02'];
+  const byDate = days.map((d) => pickTopicTag({ slot: 'morning', items: noMatch, dateKey: d }));
+  for (let i = 1; i < byDate.length; i++) assert.notEqual(byDate[i], byDate[i - 1], `${days[i - 1]}→${days[i]} 중복: ${byDate[i]}`);
+  // 같은 입력이면 항상 같은 결과(결정적)
+  assert.equal(pickTopicTag({ slot: 'morning', items: noMatch, dateKey: '2026-12-28' }), pickTopicTag({ slot: 'morning', items: noMatch, dateKey: '2026-12-28' }));
+  // 날짜·회전값이 없어도 예외 없이 풀 안의 태그를 돌려준다
+  assert.ok(MORNING_TOPIC_TAGS.includes(pickTopicTag({ slot: 'morning', items: noMatch })));
+  assert.ok(MORNING_TOPIC_TAGS.includes(pickTopicTag({}))); // 기본 slot 은 morning
+  // 아침·저녁 본문 빌더: topicTag 가 결과·meta 에 실리고 연속 날짜에 겹치지 않는다
+  const mTags = [DAY_ROT0, DAY_ROT1, DAY_ROT2].map((d) => buildPost(morningFeed('해리포터'), { slot: 'morning', now: d }).topicTag);
+  for (const t of mTags) assert.ok(MORNING_TOPIC_TAGS.includes(t), t);
+  for (let i = 1; i < mTags.length; i++) assert.notEqual(mTags[i], mTags[i - 1], `아침 연속 중복: ${mTags.join(',')}`);
+  const sTags = [DAY_ROT0, DAY_ROT1, DAY_ROT2].map((d) => buildShoppingPost(sampleShopFeed(), { now: d }).topicTag);
+  for (const t of sTags) assert.ok(EVENING_TOPIC_TAGS.includes(t), t);
+  for (let i = 1; i < sTags.length; i++) assert.notEqual(sTags[i], sTags[i - 1], `저녁 연속 중복: ${sTags.join(',')}`);
+  const mp = buildPost(morningFeed('해리포터'), { slot: 'morning', now: DAY_ROT0 });
+  assert.equal(mp.meta.topicTag, mp.topicTag);
+  const sp = buildShoppingPost(sampleShopFeed(), { now: DAY_ROT0 });
+  assert.equal(sp.meta.topicTag, sp.topicTag);
+  assert.equal(sanitizeTopicTag(sp.topicTag), sp.topicTag);
+});
+
+test('v5.0 main: 콘솔에 [threads_draft] topic_tag=<태그> 를 찍는다 (드라이런)', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-v50-'));
+  try {
+    const logs = [];
+    const now = new Date('2026-12-28T01:30:00Z');
+    const code = await main(['--slot=morning', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'tag.txt')}`], {}, {
+      now: () => now,
+      stdout: (s) => logs.push(String(s)),
+      stderr: (s) => logs.push(String(s)),
+    });
+    assert.equal(code, 0);
+    const expected = buildPost(realFeed(), { slot: 'morning', now }).topicTag;
+    assert.ok(MORNING_TOPIC_TAGS.includes(expected), expected);
+    assert.ok(logs.includes(`[threads_draft] topic_tag=${expected}`), `topic_tag 로그 누락: ${logs.filter((l) => l.includes('topic_tag')).join(' / ')}`);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v5.0 publishThread: topic_tag 를 TEXT·IMAGE 컨테이너에 싣고 정제·50자 검증, 답글엔 싣지 않는다', async () => {
+  const env = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+  const calls = [];
+  let n = 0;
+  const fetchImpl = async (url, init = {}) => {
+    calls.push({ url, init });
+    if (url.endsWith('/threads')) {
+      n++;
+      return { ok: true, status: 200, json: async () => ({ id: `c${n}` }) };
+    }
+    if (/\/c\d+\?fields=status,error_message/.test(url)) return { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) };
+    if (url.endsWith('/threads_publish')) return { ok: true, status: 200, json: async () => ({ id: `p${n}` }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const createBodies = () => calls.filter((c) => String(c.url).endsWith('/threads')).map((c) => new URLSearchParams(c.init.body));
+  const sleep = async () => {};
+
+  // TEXT + topic_tag
+  const r1 = await publishThread('오늘의탑 글', { env, fetchImpl, sleep, topicTag: '직장인' });
+  assert.equal(r1.ok, true);
+  assert.equal(r1.topicTag, '직장인');
+  assert.equal(createBodies()[0].get('topic_tag'), '직장인');
+  assert.equal(createBodies()[0].get('media_type'), 'TEXT');
+
+  // IMAGE + topic_tag
+  const imgUrl = 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg?v=1';
+  const r2 = await publishThread('이미지 글', { env, fetchImpl, sleep, imageUrl: imgUrl, topicTag: '테크' });
+  assert.equal(r2.ok, true);
+  assert.equal(r2.mediaType, 'IMAGE');
+  assert.equal(createBodies()[1].get('topic_tag'), '테크');
+  assert.equal(createBodies()[1].get('media_type'), 'IMAGE');
+  assert.equal(createBodies()[1].get('image_url'), imgUrl);
+
+  // 정제: '#직장&인.' → '직장인'
+  const r3 = await publishThread('글', { env, fetchImpl, sleep, topicTag: '#직장&인.' });
+  assert.equal(r3.ok, true);
+  assert.equal(createBodies()[2].get('topic_tag'), '직장인');
+
+  // topic_tag 없음 → 파라미터 자체가 없다
+  const r4 = await publishThread('글', { env, fetchImpl, sleep });
+  assert.equal(r4.ok, true);
+  assert.equal(createBodies()[3].get('topic_tag'), null);
+
+  // 50자 초과·빈 값은 싣지 않는다
+  const r5 = await publishThread('글', { env, fetchImpl, sleep, topicTag: '가'.repeat(51) });
+  assert.equal(r5.ok, true);
+  assert.equal(createBodies()[4].get('topic_tag'), null);
+  const r6 = await publishThread('글', { env, fetchImpl, sleep, topicTag: ' .& ' });
+  assert.equal(r6.ok, true);
+  assert.equal(createBodies()[5].get('topic_tag'), null);
+
+  // 첫 댓글(답글)에는 topic_tag 가 절대 붙지 않는다
+  const rep = await publishReply('4. 댓글\n5. 목록', r1.id, { env, fetchImpl, sleep, topicTag: '직장인' });
+  assert.equal(rep.ok, true);
+  const replyBody = createBodies()[6];
+  assert.equal(replyBody.get('reply_to_id'), r1.id);
+  assert.equal(replyBody.get('topic_tag'), null);
+});
+
+test('v5.0 isTopicTagRejection: topic_tag 거절은 재시도 대상, 이미지·인증·레이트리밋 오류는 아니다', () => {
+  assert.equal(isTopicTagRejection(400, 'Invalid topic_tag: topic_tag is not allowed'), true);
+  assert.equal(isTopicTagRejection(400, 'Invalid parameter'), true);
+  assert.equal(isTopicTagRejection(422, 'Unprocessable entity'), true);
+  assert.equal(isTopicTagRejection(400, 'image download failed'), false);
+  assert.equal(isTopicTagRejection(400, 'Failed to fetch media url'), false);
+  assert.equal(isTopicTagRejection(401, 'Invalid OAuth access token'), false);
+  assert.equal(isTopicTagRejection(403, 'Insufficient permission'), false);
+  assert.equal(isTopicTagRejection(429, 'Rate limit'), false);
+  assert.equal(isTopicTagRejection(500, 'Internal server error'), false);
+});
+
+test('v5.0 publishThread: topic_tag 포함 컨테이너가 거절되면 topic_tag 만 빼고 즉시 재시도 (IMAGE 유지)', async () => {
+  const env = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+  const calls = [];
+  let n = 0;
+  const fetchImpl = async (url, init = {}) => {
+    const body = String(init.body || '');
+    calls.push({ url, body });
+    if (url.endsWith('/threads')) {
+      if (/topic_tag=/.test(body)) {
+        return { ok: false, status: 400, json: async () => ({ error: { message: 'Invalid topic_tag: topic_tag is not allowed' } }) };
+      }
+      n++;
+      return { ok: true, status: 200, json: async () => ({ id: `c${n}` }) };
+    }
+    if (/\/c\d+\?fields=status,error_message/.test(url)) return { ok: true, status: 200, json: async () => ({ status: 'FINISHED' }) };
+    if (url.endsWith('/threads_publish')) return { ok: true, status: 200, json: async () => ({ id: `p${n}` }) };
+    return { ok: false, status: 404, json: async () => ({}) };
+  };
+  const imgUrl = 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg?v=1';
+  const res = await publishThread('이미지 글', { env, fetchImpl, sleep: async () => {}, imageUrl: imgUrl, topicTag: '직장인' });
+  assert.equal(res.ok, true);
+  assert.equal(res.mediaType, 'IMAGE', 'topic_tag 재시도에서도 IMAGE 유지');
+  assert.equal(res.topicTag, null);
+  assert.equal(res.topicTagDropped, true);
+  assert.match(res.topicTagDroppedReason, /Invalid topic_tag/);
+  const creates = calls.filter((c) => String(c.url).endsWith('/threads'));
+  assert.equal(creates.length, 2, 'topic_tag 붙인 1차 시도 + topic_tag 뺀 재시도');
+  assert.match(creates[0].body, /topic_tag=%EC%A7%81%EC%9E%A5%EC%9D%B8/);
+  assert.match(creates[0].body, /media_type=IMAGE/);
+  assert.ok(!/topic_tag=/.test(creates[1].body), '재시도에는 topic_tag 가 없다');
+  assert.match(creates[1].body, /media_type=IMAGE/);
+  assert.match(creates[1].body, /image_url=/);
+  assert.equal(calls.filter((c) => String(c.url).endsWith('/threads_publish')).length, 1, '재시도 성공 후 게시는 1회');
+});
+
+test('v5.0 main: topic_tag 거절 → topic_tag 없이 자동 재시도해 이미지 발행 성공 · 기록에 topicTagDropped=true', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-v50-'));
+  try {
+    const envOn = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+    const store = memoryFeedStore();
+    const { calls, fetchImpl } = threadFetchMock({ topicTagFail: true });
+    const logs = [];
+    const attach = async () => ({ imageUrl: 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg?v=1' });
+    const code = await main(['--slot=morning', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'tagfail.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)), stderr: (s) => logs.push(String(s)),
+      fetchImpl, sleep: async () => {}, feedStore: store, attachImage: attach,
+    });
+    assert.equal(code, 0);
+    const creates = calls.filter((c) => String(c.url).endsWith('/threads'));
+    // 본문: [1] IMAGE+topic_tag 거절 → [2] IMAGE 재시도 성공 → [3] 첫 댓글(답글, topic_tag 없음)
+    assert.equal(creates.length, 3, `컨테이너 생성 호출 수: ${creates.length}`);
+    assert.match(creates[0].body, /topic_tag=/);
+    assert.match(creates[0].body, /media_type=IMAGE/);
+    assert.ok(!/topic_tag=/.test(creates[1].body), '재시도에는 topic_tag 없음');
+    assert.match(creates[1].body, /media_type=IMAGE/, '이미지 첨부 유지');
+    assert.match(creates[2].body, /reply_to_id=/);
+    assert.ok(!/topic_tag=/.test(creates[2].body), '첫 댓글에는 topic_tag 없음');
+    const joined = logs.join('\n');
+    const expectedTag = buildPost(realFeed(), { slot: 'morning', now: new Date('2026-12-28T01:30:00Z') }).topicTag;
+    assert.ok(joined.includes(`[threads_draft] topic_tag=${expectedTag}`), joined);
+    assert.ok(joined.includes(`topic_tag=${expectedTag} 거절(Invalid topic_tag: topic_tag is not allowed) → topic_tag 없이 재시도 성공`), joined);
+    assert.ok(joined.includes('발행 완료(이미지 첨부): Threads post id p1'), joined);
+    const rec = store._state.record.posted['2026-12-28:morning'];
+    assert.equal(rec.state, 'posted');
+    assert.equal(rec.mediaType, 'IMAGE');
+    assert.equal(rec.topicTag, null);
+    assert.equal(rec.topicTagDropped, true);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v5.0 main: TEXT 발행(--no-image) 에서도 topic_tag 가 실리고, 거절되면 빼고 재시도해 발행 성공', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-v50-'));
+  try {
+    const envOn = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+    const store = memoryFeedStore();
+    const { calls, fetchImpl } = threadFetchMock({ topicTagFail: true });
+    const logs = [];
+    const code = await main(['--slot=morning', '--dry-run=false', '--no-image', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'tagfail_text.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)), stderr: (s) => logs.push(String(s)),
+      fetchImpl, sleep: async () => {}, feedStore: store, attachImage: null,
+    });
+    assert.equal(code, 0);
+    const creates = calls.filter((c) => String(c.url).endsWith('/threads'));
+    assert.equal(creates.length, 3);
+    assert.match(creates[0].body, /media_type=TEXT/);
+    assert.match(creates[0].body, /topic_tag=/);
+    assert.match(creates[1].body, /media_type=TEXT/);
+    assert.ok(!/topic_tag=/.test(creates[1].body));
+    assert.match(creates[2].body, /reply_to_id=/);
+    const joined = logs.join('\n');
+    assert.ok(joined.includes('topic_tag 없이 재시도 성공'), joined);
+    assert.ok(joined.includes('발행 완료: Threads post id p1'), joined);
+    assert.ok(joined.includes('첫 댓글 발행 완료'), joined);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('v5.0 main: topic_tag 가 정상이면 IMAGE 컨테이너 파라미터에 topic_tag 가 들어가고 기록에 남는다', async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), 'oneultop-threads-v50-'));
+  try {
+    const envOn = { ENABLE_THREADS_PUBLISH: 'true', THREADS_USER_ID: '12345', THREADS_ACCESS_TOKEN: 'tok' };
+    const store = memoryFeedStore();
+    const { calls, fetchImpl } = threadFetchMock();
+    const logs = [];
+    const attach = async () => ({ imageUrl: 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/threads_morning.jpg?v=1' });
+    const code = await main(['--slot=morning', '--dry-run=false', `--feed=${DEFAULT_FEED_PATH}`, `--out=${path.join(dir, 'tagok.txt')}`], envOn, {
+      now: () => new Date('2026-12-28T01:30:00Z'),
+      stdout: (s) => logs.push(String(s)), stderr: (s) => logs.push(String(s)),
+      fetchImpl, sleep: async () => {}, feedStore: store, attachImage: attach,
+    });
+    assert.equal(code, 0);
+    const expectedTag = buildPost(realFeed(), { slot: 'morning', now: new Date('2026-12-28T01:30:00Z') }).topicTag;
+    const mainCreate = new URLSearchParams(calls[0].body);
+    assert.equal(mainCreate.get('media_type'), 'IMAGE');
+    assert.equal(mainCreate.get('topic_tag'), expectedTag);
+    const replyCreate = new URLSearchParams(calls.find((c) => /reply_to_id=/.test(c.body)).body);
+    assert.equal(replyCreate.get('topic_tag'), null, '첫 댓글엔 topic_tag 없음');
+    const joined = logs.join('\n');
+    assert.ok(joined.includes(`발행 완료(이미지 첨부): Threads post id p1 · topic_tag=${expectedTag}`), joined);
+    const rec = store._state.record.posted['2026-12-28:morning'];
+    assert.equal(rec.topicTag, expectedTag);
+    assert.equal(rec.topicTagDropped, false);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

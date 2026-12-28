@@ -23,6 +23,13 @@
  *      기록은 feed 브랜치 threads/posted.json 에 'posting'(선점) → 'posted'(완료) 로 남긴다. --force 로 우회.
  *   ④ Threads 발행에는 인스타 카드와 다른 경로(ig/threads_<slot>.jpg)를 써서 ig-autopost 와 경쟁하지 않는다.
  *
+ * v5.0 — 커뮤니티 태그(topic_tag) 자동 선택·회전 + 담백한 구어체 톤:
+ *   ① Threads API topic_tag(1~50자 · '.' '&' 금지 · 글당 1개)를 매 회차 다르게 1개 붙인다.
+ *      아침(오늘의탑)은 커뮤니티 태그 풀, 저녁(오늘의쇼핑)은 쇼핑 태그 풀에서 TOP 1~3위 제목/키워드/카테고리와
+ *      매칭되는 태그를 우선 고르고 날짜/회전 기반 로테이션으로 연속 중복을 피한다(pickTopicTag).
+ *   ② topic_tag 가 포함된 컨테이너 생성을 API 가 거절하면 topic_tag 만 빼고 즉시 자동 재시도(본문 발행은 안 죽는다).
+ *   ③ 훅·끝 질문 문구는 ~네요/~거든요/ㅋㅋ 중심의 담백한 구어체 + 이모지는 글당 0~1개(🔥·🛒)만 절제.
+ *
  * - 기본 동작은 항상 드라이런(dry-run): 콘솔에 [본문]·[첫 댓글] 미리보기 출력 + downloads/oneultop_threads_sample.txt 저장.
  * - 실제 발행은 아래 3개가 "모두" 준비되고 --dry-run=false(--publish) 로 실행했을 때만
  *   공식 Threads Graph API(v1.0)를 호출한다. 하나라도 없으면 조용히 드라이런으로 끝난다(종료코드 0).
@@ -93,18 +100,129 @@ export function threadsImageUrl(slot) {
   return `${THREADS_IMAGE_URL_BASE}/${threadsImageRelPath(slot)}`;
 }
 
-/* 아침 오늘의탑 — 질문 3종 (KST 날짜 % 3 로테이션) */
+/* 아침 오늘의탑 — 질문 3종 (KST 날짜 % 3 로테이션 · v5.0 담백한 구어체, 이모지 없음) */
 export const MORNING_QUESTIONS = [
   '오늘 아침 눈에 들어온 글은 몇 번이에요?',
-  '1번 vs 2번, 어느 쪽이에요?',
+  '1번 vs 2번, 어느 쪽이 더 끌려요?',
   '오늘 제일 궁금한 건 몇 번이에요?',
 ];
-/* 저녁 오늘의쇼핑 — 질문 3종 (KST 날짜 % 3 로테이션) */
+/* 저녁 오늘의쇼핑 — 질문 3종 (KST 날짜 % 3 로테이션 · v5.0 담백한 구어체, 이모지 없음) */
 export const EVENING_QUESTIONS = [
   '오늘 장바구니에 담을 건 몇 번이에요?',
-  '오늘 보자마자 실구매각인 번호 하나만 찍어 주세요.',
-  '1번 vs 2번, 어느 쪽이에요?',
+  '오늘 보자마자 실구매각인 번호 하나만 찍어 주세요 ㅋㅋ',
+  '1번 vs 2번, 어느 쪽이 더 끌려요?',
 ];
+
+/* ────────────────────────── v5.0 커뮤니티 태그(topic_tag) 자동 선택 ──────────────────────────
+   Threads API: POST /{user-id}/threads 에 topic_tag 파라미터(1~50자, '.' '&' 금지, 글당 딱 1개).
+   풀은 Threads 한국에서 활성인 태그 중 오늘의탑(커뮤니티) · 오늘의쇼핑(쇼핑) 주제에 맞는 것만 고른다. */
+export const MORNING_TOPIC_TAGS = ['직장인', '유머', '일상', '이슈', '연예', '게임', '자동차', '테크', 'IT', '맛집', '커뮤니티'];
+export const EVENING_TOPIC_TAGS = ['패션', '뷰티', '핫딜', '쇼핑', '살림', '신발', '자취', '라이프스타일', '코디', '스킨케어'];
+export const TOPIC_TAG_MAX_LEN = 50;
+/* 태그별 매칭 키워드(소문자 비교 · 영문/숫자 키워드는 단어 경계로만 매칭) */
+export const TOPIC_TAG_KEYWORDS = {
+  '직장인': ['직장', '회사', '월급', '연봉', '퇴사', '이직', '사무실', '출근', '야근', '알바', '면접', '취업', '인턴', '칼퇴', '보고서', '동료'],
+  '유머': ['유머', '웃긴', '웃음', '드립', '짤', '밈', '레전드', '병맛', '썰', '개웃'],
+  '일상': ['일상', '주말', '아침', '저녁', '날씨', '출근길', '퇴근길', '휴일', '산책', '집밥'],
+  '이슈': ['이슈', '논란', '화제', '발표', '공개', '반응', '속보'],
+  '연예': ['연예', '아이돌', '배우', '드라마', '영화', '예능', '가수', '컴백', '앨범', '방송', '콘서트', '팬미팅', '시상식', '넷플릭스'],
+  '게임': ['게임', '롤', '리그오브레전드', '스팀', '플레이스테이션', '닌텐도', '콘솔', 'e스포츠', '발로란트', '오버워치', '배틀그라운드', '원신', '디아블로', '스위치'],
+  '자동차': ['자동차', '신차', '전기차', '테슬라', '현대차', '기아', '제네시스', '주유', '운전', '시승', '자율주행', '타이어'],
+  '테크': ['테크', 'AI', '인공지능', '스마트폰', '갤럭시', '아이폰', '노트북', '컴퓨터', 'CPU', 'GPU', '반도체', '업데이트', '챗GPT', '클로드', '앱'],
+  'IT': ['IT', '개발', '프로그래밍', '코딩', '서버', '클라우드', '보안', '오픈소스', '깃허브', '알고리즘'],
+  '맛집': ['맛집', '음식', '레시피', '카페', '디저트', '치킨', '피자', '고기', '라면', '식당', '메뉴', '배달', '국밥', '분식'],
+  '커뮤니티': ['커뮤니티', '인기글', '실시간', '베스트', '핫게'],
+  '패션': ['패션', '니트', '가디건', '자켓', '패딩', '코트', '원피스', '바지', '티셔츠', '블라우스', '셔츠', '가방', '액세서리', 'knit', 'outer', 'fashion', 'dress', 'shirt', 'pants', 'bag'],
+  '뷰티': ['뷰티', '화장품', '립스틱', '마스크', '클렌징', '선크림', '쿠션', '파운데이션', '향수', 'beauty', 'cosmetic'],
+  '핫딜': ['특가', '할인', '세일', '핫딜', '무료배송', '최저가', '1+1', '쿠폰', '떨이', '득템', '역대급'],
+  '쇼핑': ['쇼핑', '장바구니', '위시리스트', '추천상품'],
+  '살림': ['살림', '주방', '청소', '수납', '텀블러', '프라이팬', '세제', '휴지', '정리', '주방용품', '생활용품', 'kitchen', 'household'],
+  '신발': ['신발', '운동화', '스니커즈', '구두', '부츠', '샌들', '크록스', '클로그', '슬리퍼', 'shoes', 'sneakers', 'boots', 'clog', 'sandal'],
+  '자취': ['자취', '원룸', '가구', '침대', '매트리스', '책상', '의자', '이불', '수납장', '자취방'],
+  '라이프스타일': ['라이프', '생활', '취미', '캠핑', '운동', '여행', '텐트', '홈트', 'lifestyle', 'camping'],
+  '코디': ['코디', '스타일링', '착장', '룩북', '매치', '스타일', 'coordi'],
+  '스킨케어': ['스킨케어', '토너', '세럼', '로션', '크림', '앰플', '기초', '수분', '보습', '여드름', 'skincare', 'serum', 'toner'],
+};
+
+/** Threads topic_tag 정제·검증: '.' '&' '#' 제거, 공백 정리, 1~50자(코드포인트) 아니면 null */
+export function sanitizeTopicTag(raw) {
+  const s = String(raw ?? '')
+    .replace(/[.&#]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim();
+  const len = [...s].length;
+  if (len < 1 || len > TOPIC_TAG_MAX_LEN) return null;
+  return s;
+}
+
+const modPos = (n, m) => ((Math.trunc(Number(n)) % m) + m) % m;
+
+/* 'YYYY-MM-DD' → 1970-01-01 기준 일 수 (형식이 아니면 0) */
+function dayNumberFromDateKey(dateKey) {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(dateKey ?? '').trim());
+  if (!m) return 0;
+  const t = Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Number.isFinite(t) ? Math.floor(t / 86400000) : 0;
+}
+
+function topicTagHaystack(it) {
+  if (it == null) return '';
+  if (typeof it === 'string') return it.toLowerCase();
+  return [it.title, it.name, it.keyword, it.brand, it.category, it.cat]
+    .filter((v) => v != null && String(v).trim() !== '')
+    .map((v) => String(v).toLowerCase())
+    .join(' ');
+}
+
+function topicKeywordHit(hay, kw) {
+  const k = String(kw ?? '').toLowerCase().trim();
+  if (!k) return false;
+  if (/^[a-z0-9+#]+$/.test(k)) {
+    const esc = k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    return new RegExp(`(^|[^a-z0-9])${esc}([^a-z0-9]|$)`).test(hay);
+  }
+  return hay.includes(k);
+}
+
+/**
+ * 오늘 글에 붙일 Threads 커뮤니티 태그(topic_tag) 1개를 고른다 — 순수 함수.
+ *   - 아침(slot='morning') = 오늘의탑 커뮤니티 태그 풀 · 저녁(slot='evening') = 오늘의쇼핑 태그 풀
+ *   - items(TOP 1~3위 제목/상품명/키워드/카테고리)와 키워드가 매칭되는 태그를 우선 후보로 삼는다.
+ *   - 날짜(dateKey) 또는 rotationIndex 기반 로테이션으로 매 회차 다른 태그를 고른다(연속 중복 회피).
+ *       · 매칭 태그 2개 이상 → 매칭 태그 사이를 로테이션
+ *       · 매칭 태그 1개     → 짝수 회차엔 그 태그, 홀수 회차엔 다른 풀 태그(매번 같은 태그로 굳지 않게)
+ *       · 매칭 0개          → 전체 풀을 로테이션
+ * @returns {string} 1~50자 정제된 태그(항상 풀 안의 유효값)
+ */
+export function pickTopicTag({ slot = 'morning', items = [], dateKey = '', rotationIndex } = {}) {
+  const pool = normalizeSlot(slot) === 'evening' ? EVENING_TOPIC_TAGS : MORNING_TOPIC_TAGS;
+  const hays = (Array.isArray(items) ? items : []).map(topicTagHaystack).filter(Boolean);
+  const scored = [];
+  pool.forEach((tag, order) => {
+    const kws = TOPIC_TAG_KEYWORDS[tag] || [];
+    let score = 0;
+    for (const kw of kws) for (const h of hays) if (topicKeywordHit(h, kw)) score++;
+    if (score > 0) scored.push({ tag, score, order });
+  });
+  scored.sort((a, b) => b.score - a.score || a.order - b.order);
+  const hasRot = rotationIndex !== undefined && rotationIndex !== null && rotationIndex !== '' && Number.isFinite(Number(rotationIndex));
+  const base = hasRot ? Math.trunc(Number(rotationIndex)) : dayNumberFromDateKey(dateKey);
+  let tag;
+  if (scored.length >= 2) {
+    tag = scored[modPos(base, scored.length)].tag;
+  } else if (scored.length === 1) {
+    const match = scored[0].tag;
+    if (modPos(base, 2) === 0) {
+      tag = match;
+    } else {
+      const rest = pool.filter((t) => t !== match);
+      tag = rest[modPos(base, rest.length)];
+    }
+  } else {
+    tag = pool[modPos(base, pool.length)];
+  }
+  return sanitizeTopicTag(tag) || pool[0];
+}
 
 /* 훅 키워드로 쓰면 안 되는 일반어(흔한 말·조사 붙은 활용형).
    crossHot 키워드가 이 목록에 걸리면 키워드 없는 폴백 훅으로 넘어간다. */
@@ -411,27 +529,27 @@ export function morningHook(rot, { keyword = null, siteCount = 0, title = '', co
   const r = norm3(rot);
   if (r === 0) {
     return kw && Number(siteCount) >= 2
-      ? `🔥 ${kw} ${Number(siteCount)}곳에서 동시에 터졌어요`
-      : `🔥 오늘 ${when} 커뮤니티 제일 뜨거운 ${k}개`;
+      ? `🔥 ${kw} ${Number(siteCount)}곳에서 동시에 터졌네요 ㅋㅋ`
+      : `🔥 오늘 ${when} 커뮤니티에서 제일 뜨거운 ${k}개 골라봤거든요 ㅋㅋ`;
   }
   if (r === 1) {
     const t = String(title ?? '').trim();
-    if (!t) return `🔥 오늘 ${when} 제일 말 많은 글 ${k}개`;
+    if (!t) return `🔥 오늘 ${when} 말이 제일 많은 글 ${k}개예요`;
     const arr = [...t];
     const head = arr.slice(0, 15).join('').trimEnd();
     const quoted = arr.length > 15 ? `${head}…` : head;
-    return `'${quoted}' 이 글에서 갈렸어요`;
+    return `'${quoted}' 이 글에서 반응이 갈렸네요 ㅋㅋ`;
   }
-  return kw ? `오늘 ${kw} 얘기가 왜 이렇게 많을까요?` : `오늘 ${when} 가장 뜨거웠던 글 ${k}개`;
+  return kw ? `오늘 ${kw} 얘기 왜 이렇게 많죠? ㅋㅋ` : `오늘 ${when} 제일 뜨거웠던 글 ${k}개예요`;
 }
 
-/** 저녁 오늘의쇼핑 훅 3종 — KST 날짜 % 3 (사이트 수 고정 문구 없음) */
+/** 저녁 오늘의쇼핑 훅 3종 — KST 날짜 % 3 (사이트 수 고정 문구 없음 · v5.0 담백한 구어체) */
 export function eveningHook(rot, { count = MAIN_ITEMS } = {}) {
   const k = Number(count) || MAIN_ITEMS;
   const r = norm3(rot);
-  if (r === 0) return '🛒 오늘 저녁 가장 많이 담긴 상품이에요';
-  if (r === 1) return `🛒 지금 가장 잘 팔리는 인기 상품 ${k}개`;
-  return '🛒 오늘 장바구니에 제일 많이 담긴 것들';
+  if (r === 0) return '🛒 오늘 저녁 제일 많이 담긴 상품이에요';
+  if (r === 1) return `🛒 지금 제일 잘 팔리는 인기 상품 ${k}개네요 ㅋㅋ`;
+  return '🛒 오늘 장바구니에 제일 많이 담긴 것들이에요';
 }
 
 function composeMorningMain({ hook, posts, question, subtle, titleMax }) {
@@ -512,9 +630,10 @@ export function buildPost(feed, opts = {}) {
       slot,
       kind: 'top',
       reason: '표시할 수 있는 글이 없습니다',
+      topicTag: null,
       meta: {
         charCount: 0, codePoints: 0, replyCharCount: 0, replyCodePoints: 0,
-        siteCount, rotation: rot, hook: '', question: '',
+        siteCount, rotation: rot, hook: '', question: '', topicTag: null,
         topics: [], posts: [], replyPosts: [],
       },
     };
@@ -554,6 +673,12 @@ export function buildPost(feed, opts = {}) {
     cur = build();
   }
   const ok = threadsLen(cur.text) <= maxChars && threadsLen(cur.reply) <= maxChars;
+  /* v5.0 — 오늘의탑(커뮤니티) 글: TOP 1~3위 제목/키워드와 매칭되는 태그를 우선, 날짜 로테이션 */
+  const topicTag = pickTopicTag({
+    slot: 'morning',
+    items: cur.mainPosts.map((it) => ({ title: cleanTitle(it.title), keyword: it.crossHot?.keyword, category: it.category })),
+    dateKey: kstDateStamp(now),
+  });
 
   return {
     ok,
@@ -561,6 +686,7 @@ export function buildPost(feed, opts = {}) {
     reply: ok ? cur.reply : '',
     slot,
     kind: 'top',
+    topicTag,
     reason: ok ? undefined : '글자 수 한도에 맞추지 못했습니다',
     meta: {
       charCount: threadsLen(cur.text),
@@ -571,6 +697,7 @@ export function buildPost(feed, opts = {}) {
       rotation: rot,
       hook: cur.hook,
       question,
+      topicTag,
       topics,
       posts: cur.mainPosts.map(summarizePost),
       replyPosts: cur.replyPosts.map(summarizePost),
@@ -826,9 +953,10 @@ export function buildShoppingPost(feed, opts = {}) {
       slot: 'evening',
       kind: 'shopping',
       reason: '표시할 수 있는 상품이 없습니다',
+      topicTag: null,
       meta: {
         charCount: 0, codePoints: 0, replyCharCount: 0, replyCodePoints: 0,
-        siteCount, rotation: rot, hook: '', question: '', products: [], replyProducts: [],
+        siteCount, rotation: rot, hook: '', question: '', topicTag: null, products: [], replyProducts: [],
       },
     };
   }
@@ -860,6 +988,12 @@ export function buildShoppingPost(feed, opts = {}) {
     cur = build();
   }
   const ok = threadsLen(cur.text) <= maxChars && threadsLen(cur.reply) <= maxChars;
+  /* v5.0 — 오늘의쇼핑(저녁) 글: TOP 1~3위 상품명/브랜드/카테고리 매칭 태그를 우선, 날짜 로테이션 */
+  const topicTag = pickTopicTag({
+    slot: 'evening',
+    items: cur.mainProducts.map((p) => ({ name: p.name, brand: p.brand, category: p.category })),
+    dateKey: kstDateStamp(now),
+  });
 
   return {
     ok,
@@ -867,6 +1001,7 @@ export function buildShoppingPost(feed, opts = {}) {
     reply: ok ? cur.reply : '',
     slot: 'evening',
     kind: 'shopping',
+    topicTag,
     reason: ok ? undefined : '글자 수 한도에 맞추지 못했습니다',
     meta: {
       charCount: threadsLen(cur.text),
@@ -877,6 +1012,7 @@ export function buildShoppingPost(feed, opts = {}) {
       rotation: rot,
       hook: cur.hook,
       question,
+      topicTag,
       products: cur.mainProducts.map(summarizeProduct),
       replyProducts: cur.replyProducts.map(summarizeProduct),
     },
@@ -991,6 +1127,7 @@ async function waitForContainerReady(creationId, {
 async function publishContent(text, {
   replyToId = null,
   imageUrl = null,
+  topicTag = null,
   env = process.env,
   fetchImpl = globalThis.fetch,
   sleep = defaultSleep,
@@ -1017,19 +1154,35 @@ async function publishContent(text, {
     return { ok: false, skipped: true, reason: '이미지 URL은 공개 https 주소여야 합니다' };
   }
   const mediaType = image ? 'IMAGE' : 'TEXT';
+  /* v5.0 — topic_tag: '.' '&' '#' 제거·1~50자 검증을 통과한 태그만 싣는다(답글에는 싣지 않는다) */
+  const tag = replyToId == null ? sanitizeTopicTag(topicTag) : null;
 
-  // 1) 미디어 컨테이너 생성 (텍스트 글 · 이미지 글 · replyToId 가 있으면 답글)
-  const params = image
-    ? { media_type: 'IMAGE', image_url: image, text: body }
-    : { media_type: 'TEXT', text: body };
-  if (replyToId != null && String(replyToId).trim()) params.reply_to_id = String(replyToId).trim();
-  params.access_token = token;
-  const createRes = await fetchImpl(`${GRAPH_BASE}/${userId}/threads`, {
-    method: 'POST',
-    headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
-    body: new URLSearchParams(params).toString(),
-  });
-  const created = await readJsonSafe(createRes);
+  // 1) 미디어 컨테이너 생성 (텍스트 글 · 이미지 글 · replyToId 가 있으면 답글 · topic_tag 1개)
+  const createContainer = async (withTag) => {
+    const params = image
+      ? { media_type: 'IMAGE', image_url: image, text: body }
+      : { media_type: 'TEXT', text: body };
+    if (replyToId != null && String(replyToId).trim()) params.reply_to_id = String(replyToId).trim();
+    if (withTag && tag) params.topic_tag = tag;
+    params.access_token = token;
+    const res = await fetchImpl(`${GRAPH_BASE}/${userId}/threads`, {
+      method: 'POST',
+      headers: { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams(params).toString(),
+    });
+    const data = await readJsonSafe(res);
+    return { res, data };
+  };
+
+  let { res: createRes, data: created } = await createContainer(Boolean(tag));
+  let topicTagDropped = false;
+  let topicTagDroppedReason = null;
+  if ((!createRes.ok || !created?.id) && tag && isTopicTagRejection(createRes.status, created?.error?.message)) {
+    /* v5.0 안전 폴백 — API 가 topic_tag 포함 컨테이너 생성을 거절하면 topic_tag 만 빼고 즉시 재시도 */
+    topicTagDropped = true;
+    topicTagDroppedReason = created?.error?.message || `HTTP ${createRes.status}`;
+    ({ res: createRes, data: created } = await createContainer(false));
+  }
   if (!createRes.ok || !created?.id) {
     return {
       ok: false,
@@ -1038,8 +1191,12 @@ async function publishContent(text, {
       replyToId: replyToId ?? null,
       status: createRes.status,
       error: created?.error?.message || `HTTP ${createRes.status}`,
+      topicTag: topicTagDropped ? null : tag,
+      topicTagDropped,
+      topicTagDroppedReason,
     };
   }
+  const appliedTopicTag = topicTagDropped ? null : tag;
 
   // 2) 컨테이너 준비 대기 (status 폴링)
   const ready = await waitForContainerReady(created.id, {
@@ -1054,6 +1211,9 @@ async function publishContent(text, {
       status: ready.status,
       creationId: created.id,
       error: ready.error,
+      topicTag: appliedTopicTag,
+      topicTagDropped,
+      topicTagDroppedReason,
     };
   }
 
@@ -1077,6 +1237,9 @@ async function publishContent(text, {
         replyToId: replyToId ?? null,
         attempts: attempt,
         waitedPolls: ready.attempts || 0,
+        topicTag: appliedTopicTag,
+        topicTagDropped,
+        topicTagDroppedReason,
       };
     }
     const error = published?.error?.message || `HTTP ${publishRes.status}`;
@@ -1095,20 +1258,39 @@ async function publishContent(text, {
     creationId: created.id,
     error: lastErr?.error || '알 수 없음',
     attempts: attempted,
+    topicTag: appliedTopicTag,
+    topicTagDropped,
+    topicTagDroppedReason,
   };
 }
 
-/** 본문 글 발행 — imageUrl 을 주면 media_type=IMAGE(image_url + text)로 첨부한다 */
-export async function publishThread(text, opts = {}) {
-  const { imageUrl = null, ...rest } = opts || {};
-  return publishContent(text, { ...rest, replyToId: null, imageUrl });
+/**
+ * v5.0 — 컨테이너 생성 거절이 topic_tag 때문일 수 있는지 판단.
+ *   - 메시지에 topic_tag 가 있으면 즉시 true
+ *   - 이미지/미디어/URL 문제라고 메시지가 말하면 topic_tag 재시도 대상이 아니다(false)
+ *   - 인증(401/403)·레이트리밋(429)·서버오류(5xx)는 topic_tag 문제가 아니라 재시도하지 않는다
+ *   - 그 밖의 400/422/404(일반 거절)는 topic_tag 만 빼고 한 번 더 시도해 본다
+ */
+export function isTopicTagRejection(status, message) {
+  const msg = String(message ?? '');
+  if (/topic[\s_-]?tag/i.test(msg)) return true;
+  if (status === 401 || status === 403 || status === 429 || status >= 500) return false;
+  if (/image|photo|video|media|thumbnail|url/i.test(msg)) return false;
+  return status === 400 || status === 422 || status === 404;
 }
 
-/** 첫 댓글(답글) 발행 — reply_to_id=<부모 글 id>. 스레드 관리 권한(threads_manage_replies)이 필요 */
+/** 본문 글 발행 — imageUrl 을 주면 media_type=IMAGE(image_url + text)로 첨부 · topicTag 를 주면 topic_tag 1개 첨부 */
+export async function publishThread(text, opts = {}) {
+  const { imageUrl = null, topicTag = null, ...rest } = opts || {};
+  return publishContent(text, { ...rest, replyToId: null, imageUrl, topicTag });
+}
+
+/** 첫 댓글(답글) 발행 — reply_to_id=<부모 글 id>. 스레드 관리 권한(threads_manage_replies)이 필요. topic_tag 는 달지 않는다 */
 export async function publishReply(text, parentId, opts = {}) {
   const pid = String(parentId ?? '').trim();
   if (!pid) return { ok: false, skipped: true, reason: 'reply_to_id(부모 글 id) 없음' };
-  return publishContent(text, { ...opts, replyToId: pid });
+  const { topicTag: _noTag, ...rest } = opts || {};
+  return publishContent(text, { ...rest, replyToId: pid, topicTag: null });
 }
 
 /* ────────────────────────── feed 읽기 (로컬 · feed 브랜치 원격 · 폴백) ────────────────────────── */
@@ -1466,6 +1648,7 @@ function usage() {
     '  실제 발행: --dry-run=false + ENABLE_THREADS_PUBLISH=true + THREADS_USER_ID + THREADS_ACCESS_TOKEN',
     '  v4.9: 발행 시 인스타 카드(1080×1350)를 feed 브랜치 ig/threads_<slot>.jpg 로 올려 IMAGE 로 첨부, 실패하면 TEXT 폴백',
     '        같은 KST 날짜+슬롯을 이미 발행했으면 [SKIP] already posted (feed 브랜치 threads/posted.json) — --force 로 우회',
+    '  v5.0: 커뮤니티 태그(topic_tag)를 매 회차 다르게 1개 자동 첨부 · API 거절 시 topic_tag 만 빼고 자동 재시도',
     '  첫 댓글 자동 발행에는 threads_manage_replies 권한이 필요하며, 없으면 본문만 남기고 경고 로그 후 종료코드 0',
   ].join('\n');
 }
@@ -1545,6 +1728,8 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   } else {
     stdout(`[threads_draft] 본문 ${result.meta.charCount}/${MAX_CHARS}자 · 첫 댓글 ${result.meta.replyCharCount}/${MAX_CHARS}자 · slot=${result.slot} · 글 ${result.meta.posts.length}개 + 첫 댓글 ${result.meta.replyPosts.length}개 · 회전 ${result.meta.rotation}`);
   }
+  /* v5.0 — 이번 글에 붙일 커뮤니티 태그(topic_tag)를 콘솔에 명확히 남긴다 */
+  stdout(`[threads_draft] topic_tag=${result.topicTag}`);
 
   const outPath = path.resolve(args.out || path.join(process.cwd(), 'downloads', DEFAULT_OUT_NAME));
   const verdict = resolvePublishMode({ dryRun: args.dryRun, env });
@@ -1588,8 +1773,14 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
         }
       }
 
-      /* 본문 발행: 이미지(IMAGE) 우선 → 실패하면 기존 TEXT 전용으로 자동 폴백 */
+      /* 본문 발행: 이미지(IMAGE) 우선 → 실패하면 기존 TEXT 전용으로 자동 폴백 · topic_tag 1개 첨부 */
       let pub = null;
+      const topicTag = result.topicTag || null;
+      const noteTopicTagDrop = (p) => {
+        if (p?.topicTagDropped) {
+          stderr(`[threads_draft] topic_tag=${topicTag} 거절(${p.topicTagDroppedReason || '사유 없음'}) → topic_tag 없이 재시도${p.ok ? ' 성공' : ''}`);
+        }
+      };
       if (imageUrl) {
         /* 방금 올린 raw.githubusercontent.com 이미지가 공개로 열리는지 먼저 확인(실패하면 TEXT 폴백) */
         const verify = deps.verifyImage !== undefined ? deps.verifyImage : (inTestRunner ? null : verifyImageUrlPublic);
@@ -1609,9 +1800,10 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
         }
       }
       if (imageUrl) {
-        pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep, imageUrl });
+        pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep, imageUrl, topicTag });
+        noteTopicTagDrop(pub);
         if (pub.ok) {
-          stdout(`[threads_draft] 발행 완료(이미지 첨부): Threads post id ${pub.id}`);
+          stdout(`[threads_draft] 발행 완료(이미지 첨부): Threads post id ${pub.id}${pub.topicTag ? ` · topic_tag=${pub.topicTag}` : ''}`);
         } else if (pub.skipped) {
           stderr(`[threads_draft] 이미지 발행 건너뜀(${pub.reason || '사유 없음'}) → 텍스트 전용으로 폴백`);
           pub = null;
@@ -1621,8 +1813,9 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
         }
       }
       if (!pub) {
-        pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep });
-        if (pub.ok) stdout(`[threads_draft] 발행 완료: Threads post id ${pub.id}`);
+        pub = await publishThread(result.text, { env, fetchImpl: deps.fetchImpl, sleep: deps.sleep, topicTag });
+        noteTopicTagDrop(pub);
+        if (pub.ok) stdout(`[threads_draft] 발행 완료: Threads post id ${pub.id}${pub.topicTag ? ` · topic_tag=${pub.topicTag}` : ''}`);
       }
       if (!pub.ok) {
         stderr(`[threads_draft] 발행 실패(${pub.step || 'guard'}): ${pub.error || pub.reason || '알 수 없음'}`);
@@ -1646,6 +1839,8 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
         mediaType: pub.mediaType || (usedImage ? 'IMAGE' : 'TEXT'),
         kind: result.kind,
         imagePath: usedImage ? threadsImageRelPath(slot) : null,
+        topicTag: pub.topicTag ?? null,
+        topicTagDropped: Boolean(pub.topicTagDropped),
       }, { log: guardLog });
       return 0;
     } finally {
