@@ -35,6 +35,8 @@ import {
   parseGeeknewsList,
   parseOkky,
   parseRemember,
+  parseArcalive,
+  parseDealbada,
   isDomesticBlockError,
   looksChallengePage,
   domesticCurlArgs,
@@ -697,9 +699,9 @@ test('v4.5.9 이토랜드 HIT: 목록 li 파싱 + ★성인·약후 하드 필�
   assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category)));
 });
 
-test('v4.5.9 성인·NSFW 필터: 표시어 22개(꼴은 꼴림·꼴려 활용형만 + v4.8.1 빈유·러브호텔·AV) 모두 잡고, 일반 제목은 통과 (App Store 1.2)', () => {
-  const words = ['약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G컵', '노출', '야짤', '야동', '몸매', '비키니', '가슴', '골반', '란제리', '속옷', '빈유', '러브호텔', 'AV배우', 'AV 딸롱'];
-  assert.equal(NSFW_ADULT_WORDS.length, 22);
+test('v4.5.9 성인·NSFW 필터: 표시어 24개(꼴은 꼴림·꼴려 활용형만 + v4.8.1 빈유·러브호텔·AV + v4.8.4 창녀·치마속) 모두 잡고, 일반 제목은 통과 (App Store 1.2)', () => {
+  const words = ['약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G컵', '노출', '야짤', '야동', '몸매', '비키니', '가슴', '골반', '란제리', '속옷', '빈유', '러브호텔', 'AV배우', 'AV 딸롱', '창녀', '치마속'];
+  assert.equal(NSFW_ADULT_WORDS.length, 24);
   assert.ok(NSFW_ADULT_RE instanceof RegExp);
   for (const w of words) assert.equal(isAdultNsfw(`오늘의 글 ${w} 입니다`), true, `필터 누락: ${w}`);
   assert.equal(isAdultNsfw('G 컵 산타'), true); // 띄어쓰기 변형
@@ -856,18 +858,20 @@ test('v4.6.0 오늘의유머: table.table_list — 광고 행 제외 · 게시�
 
 /* ─────────────────────────── v4.6.0 국내 IP 전용 5곳 — 해외 IP 차단은 skipped(건너뜀)로 직전 수집분 유지 ─────────────────────────── */
 
-test('v4.6.2 사이트 정의 25곳: 신규 긱뉴스·OKKY·리멤버는 끝에 추가 · group humor · 해외 IP OK(skipOnBlock 없음)', () => {
+test('v4.8.4 사이트 정의 27곳: 신규 아카라이브·딜바다는 끝에 추가 · 리멤버는 베스트글 20건 수집으로 allowEmpty 제거', () => {
   const sites = buildSites();
-  assert.equal(sites.length, 25);
+  assert.equal(sites.length, 27);
   assert.deepEqual(sites.map((s) => s.id), [
     'fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'ppomppu', 'clien', 'bobaedream', 'instiz', 'mlbpark',
     'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'teamblind', 'etoland',
     'coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor',
-    'geeknews', 'okky', 'remember',
+    'geeknews', 'okky', 'remember', 'arcalive', 'dealbada',
   ]);
   const byId = Object.fromEntries(sites.map((s) => [s.id, s]));
   assert.equal(byId.coolenjoy.group, 'hotdeal');
   assert.equal(byId.quasarzone.group, 'hotdeal');
+  assert.equal(byId.dealbada.group, 'hotdeal');
+  assert.equal(byId.arcalive.group, 'humor');
   for (const id of ['damoang', 'eomisae', 'todayhumor', 'geeknews', 'okky', 'remember']) assert.equal(byId[id].group, 'humor');
   for (const id of ['coolenjoy', 'damoang', 'eomisae', 'todayhumor']) {
     assert.equal(byId[id].skipOnBlock, true, `${id} skipOnBlock`);
@@ -888,6 +892,19 @@ test('v4.6.2 사이트 정의 25곳: 신규 긱뉴스·OKKY·리멤버는 끝에
   assert.equal(byId.remember.url, 'https://community.rememberapp.co.kr/main');
   assert.equal(byId.remember.name, '리멤버 커뮤니티');
   assert.equal(byId.remember.short, '리멤버');
+  // v4.8.4 신규 2곳 — 아카라이브(베스트 라이브 · humor) · 딜바다(국내핫딜 · hotdeal) · 둘 다 1~3페이지
+  assert.equal(byId.arcalive.url, 'https://arca.live/b/live');
+  assert.equal(byId.arcalive.name, '아카라이브');
+  assert.equal(byId.arcalive.short, '아카');
+  assert.equal(byId.arcalive.pages, 3);
+  assert.equal(byId.arcalive.skipOnBlock, undefined, 'arcalive skipOnBlock 없음');
+  assert.equal(byId.dealbada.url, 'https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic');
+  assert.equal(byId.dealbada.name, '딜바다');
+  assert.equal(byId.dealbada.short, '딜바다');
+  assert.equal(byId.dealbada.pages, 3);
+  assert.equal(byId.dealbada.skipOnBlock, undefined, 'dealbada skipOnBlock 없음');
+  assert.equal(typeof byId.arcalive.collect, 'function');
+  assert.equal(typeof byId.dealbada.collect, 'function');
   assert.equal(byId.geeknews.pages, 3);
   assert.equal(byId.geeknews.skipOnBlock, undefined, 'geeknews skipOnBlock 없음');
   for (const id of ['okky', 'remember']) {
@@ -897,9 +914,8 @@ test('v4.6.2 사이트 정의 25곳: 신규 긱뉴스·OKKY·리멤버는 끝에
   assert.equal(typeof byId.geeknews.collect, 'function');
   assert.equal(typeof byId.okky.collect, 'function');
   assert.equal(typeof byId.remember.collect, 'function');
-  // 2026-12-28 — 리멤버 게스트 댓글 로그인 벽 필터(commentCount 0 글만)로 정상 0건이 가능해 allowEmpty (다른 24곳은 없음)
-  assert.equal(byId.remember.allowEmpty, true);
-  assert.ok(sites.filter((s) => s.id !== 'remember').every((s) => s.allowEmpty === undefined));
+  // 2026-12-29 — 리멤버 베스트글 20건을 댓글 유무와 관계없이 수집하게 되어 정상 0건 예외(allowEmpty)가 필요 없어졌다 (27곳 모두 없음)
+  assert.ok(sites.every((s) => s.allowEmpty === undefined));
   // 기존 17곳은 skipOnBlock 없음 (해외 IP 차단을 기존 실패/쿨다운 방식 그대로)
   assert.ok(sites.slice(0, 17).every((s) => s.skipOnBlock === undefined));
 });
@@ -988,7 +1004,7 @@ test('v4.6.1 사이트 상한 80건 · 최대 3페이지 · 페이지 이어받�
   assert.equal(MAX_PAGES, 3);
   const byId = Object.fromEntries(buildSites().map((s) => [s.id, s]));
   // 1~3페이지 순차 수집 대상 (실측·국내 HTML에서 페이지 파라미터 확인된 곳) — v4.8.1 에서 geeknews 추가 · v4.8.3 에서 quasarzone 은 화면 밖 브라우저 1페이지로 이동
-  for (const id of ['dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream', 'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'etoland', 'coolenjoy', 'eomisae', 'todayhumor', 'geeknews']) {
+  for (const id of ['dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream', 'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'etoland', 'coolenjoy', 'eomisae', 'todayhumor', 'geeknews', 'arcalive', 'dealbada']) {
     assert.equal(byId[id].pages, 3, `${id} pages`);
   }
   // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트 · v4.8.3 quasarzone(브라우저 1페이지)
@@ -1181,13 +1197,13 @@ test('v4.8.1 긱뉴스 HTML 목록(?page=2·3 보강용): topic_row — 제목·
   assert.ok(items.every((it) => !isAdultNsfw(it.title, it.summary || '')));
 });
 
-test('v4.6.6 리멤버 커뮤니티: __NEXT_DATA__(베스트글·추천글·새글피드) — 글 id·제목·링크·지표·커뮤니티명 category · 성인 본문 글 제외 · ★게스트 댓글 로그인 벽 필터(commentCount 0 글만)', () => {
+test('v4.6.6 리멤버 커뮤니티: __NEXT_DATA__(베스트글 20 · 추천글 · 새글피드) — ★2026-12-29 베스트글은 댓글 유무와 관계없이 수집 · 추천글·새글피드는 댓글 0개 글만 · 성인 본문 글 제외', () => {
   const items = parseRemember(fixture('remember-main.html'));
-  // 2026-12-28 실측: 게스트에게는 댓글이 1개 이상인 글(45건 중 40건 · 댓글 있는 글 전부)에
-  // '지금 바로 리멤버 회원이 되어 모든 댓글을 확인하세요' 로그인 벽이 뜨고 댓글 API 도 data:[] 를 준다.
-  // → 픽스처 16건 중 commentCount === 0 인 새글피드 1건(remember-219502)만 남는다.
-  assert.deepEqual(items.map((it) => it.id), ['remember-219502']);
-  const only = items[0];
+  // 2026-12-28 실측: 게스트에게는 댓글이 1개 이상인 글에 '모든 댓글을 확인하세요' 로그인 벽이 뜨고 댓글 API 도 data:[] 를 준다.
+  // 2026-12-29 사용자 지시("리멤버는 베스트글 20건 진행하자") — 베스트글(best_posts)은 댓글 유무와 관계없이 수집한다.
+  // → 픽스처 베스트글 4건 중 성인 본문 1건(219179)을 제외한 3건 + 댓글 0개 새글 1건(219502) = 4건
+  assert.deepEqual(items.map((it) => it.id), ['remember-219028', 'remember-219133', 'remember-218956', 'remember-219502']);
+  const only = items.find((it) => it.id === 'remember-219502');
   assert.equal(only.site, 'remember');
   assert.equal(only.title, '같은 게임도 플랫폼마다 반응이 다릅니다');
   assert.equal(only.url, 'https://community.rememberapp.co.kr/post/219502');
@@ -1196,10 +1212,21 @@ test('v4.6.6 리멤버 커뮤니티: __NEXT_DATA__(베스트글·추천글·새�
   assert.equal(only.views, 1);
   assert.equal(only.votes, 0);
   assert.equal(only.time, '2026-12-28T12:33:50.184+09:00');
-  // 댓글이 있는 베스트글·추천글(예: 219028 · 214249)은 게스트 댓글 로그인 벽 필터로 제외
-  assert.ok(!items.some((it) => it.id === 'remember-219028'), '베스트글(댓글 21)이 남음');
+  // 베스트글은 댓글이 있어도 남는다(픽스처 219028 댓글 21 · 219133 댓글 277 · 218956 댓글 144)
+  const best = items.find((it) => it.id === 'remember-219028');
+  assert.equal(best.title, '평가 듣고 현타가 오네요');
+  assert.equal(best.url, 'https://community.rememberapp.co.kr/post/219028');
+  assert.equal(best.category, '회사생활');
+  assert.equal(best.comments, 21);
+  assert.equal(best.views, 13496);
+  assert.equal(best.votes, 149);
+  assert.equal(best.time, '2026-12-23T11:49:52.983+09:00');
+  assert.equal(items.find((it) => it.id === 'remember-218956').category, '결혼생활');
+  // 추천글(댓글 31~237)과 댓글 있는 새글(219445 · 219468)은 기존처럼 게스트 댓글 로그인 벽 필터로 제외
   assert.ok(!items.some((it) => it.id === 'remember-214249'), '추천글(댓글 76)이 남음');
-  assert.ok(items.every((it) => it.comments === 0), '댓글 있는 글(로그인 벽)이 남음');
+  assert.ok(!items.some((it) => it.id === 'remember-219445'), '댓글 있는 새글(댓글 3)이 남음');
+  assert.ok(!items.some((it) => it.id === 'remember-219468'), '댓글 있는 새글(댓글 5)이 남음');
+  assert.deepEqual(items.filter((it) => it.id !== 'remember-219502').map((it) => it.comments), [21, 277, 144]);
   // 성인 본문(모텔 …) 글은 하드 제외
   assert.ok(!items.some((it) => it.id === 'remember-219179'), '성인 본문 글이 남음');
   assert.ok(items.every((it) => /^remember-\d+$/.test(it.id)));
@@ -1210,4 +1237,69 @@ test('v4.6.6 리멤버 커뮤니티: __NEXT_DATA__(베스트글·추천글·새�
   // __NEXT_DATA__ 가 없거나 깨진 응답은 0건
   assert.deepEqual(parseRemember('<html><body>no data</body></html>'), []);
   assert.deepEqual(parseRemember('<script id="__NEXT_DATA__">{broken</script>'), []);
+});
+
+/* ─────────────────────────── v4.8.4 신규 2곳: 아카라이브(베스트 라이브) · 딜바다(국내핫딜) ─────────────────────────── */
+
+test('v4.8.4 아카라이브 베스트 라이브: div.vrow.hybrid 행 — 제목(댓글 수·아이콘 제외) · 채널 category · 댓글·조회·추천 · ISO 시각 · ★성인·NSFW 하드 필터', () => {
+  const items = parseArcalive(fixture('arcalive-live.html'));
+  // 픽스처 5행 — 성인성 제목 1행("…창녀부터…")은 isAdultNsfw 하드 필터로 빠지고 4건이 남는다. 광고(vrow column notice)도 제외.
+  assert.deepEqual(items.map((it) => it.id), ['arcalive-193711931', 'arcalive-193675687', 'arcalive-193656341', 'arcalive-193559223']);
+  const first = items[0];
+  assert.equal(first.site, 'arcalive');
+  assert.equal(first.title, '귀사는 앞으로 연락하지 마세요');
+  assert.equal(first.url, 'https://arca.live/b/live/193711931');
+  assert.equal(first.comments, 104);
+  assert.equal(first.views, 7167);
+  assert.equal(first.votes, 218);
+  assert.equal(first.time, '2026-12-29T09:26:12.000Z');
+  assert.equal(first.category, '실버 팰리스'); // 채널 배지 title "… 채널" 에서 채널명만
+  // 핫딜 채널 글도 원 채널을 category 로 잡는다 (앱의 HOTDEAL_CAT_RE 가 '핫딜' 을 핫딜 탭으로 분류)
+  const deal = items.find((it) => it.id === 'arcalive-193656341');
+  assert.equal(deal.title, 'Alien: Isolation (0원/무료)');
+  assert.equal(deal.category, '핫딜');
+  assert.equal(deal.comments, 36);
+  assert.equal(deal.views, 9300);
+  assert.equal(deal.votes, 35);
+  // 채널 배지 뒤에 붙는 ?category= 배지(🛠️8 Mod)는 category 로 쓰지 않는다
+  assert.equal(items.find((it) => it.id === 'arcalive-193559223').category, '에이스 컴뱃');
+  assert.ok(items.every((it) => it.comments != null && it.views != null && it.votes != null));
+  assert.ok(items.every((it) => it.time && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(it.time)));
+  assert.ok(items.every((it) => /^https:\/\/arca\.live\/b\/live\/\d+$/.test(it.url)));
+  assert.ok(items.every((it) => it.title.length >= 2 && !looksGarbled(it.title) && !/\[\d+\]$/.test(it.title)));
+  assert.ok(!items.some((it) => /창녀/.test(it.title)), '성인 제목(창녀)이 남음');
+  assert.ok(!items.some((it) => /세리나 대회/.test(it.title)), '광고 행이 남음');
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+  // v4.8.4 필터 단어 — 창녀·치마속은 제목만으로도 하드 제외
+  assert.equal(isAdultNsfw('오늘은 1$ 창녀부터 만나 볼겁니다'), true);
+  assert.equal(isAdultNsfw('청순 여고생 걸프라 치마속 보실분'), true);
+  assert.deepEqual(parseArcalive('<html><body>no list</body></html>'), []);
+});
+
+test('v4.8.4 딜바다 국내핫딜: 그누보드 td_subject 행 — 분류·댓글·조회·추천(추천/비추천 앞 숫자) · 시각 원문 · URL 정규화 · ★성인·NSFW 하드 필터', () => {
+  const items = parseDealbada(fixture('dealbada-deal_domestic.html'));
+  // 픽스처는 공지(bo_notice, wr_id 5976) 1행 + 국내핫딜 5행 — 공지는 빠지고 4건
+  assert.deepEqual(items.map((it) => it.id), ['dealbada-573627', 'dealbada-573626', 'dealbada-573625', 'dealbada-573624']);
+  const first = items[0];
+  assert.equal(first.site, 'dealbada');
+  assert.equal(first.title, '[SKT] 통신사 상관없이 단골 등록하면 네이버페이 5천원~1만원 지급');
+  assert.equal(first.url, 'https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic&wr_id=573627');
+  assert.equal(first.comments, 0);
+  assert.equal(first.views, 344); // 글 번호(33991)가 아니라 조회수
+  assert.equal(first.votes, 0);
+  assert.equal(first.time, '18:38');
+  assert.equal(first.category, '기타');
+  const second = items[1];
+  assert.equal(second.category, '가전');
+  assert.equal(second.views, 262);
+  assert.equal(second.time, '18:07');
+  assert.ok(items.every((it) => !/이용안내/.test(it.title)), '공지 행이 남음');
+  assert.ok(items.every((it) => /^dealbada-\d+$/.test(it.id) && it.url.startsWith('https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic&wr_id=')));
+  assert.ok(items.every((it) => !/[?&]page=/.test(it.url)));
+  assert.ok(items.every((it) => it.views != null && it.comments != null && it.votes != null));
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+  // 성인·NSFW 제목은 하드 제외
+  const adult = '<div class="tbl_head01"><table><tbody><tr><td class="td_subject"><a href="//www.dealbada.com/bbs/board.php?bo_table=deal_domestic&amp;wr_id=1">야동 파는 곳</a></td><td class="td_cate">기타</td><td class="td_date">12-29</td><td class="td_num">10</td><td class="td_num_g"><span>1</span> / <span>0</span></td></tr></tbody></table></div>';
+  assert.deepEqual(parseDealbada(adult), []);
+  assert.deepEqual(parseDealbada('<html><body>no list</body></html>'), []);
 });

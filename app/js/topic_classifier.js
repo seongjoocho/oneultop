@@ -106,6 +106,7 @@ export const SITE_DEFAULT_TOPIC = Object.freeze({
   mlbpark: 'humor', todayhumor: 'news', clien: 'news', damoang: 'news',
   natepann: 'love', '82cook': 'family', eomisae: 'food',
   geeknews: 'tech', okky: 'tech',
+  arcalive: 'tech',   // v4.8.4 — 게임·애니 채널이 대부분인 베스트 라이브
 });
 
 /* ── 보드(category) 성향: 사이트 기본값보다 우선 ─────────────────────────────────── */
@@ -134,7 +135,7 @@ export const BOARD_DEFAULT_TOPIC = Object.freeze({
 });
 
 /* 전용 핫딜 커뮤니티 — 주제 분류 제외 (하단 '핫딜' 탭 전용) */
-export const HOTDEAL_SITES = Object.freeze(['ppomppu', 'coolenjoy', 'quasarzone']);
+export const HOTDEAL_SITES = Object.freeze(['ppomppu', 'coolenjoy', 'quasarzone', 'dealbada']);
 
 /** 핫딜 항목인가 — 수집기의 hotdeal 플래그·group 또는 전용 핫딜 사이트 */
 export function isHotdealItem(it) {

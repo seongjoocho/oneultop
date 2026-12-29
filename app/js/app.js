@@ -1,5 +1,7 @@
 /* ============================================================
-   오늘의탑 v4.8.1 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v4.8.4 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.8.4: 27곳 라인업 — 아카라이브(베스트 라이브 · humor) · 딜바다(국내핫딜 · hotdeal) 추가
+           (사이트 목록·배지 색·톤·핫딜 소스 4곳(뽐뿌·쿨엔조이·퀘이사존·딜바다) · ?v=482)
    - v4.8.1: 민감어 오탐 가드(의정부·재판매·닭가슴살·계약후·합성인·노출고정·500MB·모여야/죽여야·연예대상 후보·국민연금·대학생총회) +
            핫딜 글 '댓글 0' 제외 버그 수정(뽐뿌가 전체 탭에 1건만 보이던 문제) · ?v=481
    - v4.8: 상단 이중 필터 — 가로 스크롤 칩 바 제거 → [주제 ∨][커뮤니티 ∨] 50:50 버튼 2개 + 각각 별도 시트(건수 표시) · ?v=480
@@ -146,7 +148,7 @@ const FEED_CHUNK = 60;
 /* v4.2 — 탭 알약 물리 스프링 (stiffness 320 · damping 26 · mass 1 · restDelta 0.005) */
 const PILL_SPRING = { stiffness: 320, damping: 26, mass: 1, restDelta: 0.005, restSpeed: 0.5 };
 
-/* 사이트별 포인트 색 (배지 점) — v4.6.6 25곳 */
+/* 사이트별 포인트 색 (배지 점) — v4.8.4 27곳 */
 const SITE_COLORS = {
   fmkorea: '#4263EB',
   dogdrip: '#F08C00',
@@ -173,6 +175,8 @@ const SITE_COLORS = {
   geeknews: '#000065',    // 긱뉴스 딥 네이비 (theme-color #000065)
   okky: '#0090F9',        // OKKY 블루 (favicon #0090f9)
   remember: '#222222',    // 리멤버 커뮤니티 블랙 (theme-color #222222 · favicon #000)
+  arcalive: '#4F5464',    // 아카라이브 슬레이트 (theme-color #4f5464)
+  dealbada: '#0B6FB8',    // 딜바다 오션 블루 (fav_ocean)
 };
 
 /* 출처 배지 톤 */
@@ -202,6 +206,8 @@ const SITE_TONES = {
   geeknews: { bg: '#E4E4FA', fg: '#000065' },
   okky: { bg: '#DFF2FF', fg: '#0066B2' },
   remember: { bg: '#EFEFE9', fg: '#1F1F1F' },
+  arcalive: { bg: '#E7E9EF', fg: '#3A404F' },
+  dealbada: { bg: '#DFF0FF', fg: '#0A5A99' },
 };
 
 /* HOT 기준 (v3): 댓글 300+ 또는 조회 50,000+ — 진짜 폭발한 소수 글만 강조 */
@@ -209,8 +215,8 @@ const HOT_COMMENTS = 300;
 const HOT_VIEWS = 50000;
 
 /* 핫딜 탭: v3.5 — 판정 엄격화. v4.6.0 — 전용 핫딜 소스 3곳(뽐뿌 · 쿨엔조이 · 퀘이사존)은 무조건 핫딜, 그 외 커뮤니티는
-   분류(category)에 핫딜·지름·할인정보·쇼핑이 명시된 경우만. */
-const HOTDEAL_SITE_IDS = ['ppomppu', 'coolenjoy', 'quasarzone'];
+   분류(category)에 핫딜·지름·할인정보·쇼핑이 명시된 경우만. v4.8.4 — 딜바다(국내핫딜) 추가로 전용 핫딜 소스 4곳. */
+const HOTDEAL_SITE_IDS = ['ppomppu', 'coolenjoy', 'quasarzone', 'dealbada'];
 const HOTDEAL_CAT_RE = /(핫딜|지름|할인\s*정보|쇼핑)/;
 
 /* 정치·민감·욕설 글 숨기기 필터 (제목 기준 + 더쿠 '정치' 카테고리)
@@ -266,6 +272,8 @@ const DEFAULT_SITES = [
   { id: 'geeknews', name: '긱뉴스', short: '긱뉴스', group: 'humor' },
   { id: 'okky', name: 'OKKY', short: 'OKKY', group: 'humor' },
   { id: 'remember', name: '리멤버 커뮤니티', short: '리멤버', group: 'humor' },
+  { id: 'arcalive', name: '아카라이브', short: '아카', group: 'humor' },
+  { id: 'dealbada', name: '딜바다', short: '딜바다', group: 'hotdeal' },
 ];
 
 /* v3.0까지의 기본 6곳 — 이전에 '전체'로 저장한 사람은 새로 추가된 2곳까지 자동 포함 */
@@ -275,7 +283,7 @@ const state = {
   feed: null,
   tab: 'all',
   site: 'all',
-  enabled: null,      // null = 25곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
+  enabled: null,      // null = 27곳 전체 (관심 커뮤니티 부분 선택 시 id 배열)
   hideSensitive: true,
   saved: new Map(),   // id -> { item, savedAt }
   loading: false,
@@ -1190,7 +1198,7 @@ async function loadFeed() {
 function siteList() {
   const sites = state.feed?.meta?.sites;
   if (!Array.isArray(sites) || !sites.length) return DEFAULT_SITES;
-  /* v4.5 — 피드 meta.sites 에 아직 없는 신규 커뮤니티(와이고수 · v4.5.9 블라인드·이토랜드 · v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머 · v4.6.2 긱뉴스·OKKY · v4.6.6 리멤버)도 라인업에 맞춰 보완 */
+  /* v4.5 — 피드 meta.sites 에 아직 없는 신규 커뮤니티(와이고수 · v4.5.9 블라인드·이토랜드 · v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머 · v4.6.2 긱뉴스·OKKY · v4.6.6 리멤버 · v4.8.4 아카라이브·딜바다)도 라인업에 맞춰 보완 */
   const have = new Set(sites.map((s) => s && s.id));
   const missing = DEFAULT_SITES.filter((s) => !have.has(s.id));
   return missing.length ? [...sites, ...missing] : sites;
@@ -2725,7 +2733,7 @@ function renderSiteGrid() {
     const on = state.site === id;
     return `<button class="site-cell${on ? ' is-on' : ''}${n ? '' : ' is-zero'}" type="button" data-site-pick="${esc(id)}"${off ? ' data-off' : ''} aria-pressed="${on}"><span class="cell-name">${esc(name)}</span><span class="cell-count">${off ? '꺼짐' : `${n}<span class="sr-only">건</span>`}</span></button>`;
   };
-  /* 25곳을 항상 모두 보여 준다 — 설정에서 끈 곳은 '꺼짐' 으로 표시 */
+  /* 27곳을 항상 모두 보여 준다 — 설정에서 끈 곳은 '꺼짐' 으로 표시 */
   el.siteGrid.innerHTML = [cell('all', '전체', shownCountOf(sites, 'all'), false)]
     .concat(siteList().map((s) => cell(s.id, s.name || s.short || s.id, shownCountOf(sites, s.id), !enabled.has(s.id)))).join('');
   const on = state.theme !== 'all';

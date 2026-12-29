@@ -316,8 +316,9 @@ test('v4.8.3 collect.mjs: quasarzone 은 브라우저 수집만 · parseQuasarzo
   // quasarzone 은 더 이상 국내 curl 경로(collectDomesticPaged + parseQuasarzone)를 타지 않는다
   assert.equal(src.includes('`${this.url}?page=${p}`), parseQuasarzone'), false);
   assert.equal(/collectDomesticPaged\([^\n]*parseQuasarzone/.test(src), false);
-  // 25곳 그대로 · 다른 국내 전용 사이트의 공용 curl 폴백은 유지
-  assert.equal(buildSites().length, 25);
+  // v4.8.4 현재 27곳 그대로(quasarzone 은 브라우저 수집 유지) · 다른 국내 전용 사이트의 공용 curl 폴백은 유지
+  assert.equal(buildSites().length, 27);
+  assert.equal(buildSites().find((s) => s.id === 'quasarzone').collect.toString().includes('collectQuasarzoneViaBrowser'), true);
   assert.ok(src.includes('curlFetchDomestic'));
   const byId = Object.fromEntries(buildSites().map((s) => [s.id, s]));
   assert.equal(byId.coolenjoy.pages, 3);

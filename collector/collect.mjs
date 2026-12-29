@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 25개 커뮤니티 통합 수집기 (v4.8.3)
+ * 오늘의탑 — 27개 커뮤니티 통합 수집기 (v4.8.4)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
@@ -9,12 +9,16 @@
  *          — v4.6.0 5곳은 국내 IP(갤럭시북)에서만 열림: 해외 IP의 403·타임아웃·0B 는 skipped:true 로 건너뛰고 직전 수집분 유지
  *        · 긱뉴스(v4.6.2 · RSS 약 20건 + v4.8.1 HTML 목록 1~3페이지 보강 = 약 72건) · OKKY(v4.6.2 · 홈 SSR TODAY_BEST 10건 + v4.8.1 content-all 전체 탭 보강 = 약 20건)
  *        · 리멤버 커뮤니티(v4.6.6 · community.rememberapp.co.kr/main __NEXT_DATA__ 베스트글 20 · 추천글 10 · 새글피드 15 = 약 45건)
- *          — 2026-12-28부터 비로그인 게스트 댓글 로그인 벽 필터: 게스트에게 댓글이 가려지는 글(commentCount ≥ 1)은 수집하지 않고
- *            벽 없이 그대로 열리는 글(commentCount 0)만 수집한다(실측 45건 중 4~5건 · 정상 0건이면 allowEmpty)
+ *          — 2026-12-28 게스트 댓글 로그인 벽 필터: 게스트에게 댓글이 가려지는 글(commentCount ≥ 1)은 수집하지 않고
+ *            벽 없이 그대로 열리는 글(commentCount 0)만 수집한다(실측 45건 중 4~5건)
+ *          — 2026-12-29 사용자 지시("리멤버는 베스트글 20건 진행하자")로 **베스트글(best_posts) 20건은 댓글 유무와 관계없이** 수집하고
+ *            추천글·새글피드는 기존처럼 댓글 0개 글만 수집한다(댓글 로그인 벽은 베스트글 원문·댓글 수 표시에는 영향 없음)
+ *        · 아카라이브(v4.8.4 · arca.live/b/live '베스트 라이브' — 채널별 추천 많은 글 모음, 1~3페이지 = 약 80건 · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)
+ *        · 딜바다(v4.8.4 · dealbada.com 국내핫딜 deal_domestic 1~3페이지 = 약 45건 · 핫딜)
  *        (보류: 알구몬 — 봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
- * 출력 : ../app/data/feed.json  (+ 25곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
+ * 출력 : ../app/data/feed.json  (+ 27곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (25곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (27곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500
  *
@@ -73,7 +77,7 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      25개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      27개 사이트 전체 수집 → ../app/data/feed.json
   (v4.6.1: 사이트당 상한 80건 · 안전한 공개 목록은 1~3페이지를 1.0~1.5초 간격으로 순차 요청)
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
@@ -83,12 +87,15 @@ if (OPTS.help) {
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
            instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland,
-           coolenjoy, damoang, eomisae, quasarzone, todayhumor, geeknews, okky, remember
+           coolenjoy, damoang, eomisae, quasarzone, todayhumor, geeknews, okky, remember,
+           arcalive, dealbada
   (보류: algumon — 봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)
   (v4.6.0 쿨엔조이·다모앙·어미새·오늘의유머는 국내 IP 전용 — 해외 IP 차단은 skipped:true 로 건너뜀)
   (v4.8.3 퀘이사존은 화면 밖 Chrome/Edge 브라우저로 1회 1페이지 — 성공 후 120분 · 챌린지/오류 120→240분 백오프)
   (v4.6.2 긱뉴스·OKKY 는 해외 IP 에서도 200 — 긱뉴스는 공식 Atom RSS, OKKY 는 홈 SSR '오늘의 인기글' TODAY_BEST)
-  (v4.6.6 리멤버 커뮤니티 — 해외 IP 200 · /main SSR __NEXT_DATA__ 베스트글·추천글·새글피드)`);
+  (v4.6.6 리멤버 커뮤니티 — 해외 IP 200 · /main SSR __NEXT_DATA__ 베스트글·추천글·새글피드)
+  (v4.8.4 아카라이브 — arca.live/b/live 베스트 라이브 1~3페이지 · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)
+  (v4.8.4 딜바다 — www.dealbada.com 국내핫딜 1~3페이지 · 핫딜)`);
   process.exit(0);
 }
 
@@ -235,7 +242,9 @@ function decodeBody(buf, contentType, forcedCharset) {
 
 /* v4.6.6 — Cloudflare 차단 안내 페이지('Attention Required! | Cloudflare' · 'Sorry, you have been blocked' · cf-error-details)도
    같은 curl 폴백 대상에 넣는다 (리멤버 커뮤니티: Node fetch 403 · 같은 URL curl 은 200 실측) */
-const isChallengeText = (t) => /turnstile|보안\s*검사|보안\s*시스템|Just a moment|cf-chl|challenge-platform|attention\s*required|sorry,\s*you\s+have\s+been\s+blocked|cf-error-details/i.test(String(t).slice(0, 6000));
+/* v4.8.4 — 'turnstile' 설정 키는 정상 페이지에도 심긴다(아카라이브: \"turnstile\":{\"siteKey\":…} — JS 문자열이라 따옴표가 이스케이프됨).
+   설정 키(\"turnstile\":)가 아닌 실제 챌린지 표기(turnstile/v0/api.js · cf-turnstile …)만 챌린지로 본다. */
+const isChallengeText = (t) => /turnstile(?!\\?"\s*:)|보안\s*검사|보안\s*시스템|Just a moment|cf-chl|challenge-platform|attention\s*required|sorry,\s*you\s+have\s+been\s+blocked|cf-error-details/i.test(String(t).slice(0, 6000));
 
 /**
  * curl 폴백: Node(undici) TLS 지문만 보고 Cloudflare 챌린지를 주는 사이트(예: 더쿠)가 있어서,
@@ -1380,6 +1389,8 @@ const NSFW_ADULT_WORDS = [
   '(?:^|[^계])약후', 'ㅇㅎ', '후방', '19금', '(?:^|[^합])성인(?!병|식|인)', '그라비아', '자위', '섹시', 'G\\s?컵',
   '노출(?!\\s*(?:고정|변경|보정|계산|조정|방식|모드|값|량|시간|계))', '야짤', '야동', '꼴(?:림|리|려|린다|리네|리겠|리지)', '몸매', '비키니', '가슴(?!살)', '골반', '란제리', '속옷',
   '빈유', '러브호텔', 'AV\\s*(?:배우|딸롱|여배우)',
+  // v4.8.4 — 아카라이브 베스트 라이브 실측에서 나온 명백한 성인·성적 표현(창녀·치마속) 추가
+  '창녀', '치마속',
 ];
 const NSFW_ADULT_RE = new RegExp(NSFW_ADULT_WORDS.join('|'), 'i');
 function isAdultNsfw(...parts) {
@@ -2096,7 +2107,10 @@ function parseOkky(html) {
  *   댓글 API(https://community-api.rememberapp.co.kr/posts/<id>/comments)도 게스트에게 `data: []` 를 준다.
  *   커뮤니티(회사생활·이직/커리어·결혼생활·연애·재테크·자유주제·이슈토론·서류/면접 팁)·게시판(라운지·Q&A) 구분 없이 동일하며,
  *   달리 말하면 "공개 글 플래그" 같은 구분 필드는 없다. 댓글이 0개인 글(45건 중 5건)만 벽 없이 그대로 열린다.
- *   → 오늘의탑 '로그인 없음' 원칙에 맞게 **commentCount === 0 인 글만 수집**한다(나머지는 제외).
+ *   → 2026-12-28에는 오늘의탑 '로그인 없음' 원칙에 맞게 **commentCount === 0 인 글만 수집**했다.
+ * - ★ 2026-12-29 사용자 지시("리멤버는 베스트글 20건 진행하자 그럼") — **베스트글(best_posts) 20건은 댓글 유무와 관계없이 수집**한다.
+ *   베스트글 원문은 게스트에게도 그대로 열리고, 댓글만 로그인 벽 뒤에 있다. 추천글(recommendation_posts)·새글피드(posts)는
+ *   기존처럼 벽 없이 열리는 댓글 0개 글만 수집한다(보수적 변경 — 기존에 수집하던 글은 그대로 두고 베스트글만 넓힌다).
  * - 같은 글이 두 목록에 겹치면 먼저 나온 것(베스트 → 추천 → 새글)만 남긴다 · sensitiveKind 는 제목·분류만 판정.
  */
 function parseRemember(html) {
@@ -2131,7 +2145,7 @@ function parseRemember(html) {
     const n = Number(v);
     return Number.isFinite(n) ? Math.max(0, Math.trunc(n)) : null;
   };
-  const push = (p, boardName) => {
+  const push = (p, boardName, { allowComments = false } = {}) => {
     if (!p) return;
     const rawId = p.postId ?? p.id; // 추천글은 추천 레코드 id(p.id)와 실제 글 id(p.postId)가 다르다 → 글 id 우선
     if (rawId == null) return;
@@ -2141,7 +2155,8 @@ function parseRemember(html) {
     if (!title || title.length < 2 || looksGarbled(title)) return;
     // ★ 비로그인 게스트 댓글 로그인 벽 필터(2026-12-28 실측) — 댓글이 1개 이상이면 게스트에게
     //   '모든 댓글을 확인하세요' 오버레이가 뜨고 댓글 API도 비어 있다. 벽 없이 열리는 댓글 0개 글만 통과.
-    if (count(p.commentCount) !== 0) return;
+    //   2026-12-29 사용자 지시로 베스트글(best_posts)만 allowComments 로 이 필터를 건너뛴다(베스트글 20건 수집).
+    if (!allowComments && count(p.commentCount) !== 0) return;
     const cid = p.communityId ?? p.community?.id;
     const communityName = cid != null ? communityNames.get(Number(cid)) : null;
     const category = cleanText(communityName || boardName || p.board?.name || '') || null;
@@ -2165,9 +2180,137 @@ function parseRemember(html) {
     });
   };
 
-  for (const row of listOf('best_posts')) push(row?.post, row?.post?.boardName);
+  for (const row of listOf('best_posts')) push(row?.post, row?.post?.boardName, { allowComments: true });
   for (const p of listOf('recommendation_posts')) push(p, p?.board?.name);
   for (const p of listOf('posts')) push(p, p?.boardName);
+  return dedupe(items);
+}
+
+/* ─────────────────────────── v4.8.4 신규 2곳: 아카라이브 · 딜바다 ─────────────────────────── */
+
+/**
+ * 아카라이브 베스트 라이브 (arca.live/b/live) — 채널별 추천을 많이 받은 글 모음 (group: humor)
+ * - 2026-12-29 비로그인 HTML 실측: <div class="vrow hybrid"> 행이 1페이지 44건 · 2페이지 44건 · 3페이지 47건.
+ *   광고·공지는 <a class="vrow column notice"> 라 이 행에 걸리지 않는다.
+ * - 행마다:
+ *   · 제목 a.title.hybrid-title href="/b/live/<글번호>?p=N" — 안의 이미지 아이콘(span.media-icon)과
+ *     댓글 수 span.info > span.comment-count [17] 를 뺀 나머지가 제목
+ *   · 채널 배지 a.badge href="/b/<채널>" title="<채널명> 채널" → category (첫 배지 = 원 채널. 뒤의 ?category= 배지는 분류)
+ *   · 시각 <time datetime="2026-12-29T09:54:09.000Z"> (UTC ISO) · 조회 span.vcol.col-view · 추천 span.vcol.col-rate
+ *   · 댓글 [N] — 댓글 수 표시가 없는 행은 comments: null
+ * - 링크는 https://arca.live/b/live/<글번호> (목록의 ?p= 페이지 쿼리는 뺀다)
+ * - 성인·NSFW 표시 글은 isAdultNsfw(제목, 채널) 로 하드 제외 (App Store 1.2) · classifySensitive 민감 분류
+ * - 해외 IP 에서 Node fetch 는 HTTP 403 Cloudflare 챌린지("Just a moment...") → fetchText 의 curl 1회 폴백으로 200.
+ */
+function parseArcalive(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  /* 행 시작 <div class="vrow hybrid"> 로 쪼갠다 — 각 조각은 그 행의 내용이고 다음 행 앞에서 끝난다 */
+  const blocks = src.split(/<div\b[^>]*class\s*=\s*"[^"]*\bvrow\b[^"]*\bhybrid\b[^"]*"[^>]*>/i);
+  for (let i = 1; i < blocks.length; i++) {
+    const row = blocks[i];
+    const tM = row.match(/<a\b[^>]*class\s*=\s*"[^"]*\bhybrid-title\b[^"]*"[^>]*href\s*=\s*"([^"]+)"[^>]*>([\s\S]*?)<\/a>/i)
+      || row.match(/<a\b[^>]*href\s*=\s*"([^"]+)"[^>]*class\s*=\s*"[^"]*\bhybrid-title\b[^"]*"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!tM) continue;
+    const href = decodeEntities(tM[1]);
+    const idM = href.match(/\/b\/live\/(\d+)/i) || href.match(/\/b\/[a-z0-9_]+\/(\d+)/i);
+    if (!idM) continue;
+    const id = idM[1];
+    if (seen.has(id)) continue;
+
+    const inner = tM[2].replace(/<span\b[^>]*class\s*=\s*"[^"]*\binfo\b[^"]*"[^>]*>[\s\S]*?<\/span>/gi, ' ');
+    const title = cleanText(inner).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+
+    const chM = row.match(/<a\b[^>]*class\s*=\s*"[^"]*\bbadge\b[^"]*"[^>]*href\s*=\s*"\/b\/([a-z0-9_]+)"[^>]*title\s*=\s*"([^"]*)"/i);
+    const category = chM ? cleanText(decodeEntities(chM[2])).replace(/\s*채널$/, '') || null : null;
+    if (isAdultNsfw(title, category || '')) continue;               // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+
+    const cM = row.match(/<span\b[^>]*class\s*=\s*"[^"]*\bcomment-count\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const timeM = row.match(/<time\b[^>]*datetime\s*=\s*"([^"]+)"/i);
+    const viewM = row.match(/<span\b[^>]*class\s*=\s*"[^"]*\bcol-view\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const rateM = row.match(/<span\b[^>]*class\s*=\s*"[^"]*\bcol-rate\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    seen.add(id);
+    items.push({
+      id: `arcalive-${id}`,
+      site: 'arcalive',
+      title,
+      url: `https://arca.live/b/live/${id}`,
+      comments: cM ? toInt(cleanText(cM[1])) : null,
+      views: viewM ? toInt(cleanText(viewM[1])) : null,
+      votes: rateM ? toInt(cleanText(rateM[1])) : null,
+      time: timeM ? timeM[1] : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
+/**
+ * 딜바다 국내핫딜 (www.dealbada.com/bbs/board.php?bo_table=deal_domestic) — 그누보드 목록 (group: hotdeal)
+ * - 2026-12-29 실측: 1페이지 15건(공지 1건 제외) · 2페이지 15건 · 3페이지 15건.
+ *   (비로그인·해외 IP 에서도 Node fetch 200 · UTF-8 · www.dealbada.com 로 리다이렉트되므로 www 주소를 쓴다)
+ * - <div class="tbl_head01 ..."> 안 <tbody> 의 <tr> 행마다(공지 행 tr.bo_notice 는 제외):
+ *   · td.td_cate > a → 분류(기타·카메라·의류/잡화 …)
+ *   · td.td_subject > a href="//www.dealbada.com/bbs/board.php?bo_table=deal_domestic&amp;wr_id=573627&page=1"
+ *     → 글번호 wr_id · 제목(댓글 수 span.cnt_cmt [N] 와 span.sound_only 는 뺀다) · 댓글 수 cnt_cmt(없으면 0)
+ *   · td.td_date → '18:38'(오늘) · '12-28'(올해) · '2025-12-31'(지난해) 형식 그대로 저장(앱이 시각으로 해석)
+ *   · td.td_num_g 바로 앞 td.td_num → 조회수 · td.td_num_g → '추천 / 비추천'(<span style="color:#ac3131">776</span> / <span style="color:#1f00b5">1</span>) 앞 숫자 = 추천
+ * - 링크는 https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic&wr_id=<번호> (page 쿼리 제거)
+ * - 성인·NSFW 표시 글은 isAdultNsfw 로 하드 제외 (App Store 1.2) · classifySensitive 민감 분류
+ */
+function parseDealbada(html) {
+  const src = String(html);
+  const listM = src.match(/<div\b[^>]*class\s*=\s*"[^"]*\btbl_head01\b[^"]*"[^>]*>[\s\S]*?<table\b[^>]*>([\s\S]*?)<\/table>/i);
+  const table = listM ? listM[1] : src;
+  const tbM = table.match(/<tbody\b[^>]*>([\s\S]*?)<\/tbody>/i);
+  const body = tbM ? tbM[1] : table;
+
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(body))) {
+    if (/\bbo_notice\b/i.test(m[1])) continue; // 공지 행
+    const row = m[2];
+    const subjectTd = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\btd_subject\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    if (!subjectTd) continue;
+    const aM = subjectTd[1].match(/<a\b[^>]*href\s*=\s*"([^"]*wr_id=(\d+)[^"]*)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const id = aM[2];
+    if (seen.has(id)) continue;
+    const cleanTitleHtml = aM[3].replace(/<span\b[^>]*class\s*=\s*"[^"]*\b(?:cnt_cmt|sound_only)\b[^"]*"[^>]*>[\s\S]*?<\/span>/gi, ' ');
+    const title = cleanText(cleanTitleHtml).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+
+    const cM = subjectTd[1].match(/<span\b[^>]*class\s*=\s*"[^"]*\bcnt_cmt\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const catM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\btd_cate\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const category = catM ? cleanText(catM[1]) || null : null;
+    if (isAdultNsfw(title, category || '')) continue;               // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+
+    const dateM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\btd_date\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    /* td_num_g 바로 앞 td_num 셀이 조회수 — 그보다 앞의 td_num 은 글 번호라 [\d,]+ + 바로 뒤 td_num_g 로 좁혀 잡는다 */
+    const viewM = row.match(/<td\b[^>]*class\s*=\s*"td_num">\s*([\d,]+)\s*<\/td>\s*<td\b[^>]*class\s*=\s*"td_num_g"/i)
+      || row.match(/<td\b[^>]*class\s*=\s*"[^"]*\btd_num\b[^"]*"[^>]*>\s*([\d,]+)\s*<\/td>\s*<td\b[^>]*class\s*=\s*"[^"]*\btd_num_g\b[^"]*"[^>]*>/i);
+    const voteM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\btd_num_g\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    seen.add(id);
+    items.push({
+      id: `dealbada-${id}`,
+      site: 'dealbada',
+      title,
+      url: `https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic&wr_id=${id}`,
+      comments: cM ? toInt(cleanText(cM[1])) : 0,
+      views: viewM ? toInt(viewM[1]) : null,
+      votes: voteM ? toInt(cleanText(voteM[1]).split('/')[0]) : null,
+      time: dateM ? cleanText(dateM[1]) || null : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
   return dedupe(items);
 }
 
@@ -2929,16 +3072,41 @@ function buildSites() {
       short: '리멤버',
       group: 'humor',
       url: 'https://community.rememberapp.co.kr/main',
-      // 2026-12-28 — 게스트 댓글 로그인 벽 필터(commentCount 0 글만 수집)로 정상 0건일 수 있어 allowEmpty
-      allowEmpty: true,
+      // 2026-12-29 — 베스트글(best_posts) 20건은 댓글 유무와 관계없이 수집(사용자 지시) · 추천글·새글피드는 기존처럼 댓글 0개 글만
       async collect() {
         const { text, ms, status, bytes } = await fetchText(this.url);
         const items = parseRemember(text);
-        // 필터로 0건인 정상 응답과 마크업 변경(목록 자체가 없음)을 구분한다
+        // 목록 자체가 없는 응답(마크업 변경)과 필터로 0건인 응답을 구분한다
         if (!items.length && !/"best_posts"/.test(text)) {
           throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: status, bytes }), { ms });
         }
         return { items, httpStatus: status, bytes, ms };
+      },
+    },
+    /* ── v4.8.4 신규 2곳: 아카라이브(베스트 라이브 · humor) · 딜바다(국내핫딜 · hotdeal) ── */
+    {
+      id: 'arcalive',
+      name: '아카라이브',
+      short: '아카',
+      group: 'humor',
+      // 베스트 라이브 — 채널별 추천을 많이 받은 글 모음(1~3페이지). 광고·성인·NSFW 글은 파서에서 제외.
+      url: 'https://arca.live/b/live',
+      pages: 3,
+      async collect() {
+        // 해외 IP 에서 Node fetch 는 HTTP 403 Cloudflare 챌린지 → fetchText 가 curl 로 같은 URL 을 1회 더 요청해 200 을 받는다.
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}?p=${p}`), fetchPage: (u) => fetchText(u), parse: parseArcalive });
+      },
+    },
+    {
+      id: 'dealbada',
+      name: '딜바다',
+      short: '딜바다',
+      group: 'hotdeal',
+      // 국내핫딜 게시판 — 비로그인·해외 IP 에서도 Node fetch 200(www.dealbada.com). 1~3페이지.
+      url: 'https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic',
+      pages: 3,
+      async collect() {
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}&page=${p}`), fetchPage: (u) => fetchText(u), parse: parseDealbada });
       },
     },
   ];
@@ -3065,7 +3233,7 @@ async function main() {
     } else {
       try {
         const res = await site.collect();
-        // allowEmpty 사이트(리멤버: 게스트 댓글 로그인 벽 필터)는 정상 0건을 오류로 보지 않는다
+        // allowEmpty 사이트는 정상 0건을 오류로 보지 않는다(현재 해당 사이트 없음 — 메커니즘만 유지)
         if (!res.items.length && site.allowEmpty !== true) throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: res.httpStatus, bytes: res.bytes }), { ms: res.ms });
         const ranked = withRank(res.items, site);
         items.push(...ranked);
@@ -3305,6 +3473,8 @@ export {
   parseGeeknewsList,
   parseOkky,
   parseRemember,
+  parseArcalive,
+  parseDealbada,
   isDomesticBlockError,
   looksChallengePage,
   domesticCurlArgs,

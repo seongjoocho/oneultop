@@ -244,8 +244,9 @@ test('v4.8.2 collect.mjs: fmkorea 는 브라우저 수집만 · curlFetchFmkorea
   assert.equal(/function\s+curlFetchFmkorea\b/.test(src), false, 'fmkorea 전용 curl 폴백 함수는 제거됐다');
   assert.equal(/const\s+FM_CHALLENGE_RE\b/.test(src), false);
   assert.equal(src.includes('curlFetchFmkorea(this.url)'), false);
-  // 다른 24곳은 한 곳도 손대지 않았는지 — 사이트 정의 25곳 그대로
-  assert.equal(buildSites().length, 25);
+  // 다른 사이트는 한 곳도 손대지 않았는지 — v4.8.4 현재 사이트 정의 27곳(fmkorea 는 그대로 브라우저 수집)
+  assert.equal(buildSites().length, 27);
+  assert.equal(buildSites().find((s) => s.id === 'fmkorea').collect.toString().includes('collectFmkoreaViaBrowser'), true);
   // 공용 curl 폴백(국내 전용 5곳)은 유지
   assert.ok(src.includes('curlFetchDomestic'));
   assert.ok(src.includes('parseCurlOutput'));
