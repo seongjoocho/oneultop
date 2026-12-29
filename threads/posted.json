@@ -1,12 +1,19 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T00:19:14.604Z",
+  "updatedAt": "2026-12-29T00:19:35.058Z",
   "posted": {
     "2026-12-29:morning": {
-      "state": "posting",
+      "state": "posted",
       "startedAt": "2026-12-29T00:19:13.908Z",
       "slot": "morning",
-      "kind": "top"
+      "kind": "top",
+      "postedAt": "2026-12-29T00:19:35.058Z",
+      "postId": "18012511424991810",
+      "replyId": "18126386738321160",
+      "mediaType": "IMAGE",
+      "imagePath": "ig/threads_morning.jpg",
+      "topicTag": "이슈",
+      "topicTagDropped": false
     }
   }
 }
