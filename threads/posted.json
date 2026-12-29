@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-29T00:19:14.604Z",
+  "posted": {
+    "2026-12-29:morning": {
+      "state": "posting",
+      "startedAt": "2026-12-29T00:19:13.908Z",
+      "slot": "morning",
+      "kind": "top"
+    }
+  }
+}
