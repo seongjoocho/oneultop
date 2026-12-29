@@ -28,3 +28,7 @@ downloads/
 *.pem
 *.key
 collector/*.local.*
+
+# v4.8.2 — fmkorea 브라우저 수집 전용 Chrome/Edge 프로필 (사용자 기본 프로필과 분리 · 커밋 금지)
+collector/.fmkorea_profile/
+

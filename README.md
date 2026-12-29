@@ -95,7 +95,7 @@ node work/oneultop/collector/collect.mjs        # 25곳 순차 수집 → app/da
 - **v4.6.0 국내 전용 5곳의 해외 IP 차단**: 쿨엔조이(타임아웃) · 다모앙·오늘의유머(Cloudflare 403) · 어미새(nginx 403) · 퀘이사존(Cloudflare 보안 확인 403) → 수집기는 실패로 세지 않고 `meta.status[site].skipped: true` 로 건너뛰며 직전 수집분을 `stale: true` 로 유지합니다(직전 수집분이 없으면 `ok: false` 건너뜀).
 - **에펨코리아 · 루리웹 · 뽐뿌 · 웃긴대학** 실데이터는 국내 IP(집 갤럭시북)에서 채워지며, `--only` 실행 시 기존 실수집분이 보존됩니다.
 - **알구몬**은 봇 차단으로 수집 목록에서 제외(보류)했습니다. 파서 함수는 재개 대비로 코드에만 남겨 둡니다. (다모앙은 v4.6.0에서 `damoang.net/best` 주간 인기글로 라인업 복귀 — 예전 `/free` 파서 `parseDamoang` 도 코드에 유지)
-- 실패 사이트는 이전 실제 수집분이 있으면 `stale: true`로 유지하고(연속 실패에도 계속 유지), 실제 수집분이 없으면 0건으로 숨깁니다. **예시(sample) 카드는 라이브 피드에 넣지 않습니다**(기본 `--no-samples`, `--samples` 로만 켜짐). fmkorea 는 435 차단을 피하도록 성공 후 60분 간격·차단 시 60→120분 백오프 쿨다운이 있습니다. 자세한 내용은 `collector/README.md`.
+- 실패 사이트는 이전 실제 수집분이 있으면 `stale: true`로 유지하고(연속 실패에도 계속 유지), 실제 수집분이 없으면 0건으로 숨깁니다. **예시(sample) 카드는 라이브 피드에 넣지 않습니다**(기본 `--no-samples`, `--samples` 로만 켜짐). fmkorea 는 v4.8.2 부터 **갤럭시북의 실제 Chrome/Edge(Playwright `playwright-core`)로 1회 1페이지만** 수집하고 성공 후 90분 간격·차단 시 120→240분 백오프 쿨다운을 둡니다(자세한 설치·수동 통과·롤백은 `collector/README.md`).
 
 ## 데이터·광고 자리 요약
 

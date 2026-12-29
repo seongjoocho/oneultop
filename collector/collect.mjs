@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 25개 커뮤니티 통합 수집기 (v4.8.1)
+ * 오늘의탑 — 25개 커뮤니티 통합 수집기 (v4.8.2)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
@@ -27,8 +27,10 @@
  *    (1) 직전 feed.json 에 실제 수집분이 있으면 stale: true 로 유지하고 (연속 실패에도 계속 유지),
  *    (2) 실제 수집분도 없으면 0건으로 숨긴다. 라이브 feed.json 에는 예시(sample) 카드를
  *        절대 넣지 않는다 — 예시 카드는 `--samples` 를 준 로컬 미리보기에서만 생성.
- *  - fmkorea 는 435(에펨코리아 보안 시스템 · Cloudflare 챌린지)가 잦아 쿨다운을 둔다:
- *    성공 후 최소 60분 간격, 차단 시 60분→최대 120분 백오프 (--force 로 무시).
+ *  - fmkorea(v4.8.2)는 실제 Chrome/Edge 브라우저(collector/fmkorea_browser.mjs · Playwright playwright-core)로
+ *    1회 1페이지만 수집한다. 성공 후 최소 90분 간격, 차단 시 120분→최대 240분 백오프 (--force 로 무시).
+ *    playwright-core·Chrome/Edge 가 없거나 보안 챌린지(430/435 · Turnstile)가 남으면 자동 재시도 없이
+ *    직전 수집분을 stale:true 로 유지하고 조용히 넘어간다(브라우저 없음 → 90분 쿨다운 · 챌린지 → 차단 백오프).
  */
 
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
@@ -39,6 +41,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { SAMPLES } from './samples.mjs';
 import { applyCrossHot } from './crosshot.mjs';
 import { applyTopics } from './topic_classifier.mjs';
+import { collectFmkoreaViaBrowser } from './fmkorea_browser.mjs';
 
 const execFileP = promisify(execFile);
 
@@ -71,7 +74,7 @@ if (OPTS.help) {
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
   node collect.mjs --samples             실패 사이트에 예시 카드 채우기 (로컬 미리보기 전용 · 기본은 꺼짐)
-  node collect.mjs --force               fmkorea 쿨다운(성공 후 60분 · 차단 백오프) 무시하고 바로 요청
+  node collect.mjs --force               fmkorea 쿨다운(성공 후 90분 · 차단 백오프) 무시하고 바로 요청
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
            instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland,
@@ -260,8 +263,9 @@ async function curlFetch(url, { headers = {}, charset = '' } = {}) {
   return { text, ms: Date.now() - started, status, bytes: body.length, via: 'curl' };
 }
 
-/* v4.5.6 — 에펨코리아 435(보안 시스템) 폴백: Windows Schannel TLS 로는 통과하므로 시스템 curl 로 딱 1회 다시 요청한다.
- * Node fetchText 와 달리 curl.exe 인자 배열로만 실행(셸 없음 → 인젝션 없음). 응답 끝 `__HTTP_STATUS__:200` 마커로 상태·본문을 분리한다. */
+/* v4.5.6 — 시스템 curl 폴백 공용: curl.exe 인자 배열로만 실행(셸 없음 → 인젝션 없음).
+ * 응답 끝 `__HTTP_STATUS__:200` 마커로 상태·본문을 분리한다.
+ * (v4.8.2 — fmkorea 전용 curlFetchFmkorea 는 브라우저 수집으로 대체하며 삭제했다: 2026-12-29 06:45 KST 이후 curl 은 HTTP 430/435 만 받는다) */
 const CURL_STATUS_MARKER = '__HTTP_STATUS__:';
 
 /** curl -w 출력에서 본문과 HTTP 상태 코드 분리 (마지막 마커 기준). 마커가 없으면 null */
@@ -275,26 +279,6 @@ function parseCurlOutput(stdout, charset = '') {
   let body = buf.subarray(0, idx);
   if (body.length && body[body.length - 1] === 0x0A) body = body.subarray(0, body.length - 1); // -w 앞 개행 제거
   return { status: Number(code), text: decodeBody(body, '', charset), bytes: body.length };
-}
-
-async function curlFetchFmkorea(url) {
-  const started = Date.now();
-  const args = [
-    '-sS', '-L', '--max-time', String(Math.round(TIMEOUT_MS / 1000)),
-    '-w', `\\n${CURL_STATUS_MARKER}%{http_code}`,
-    '-A', UA,
-    '-H', 'Accept-Language: ko-KR,ko;q=0.9',
-    url,
-  ];
-  let stdout;
-  try {
-    ({ stdout } = await execFileP(CURL_BIN, args, { timeout: TIMEOUT_MS + 5000, maxBuffer: 16 * 1024 * 1024, encoding: 'buffer', windowsHide: true }));
-  } catch (err) {
-    throw Object.assign(new CollectError(`curl 폴백 실패: ${err.message}`), { ms: Date.now() - started });
-  }
-  const parsed = parseCurlOutput(stdout);
-  if (!parsed) throw Object.assign(new CollectError('curl 폴백: 응답 파싱 실패'), { ms: Date.now() - started });
-  return { ...parsed, ms: Date.now() - started, via: 'curl' };
 }
 
 async function fetchText(url, { headers = {}, charset = '', allowEmpty = false, curlFallback = true } = {}) {
@@ -2548,27 +2532,20 @@ function buildSites() {
       short: '에펨',
       group: 'humor',
       url: 'https://www.fmkorea.com/best',
-      // v4.5.5 — 435(보안 시스템 챌린지) 반복을 피하는 쿨다운: 성공 후 60분 간격, 차단 시 60분→최대 120분 백오프
-      cooldown: { okIntervalMs: 60 * 60 * 1000, blockBackoffMs: 60 * 60 * 1000, maxBackoffMs: 2 * 60 * 60 * 1000 },
+      // v4.8.2 — 실제 Chrome/Edge 브라우저(collector/fmkorea_browser.mjs)로 1회 1페이지만 수집.
+      //   성공 후 90분 간격 · 차단(챌린지) 시 120분→최대 240분 백오프 · 내부 자동 재시도 없음.
+      //   Node fetch·curl.exe 는 2026-12-29 06:45 KST 이후 HTTP 430/435(에펨 보안 시스템·Turnstile)만 받아 제거했다.
+      cooldown: { okIntervalMs: 90 * 60 * 1000, blockBackoffMs: 120 * 60 * 1000, maxBackoffMs: 240 * 60 * 1000 },
       async collect() {
         const t0 = Date.now();
-        let firstErr = null;
-        try {
-          /* fetchText 내장 curl 폴백은 끄고, fmkorea 전용 curl.exe 폴백을 딱 1회만 쓴다 */
-          const res = await fetchText(this.url, { curlFallback: false });
-          if (!FM_CHALLENGE_RE.test(res.text)) return { items: parseFmkorea(res.text), httpStatus: res.status, bytes: res.bytes, ms: res.ms };
-          firstErr = Object.assign(new CollectError('보안 챌린지 응답 (Cloudflare Turnstile)', { httpStatus: res.status, bytes: res.bytes, hint: '국내 IP+실브라우저 필요 — 갤럭시북에서 확인' }), { ms: res.ms });
-        } catch (err) {
-          firstErr = err; // HTTP 403/429/430/435 등 차단 응답·타임아웃·네트워크 오류
+        const res = await collectFmkoreaViaBrowser({ url: this.url });
+        if (!res.ok) {
+          /* 챌린지 → httpStatus 435 로 기존 차단 백오프(120→240분) · 브라우저/playwright 없음 → cooldownMs(90분) 로 요청 없이 조용히 스킵 */
+          const err = new CollectError(res.message, { httpStatus: res.httpStatus ?? null, bytes: res.bytes ?? null, hint: res.hint || null });
+          if (res.cooldownMs) err.cooldownMs = res.cooldownMs;
+          throw Object.assign(err, { ms: Date.now() - t0 });
         }
-        /* v4.5.6 — 기존 fetch 실패/차단 시 시스템 curl(curl.exe)로 딱 1회 폴백. Windows Schannel TLS는 435 차단이 안 된다. */
-        try {
-          const c = await curlFetchFmkorea(this.url);
-          if (c.status === 200 && c.text.trim() && !FM_CHALLENGE_RE.test(c.text)) {
-            return { items: parseFmkorea(c.text), httpStatus: c.status, bytes: c.bytes, ms: Date.now() - t0, via: 'curl' };
-          }
-        } catch { /* curl 없음·실패 → 원래 오류를 그대로 기록 (stale 유지, sample:false) */ }
-        throw firstErr;
+        return { items: parseFmkorea(res.text), httpStatus: res.status ?? 200, bytes: res.bytes, ms: Date.now() - t0, via: 'browser' };
       },
     },
     {
@@ -2941,9 +2918,8 @@ function buildSites() {
 
 /* v4.5.5 — fmkorea 435 백오프 쿨다운: 차단으로 보는 HTTP 상태 */
 const BLOCK_HTTP = new Set([403, 429, 430, 435]);
-const FM_CHALLENGE_RE = /에펨코리아\s*보안\s*시스템|challenges\.cloudflare\.com\/turnstile/i;
 
-/** 연속 차단 횟수에 따른 백오프(ms): 60분 → 120분 → 상한 유지 */
+/** 연속 차단 횟수에 따른 백오프(ms): cd.blockBackoffMs → 2배 → cd.maxBackoffMs 상한 (fmkorea v4.8.2: 120분 → 240분) */
 function blockBackoffMs(cd, streak) {
   const n = Math.max(1, Number(streak) || 1);
   return Math.min(cd.blockBackoffMs * 2 ** (n - 1), cd.maxBackoffMs);
@@ -3098,7 +3074,10 @@ async function main() {
             httpStatus: err.httpStatus ?? null, bytes: err.bytes ?? null, ms,
             source: site.url, checkedAt, sample: usedSample, stale: carried > 0, carriedOver: carried,
             ...(cd ? {
-              cooldownUntil: blocked ? new Date(Date.parse(checkedAt) + blockBackoffMs(cd, streak)).toISOString() : null,
+              /* v4.8.2 — 차단이 아닌 실패라도 err.cooldownMs 가 있으면 그만큼 쉰다(브라우저/playwright 없음 → 90분) */
+              cooldownUntil: blocked
+                ? new Date(Date.parse(checkedAt) + blockBackoffMs(cd, streak)).toISOString()
+                : (Number(err.cooldownMs) > 0 ? new Date(Date.parse(checkedAt) + Number(err.cooldownMs)).toISOString() : null),
               lastOkAt: prevSt?.lastOkAt || (prevSt?.ok ? prevSt.checkedAt : null) || null,
               blockedStreak: streak,
             } : {}),

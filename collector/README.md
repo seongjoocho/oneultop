@@ -1,9 +1,10 @@
-# 오늘의탑 — 25곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.8.1)
+# 오늘의탑 — 25곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.8.2)
 
 `에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드 · 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 · 긱뉴스 · OKKY · 리멤버 커뮤니티` 25개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
+- **v4.8.2 fmkorea 브라우저 수집(`fmkorea_browser.mjs`)**: 2026-12-29 06:45 KST 이후 에펨코리아는 curl·Node fetch 에 `HTTP 430/435 에펨코리아 보안 시스템`(Cloudflare Turnstile)만 돌려준다 → **fmkorea 만 갤럭시북의 실제 Chrome/Edge(Playwright `playwright-core` · `channel: 'chrome'` → `'msedge'`)로 1회 1페이지**만 수집한다. 성공 후 **90분 쿨다운**, 챌린지가 남으면 **120분→최대 240분 백오프**(재시도 0회 · 직전 수집분 `stale: true` 유지). playwright-core·Chrome/Edge 가 없으면 요청 없이 **90분 조용히 스킵**한다. 프로필은 전용 폴더 `collector/.fmkorea_profile/` 만 쓴다(사용자 기본 Chrome 프로필 미사용 · `.gitignore`). 기존 fmkorea 전용 `curlFetchFmkorea` 폴백은 제거했다. 자세한 설치·수동 1회 통과·롤백은 [아래](#fmkorea-브라우저-수집-v482) 참고.
 - **v4.8.1 민감 오탐 수정 · 글 수 확장**: ① 와이고수 '엽게' 게시판 통째 adult 분류를 폐지(일반 유머·연예 글 62건이 숨겨지던 문제) — 대신 제목 성인어는 `isAdultNsfw` 하드 제외(빈유·러브호텔·AV 추가) + `classifySensitive` ② `의정부`(정부)·`재판매`(재판)·`민주`(아이돌 이름)·`국민연금추납`·`대학생총회`·`사고방식`/`보안 사고`·`흉기차` 오탐 가드 ③ 앱 `SENSITIVE_RE` 오탐 가드(`모여야`/`죽여야` 여야·연예대상 `후보`·`닭가슴살`·`계약후`·`합성인`·`노출고정`·`500MB` MB·`전라도` 폭설) ④ OKKY content-all 전체 탭(홍보광고 제외, 10 → 약 20건) ⑤ 긱뉴스 RSS + HTML 목록 1~3페이지(19 → 약 72건) ⑥ 퀘이사존 `?page=2·3` 추가(1페이지 유지 → 최대 80건, 2페이지 이후 실패는 조용히 무시).
 - **v4.7 주제 분류(`topic_classifier.mjs`, 0토큰)**: 각 글에 `topic`(대표 1개 · 주제 10개 + `other`) · `tags`(보조 0~1개 · 제목에서 함께 걸린 다른 주제)를 붙인다. 룰은 `/team` 자문 실측(`sim_classify.py`) 그대로: 제목 강 키워드 > 보드(`category`) 성향 > 사이트 기본 성향 > 기타. 제외어(`EXCLUDE_WORDS`)로 동음이의어 오탐을 막고, 핫딜 항목(뽐뿌·쿨엔조이·퀘이사존 · `hotdeal:true`)은 분류하지 않는다. `app/js/topic_classifier.js` 와 같은 파일(바이트 동일 — `node --test collector/topic_classifier.test.mjs` 가 검사)이며, 앱은 `topic` 이 없는 옛 feed 도 이 룰로 즉시 분류한다. `meta.topics` 에 주제별 건수가 남는다. `crosshot.mjs` 불용어에는 `최근·생각보다·검토·반드시·분들·여성` 등 일반어가 추가됐다.
 - **GitHub Actions가 30분마다 자동 수집(해외 IP OK, v3.5 10곳)**: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 82쿡 · 인벤 · MLB파크 · 인스티즈 · SLR클럽
@@ -34,11 +35,46 @@ git add app\data\feed.json && git commit -m "feed: 국내 4곳" && git push orig
   - v3.5부터 `git pull --rebase --autostash` 가 **실패(충돌·네트워크)해도 중단하지 않고** `git rebase --abort` 로 안전 복구한 뒤 수집을 계속합니다.
 - 최초 clone: `git clone https://github.com/seongjoocho/oneultop.git` (private 이라 GitHub 로그인 필요).
 
-- **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`).
+- **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`). **단, fmkorea(v4.8.2) 브라우저 수집만 예외**: `playwright-core` 1개 패키지 + Chrome/Edge 설치 필요(아래 [fmkorea 브라우저 수집](#fmkorea-브라우저-수집-v482)).
 - 사이트 간 **1.5~2초 랜덤 딜레이**, 요청 **타임아웃 15초**, **순차 실행**(동시 요청 없음).
 - 한 사이트가 실패해도 **나머지 사이트 결과는 그대로 저장**되고, 실패 사유는 `meta.status`에 남습니다.
 - 실패한 사이트는 ① 직전 `feed.json`에 실제 수집분이 있으면 `stale: true`로 유지(연속 실패에도 계속 유지), ② 없으면 0건으로 숨깁니다. **라이브 feed.json 에는 예시(`sample: true`) 카드를 넣지 않습니다** (v4.5.5 — 기본 `--no-samples`, `--samples` 로만 생성).
-- **fmkorea 쿨다운(v4.5.5)**: 에펨코리아는 `HTTP 435`(에펨코리아 보안 시스템 · Cloudflare 챌린지)가 잦아, 직전 성공 후 **60분 간격**으로만 요청하고 차단(403/429/430/435)되면 **60분 → 최대 120분 백오프**를 둡니다. 쿨다운 중에는 사이트를 두드리지 않고 직전 실제 수집분을 `stale: true`로 유지합니다(`meta.status.fmkorea` 에 `cooldownUntil`·`lastOkAt`·`blockedStreak` 기록, `--force` 로 무시).
+- **fmkorea 쿨다운(v4.5.5 → v4.8.2)**: 에펨코리아는 `HTTP 430/435`(에펨코리아 보안 시스템 · Cloudflare Turnstile)가 잦아, **v4.8.2 부터는 실제 Chrome/Edge 브라우저로 1회 1페이지만** 수집한다. 직전 성공 후 **90분 간격**, 차단(403/429/430/435 · 챌린지)되면 **120분 → 최대 240분 백오프**를 둔다. 쿨다운 중에는 사이트를 두드리지 않고 직전 실제 수집분을 `stale: true`로 유지한다(`meta.status.fmkorea` 에 `cooldownUntil`·`lastOkAt`·`blockedStreak` 기록, `--force` 로 무시). playwright-core·Chrome/Edge 가 없으면 요청 없이 `cooldownMs` 90분으로 조용히 스킵한다.
+
+### fmkorea 브라우저 수집 (v4.8.2)
+
+에펨코리아만 **갤럭시북의 실제 Chrome/Edge**로 1회 1페이지(`https://www.fmkorea.com/best`)를 연다. 다른 24곳은 기존과 똑같다.
+
+**최초 1회 설치 (cmd · collector 폴더에서)**
+```bat
+cd /d "%USERPROFILE%\oneultop\collector"
+npm install --no-save playwright-core
+```
+- 브라우저는 설치하지 않는다 — 이미 있는 **Chrome → Edge** 를 채널로 쓴다(둘 다 없을 때만 Playwright 내장 chromium 시도).
+- Node 가 20 미만이면: `npm install --no-save playwright-core@1.49.1`
+
+**확인 (1회 · feed.json 은 건드리지 않음)**
+```bat
+cd /d "%USERPROFILE%\oneultop"
+node collector\fmkorea_browser.mjs --check
+```
+- `✅ 성공: N건 · chrome · HTTP 200 · …` 가 나오면 끝. 다음 30분 스케줄러(`OneulTop_Domestic_30m`)가 자동으로 브라우저 수집을 한다(성공 후 90분 쿨다운).
+- `❌ 실패: 보안 챌린지 …` 가 나오면 아래 **수동 1회 통과**를 해 본다.
+
+**수동 1회 통과 (headless 가 막힐 때만)**
+```bat
+cd /d "%USERPROFILE%\oneultop"
+node collector\fmkorea_browser.mjs --warmup
+```
+- 눈에 보이는 Chrome/Edge 창이 열리고 보안 확인(Turnstile)이 뜨면 **사람 확인을 1회 직접 통과**한다 → 통과 후 목록이 열리면 창이 자동으로 닫히고, 쿠키가 전용 프로필 `collector/.fmkorea_profile/` 에 남는다. 다시 `--check` 로 확인.
+- 이 프로필은 fmkorea 전용 별도 폴더다 — **사용자의 기본 Chrome 프로필은 절대 건드리지 않는다.**
+
+**메모**
+- Playwright 최신판의 `headless: true` 는 Chrome/Edge 의 new headless(Chrome 132+ `--headless`) 로 연다 — 별도 `--headless=new` 인자 없이 그대로 둔다. `--check --headed` 로 눈에 보이는 창에서 확인할 수도 있다.
+- 1회 1페이지 · 내부 자동 재시도 0회 · 챌린지면 즉시 실패 반환(기존 차단 백오프 120→240분) · 직전 수집분 `stale: true` 유지.
+- `meta.status.fmkorea` 에 `cooldownUntil` · `lastOkAt` · `blockedStreak` 가 그대로 남는다. `--force` 로 쿨다운만 무시하고 1회 시도할 수 있다(`node collector\collect.mjs --only=fmkorea --force`).
+- **롤백**: GitHub `main` 에서 이 패치 커밋을 `git revert` 후 갤럭시북에서 `git pull --ff-only origin main` → 이전(curl 폴백) 코드로 돌아간다. 환경변수 `FM_BROWSER_HEADLESS=0` 으로 headless 만 끄고 창을 띄워 수집할 수도 있다.
+- 실패 원인 예: `브라우저 수집기 준비 안 됨`(playwright-core 미설치) · `브라우저 실행 실패`(Chrome/Edge 없음 · 프로필 잠금) · `보안 챌린지` · `목록 없음`(마크업 변경).
 
 ---
 
@@ -95,7 +131,9 @@ oneultop/
 ├─ .github/workflows/collect.yml   GitHub Actions: 2시간마다 개드립·더쿠·네이트판 수집 → feed.json 자동 커밋·푸시
 ├─ app/data/feed.json              앱이 읽는 수집 결과 (워크플로·갤럭시북이 함께 갱신)
 └─ collector/
-   ├─ collect.mjs       14곳 수집기 본체 (Node 18+, 외부 패키지 없음)
+   ├─ collect.mjs       25곳 수집기 본체 (Node 18+, 외부 패키지 없음)
+   ├─ fmkorea_browser.mjs  v4.8.2 에펨코리아 전용 실제 Chrome/Edge 수집(Playwright playwright-core 동적 import · 전용 프로필 .fmkorea_profile)
+   ├─ fmkorea_browser.test.mjs  위 모듈 단위 테스트 (node --test collector/fmkorea_browser.test.mjs)
    ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (로컬 `--samples` 미리보기 전용, 라이브 피드엔 안 들어감)
    ├─ run_collect.bat   14곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
    ├─ run_domestic.bat  25곳 전부 수집(국내 IP 갤럭시북) + git pull/commit/push(feed 브랜치) 까지 한 번에
@@ -121,7 +159,7 @@ oneultop/
 | **개드립** | `https://www.dogdrip.net/dogdrip` | Rhymix webzine `li.webzine` → `a.title-link[data-document-srl]`, 댓글/추천/시간 | ✅ **성공 23건** (200, 0.11s) | ✅ 그대로 성공 |
 | **더쿠** | `https://theqoo.net/hot` + 쿠키 `THEQOO_SQUARE_NO_POLITICS=1` | 표 `tr` → `td.title a`, 댓글 `a.replyNum`, 조회 `td.m_no`, 카테고리 `td.cate` (정치 카테고리는 항상 제외) | ✅ **성공 20건** (curl 폴백, 0.24s) — Node 요청만 403 챌린지 | ✅ Node 요청도 바로 성공할 가능성 큼 |
 | **네이트판** | `https://pann.nate.com/talk/ranking` | `ul.post_wrap > li` → `div.rankNum`, `h2 a[title]`, `span.reple-num`, `span.count`(조회), `span.rcm`(추천) | ✅ **성공 50건** (200, 0.99s) | ✅ 그대로 성공 |
-| **에펨코리아** | `https://www.fmkorea.com/best` | 게시글 `<li>`의 `<h3 class="title"><a>`만 제목으로 읽음(링크 3형식: `/best/<id>`, `/<id>`, `/index.php?…document_srl=<id>`). `pc_voted_count`의 ‘추천 N’ 링크·상단 공지 표(`table.common_notice`, `tr.notice`)는 제외. 댓글 `span.comment_count [N]`, 추천 `pc_voted_count .count`, 시각 `span.regdate`, 카테고리 `span.category` | ⚠️ 실패 — `HTTP 430 에펨코리아 보안 시스템` (Cloudflare Turnstile) | ✅ 2026-12-24 갤럭시북 수집분(24건) 마크업으로 파서 수정·검증 완료 (`collector/parsers.test.mjs`) |
+| **에펨코리아** | `https://www.fmkorea.com/best` | 게시글 `<li>`의 `<h3 class="title"><a>`만 제목으로 읽음(링크 3형식: `/best/<id>`, `/<id>`, `/index.php?…document_srl=<id>`). `pc_voted_count`의 ‘추천 N’ 링크·상단 공지 표(`table.common_notice`, `tr.notice`)는 제외. 댓글 `span.comment_count [N]`, 추천 `pc_voted_count .count`, 시각 `span.regdate`, 카테고리 `span.category` | ⚠️ 일반 HTTP(curl·fetch)는 `HTTP 430/435 에펨코리아 보안 시스템`(Turnstile) 차단 → **v4.8.2 부터 실제 Chrome/Edge 브라우저(`fmkorea_browser.mjs`)로 1회 1페이지 수집** · 성공 후 90분 쿨다운 | ✅ 2026-12-24 갤럭시북 수집분(24건) 마크업으로 파서 수정·검증 완료 (`collector/parsers.test.mjs`) |
 | **루리웹** | `https://bbs.ruliweb.com/best/humor` | `table.board_list_table` 의 `tr.table_body` 행만 읽음. `/best/board/<게시판>/read/<번호>` 링크만 채택(핫딜 홍보 `/market/…` 행·공지 행 제외). 제목은 `strong.text_over` / `span.text_over`, 댓글 `span.num_reply (N)`, 추천 `td.recomd`, 조회 `td.hit`, 시각 `td.time`. 뉴스·취미갤·푸터 메뉴 링크는 표 밖이라 자동 제외 | ⚠️ 실패 — TCP 연결 타임아웃(해외 대역 차단 추정) | ✅ 2026-12-24 갤럭시북 수집분 마크업으로 파서 수정·검증 완료 (24건→31건, 메뉴·기사 0건) |
 | **뽐뿌** | 1순위 `rss.php?id=ppomppu` → 2순위 `zboard.php?id=ppomppu` | RSS `<item>` 파싱(`<hits>[추천|조회|댓글|…]</hits>` 포함), 폴백은 `zboard.php?...no=` 링크 블록 | ⚠️ 실패 — RSS `200 0 bytes`, 게시판 `403` | ✅ 2026-12-24 RSS는 **XML 선언 UTF-8**(헤더 charset은 euc-kr) — 본문 선언 우선 자동 판별로 디코딩 |
 | **인스티즈**(v3.5) | `https://www.instiz.net/pt` | `realchart_item_a.sbj > a[instiz.net/pt/<id>]`, 제목 `span.post_title`, 댓글 `span.cmt` (다른 슬라이드 링크 제외) | ✅ **성공 12~14건** | ✅ 그대로 성공 |
