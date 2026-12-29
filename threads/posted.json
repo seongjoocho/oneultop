@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T18:14:49.463Z",
+  "updatedAt": "2026-12-29T18:15:14.449Z",
   "posted": {
     "2026-12-29:morning": {
       "state": "posted",
@@ -16,10 +16,17 @@
       "topicTagDropped": false
     },
     "2026-12-30:evening": {
-      "state": "posting",
+      "state": "posted",
       "startedAt": "2026-12-29T18:14:48.239Z",
       "slot": "evening",
-      "kind": "shopping"
+      "kind": "shopping",
+      "postedAt": "2026-12-29T18:15:14.449Z",
+      "postId": "18142705042633119",
+      "replyId": "18293155273294073",
+      "mediaType": "IMAGE",
+      "imagePath": "ig/threads_evening.jpg",
+      "topicTag": "패션",
+      "topicTagDropped": false
     }
   }
 }
