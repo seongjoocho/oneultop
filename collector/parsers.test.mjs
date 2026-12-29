@@ -869,10 +869,14 @@ test('v4.6.2 사이트 정의 25곳: 신규 긱뉴스·OKKY·리멤버는 끝에
   assert.equal(byId.coolenjoy.group, 'hotdeal');
   assert.equal(byId.quasarzone.group, 'hotdeal');
   for (const id of ['damoang', 'eomisae', 'todayhumor', 'geeknews', 'okky', 'remember']) assert.equal(byId[id].group, 'humor');
-  for (const id of ['coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor']) {
+  for (const id of ['coolenjoy', 'damoang', 'eomisae', 'todayhumor']) {
     assert.equal(byId[id].skipOnBlock, true, `${id} skipOnBlock`);
     assert.ok(/^https:\/\//.test(byId[id].url), `${id} url`);
   }
+  // v4.8.3 — 퀘이사존은 화면 밖 Chrome/Edge 브라우저 수집(국내 IP 전용 skipOnBlock 없음 · 1페이지 · 쿨다운 120→240분)
+  assert.equal(byId.quasarzone.skipOnBlock, undefined, 'quasarzone skipOnBlock 없음');
+  assert.equal(byId.quasarzone.pages, undefined, 'quasarzone 1페이지 유지');
+  assert.deepEqual(byId.quasarzone.cooldown, { okIntervalMs: 120 * 60 * 1000, blockBackoffMs: 120 * 60 * 1000, maxBackoffMs: 240 * 60 * 1000 });
   assert.equal(byId.coolenjoy.url, 'https://coolenjoy.net/bbs/jirum');
   assert.equal(byId.damoang.url, 'https://damoang.net/best');
   assert.equal(byId.eomisae.url, 'https://eomisae.co.kr/fe');
@@ -983,12 +987,12 @@ test('v4.6.1 사이트 상한 80건 · 최대 3페이지 · 페이지 이어받�
   assert.equal(SITE_CAP, 80);
   assert.equal(MAX_PAGES, 3);
   const byId = Object.fromEntries(buildSites().map((s) => [s.id, s]));
-  // 1~3페이지 순차 수집 대상 (실측·국내 HTML에서 페이지 파라미터 확인된 곳) — v4.8.1 에서 quasarzone·geeknews 추가
-  for (const id of ['dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream', 'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'etoland', 'coolenjoy', 'eomisae', 'todayhumor', 'quasarzone', 'geeknews']) {
+  // 1~3페이지 순차 수집 대상 (실측·국내 HTML에서 페이지 파라미터 확인된 곳) — v4.8.1 에서 geeknews 추가 · v4.8.3 에서 quasarzone 은 화면 밖 브라우저 1페이지로 이동
+  for (const id of ['dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream', 'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'etoland', 'coolenjoy', 'eomisae', 'todayhumor', 'geeknews']) {
     assert.equal(byId[id].pages, 3, `${id} pages`);
   }
-  // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트
-  for (const id of ['fmkorea', 'damoang', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'okky', 'remember']) {
+  // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트 · v4.8.3 quasarzone(브라우저 1페이지)
+  for (const id of ['fmkorea', 'damoang', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'okky', 'remember', 'quasarzone']) {
     assert.equal(byId[id].pages, undefined, `${id} 는 1페이지 유지`);
   }
 });

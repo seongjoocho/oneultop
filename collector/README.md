@@ -1,10 +1,11 @@
-# 오늘의탑 — 25곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.8.2)
+# 오늘의탑 — 25곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.8.3)
 
 `에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드 · 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 · 긱뉴스 · OKKY · 리멤버 커뮤니티` 25개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
-- **v4.8.2 fmkorea 브라우저 수집(`fmkorea_browser.mjs`)**: 2026-12-29 06:45 KST 이후 에펨코리아는 curl·Node fetch 에 `HTTP 430/435 에펨코리아 보안 시스템`(Cloudflare Turnstile)만 돌려준다 → **fmkorea 만 갤럭시북의 실제 Chrome/Edge(Playwright `playwright-core` · `channel: 'chrome'` → `'msedge'`)로 1회 1페이지**만 수집한다. 성공 후 **90분 쿨다운**, 챌린지가 남으면 **120분→최대 240분 백오프**(재시도 0회 · 직전 수집분 `stale: true` 유지). playwright-core·Chrome/Edge 가 없으면 요청 없이 **90분 조용히 스킵**한다. 프로필은 전용 폴더 `collector/.fmkorea_profile/` 만 쓴다(사용자 기본 Chrome 프로필 미사용 · `.gitignore`). 기존 fmkorea 전용 `curlFetchFmkorea` 폴백은 제거했다. 자세한 설치·수동 1회 통과·롤백은 [아래](#fmkorea-브라우저-수집-v482) 참고.
+- **v4.8.3 quasarzone 화면 밖 브라우저 수집(`quasarzone_browser.mjs`)**: 2026-12-29 19:58~19:59 KST 갤럭시북 실측에서 `quasarzone.com/bbs/qb_saleinfo` 는 `headless:true` → `HTTP 403 · 잠시만 기다리십시오...` 로 막혔고, 같은 실제 Chrome/Edge 를 **`headless:false` + 창을 화면 밖(`--window-position=-32000,-32000`, `--window-size=1280,800`)**으로 띄우면 `ROWS=33 · 핫 딜 | 퀘이사존 QUASARZONE` 로 즉시 통과했다 → **quasarzone 만 화면 밖 headed 실제 Chrome/Edge(Playwright `playwright-core` · `channel: 'chrome'` → `'msedge'`)로 1회 1페이지만** 수집한다. `.v2-list-row` 셀렉터 대기 최대 **20초**, 성공하면 기존 `parseQuasarzone` 그대로 파싱(성인·NSFW 하드 필터 유지). 성공 후 최소 **120분 쿨다운**, 챌린지(`잠시만 기다리십시오...`/403)·오류·브라우저 없음은 **120분→최대 240분 백오프**(재시도 0회 · 직전 수집분 `stale: true` 유지). 프로필은 전용 폴더 `collector/.quasarzone_profile/` 만 쓴다(사용자 기본 Chrome 프로필 미사용 · `.gitignore`). v4.8.1 의 `?page=2·3` 페이지 수집은 없앴다(1페이지 · 브라우저만). 자세한 설치·수동 1회 통과·롤백은 [아래](#quasarzone-브라우저-수집-v483) 참고.
+- **v4.8.2 fmkorea 브라우저 수집(`fmkorea_browser.mjs`)**:2026-12-29 06:45 KST 이후 에펨코리아는 curl·Node fetch 에 `HTTP 430/435 에펨코리아 보안 시스템`(Cloudflare Turnstile)만 돌려준다 → **fmkorea 만 갤럭시북의 실제 Chrome/Edge(Playwright `playwright-core` · `channel: 'chrome'` → `'msedge'`)로 1회 1페이지**만 수집한다. 성공 후 **90분 쿨다운**, 챌린지가 남으면 **120분→최대 240분 백오프**(재시도 0회 · 직전 수집분 `stale: true` 유지). playwright-core·Chrome/Edge 가 없으면 요청 없이 **90분 조용히 스킵**한다. 프로필은 전용 폴더 `collector/.fmkorea_profile/` 만 쓴다(사용자 기본 Chrome 프로필 미사용 · `.gitignore`). 기존 fmkorea 전용 `curlFetchFmkorea` 폴백은 제거했다. 자세한 설치·수동 1회 통과·롤백은 [아래](#fmkorea-브라우저-수집-v482) 참고.
 - **v4.8.1 민감 오탐 수정 · 글 수 확장**: ① 와이고수 '엽게' 게시판 통째 adult 분류를 폐지(일반 유머·연예 글 62건이 숨겨지던 문제) — 대신 제목 성인어는 `isAdultNsfw` 하드 제외(빈유·러브호텔·AV 추가) + `classifySensitive` ② `의정부`(정부)·`재판매`(재판)·`민주`(아이돌 이름)·`국민연금추납`·`대학생총회`·`사고방식`/`보안 사고`·`흉기차` 오탐 가드 ③ 앱 `SENSITIVE_RE` 오탐 가드(`모여야`/`죽여야` 여야·연예대상 `후보`·`닭가슴살`·`계약후`·`합성인`·`노출고정`·`500MB` MB·`전라도` 폭설) ④ OKKY content-all 전체 탭(홍보광고 제외, 10 → 약 20건) ⑤ 긱뉴스 RSS + HTML 목록 1~3페이지(19 → 약 72건) ⑥ 퀘이사존 `?page=2·3` 추가(1페이지 유지 → 최대 80건, 2페이지 이후 실패는 조용히 무시).
 - **v4.7 주제 분류(`topic_classifier.mjs`, 0토큰)**: 각 글에 `topic`(대표 1개 · 주제 10개 + `other`) · `tags`(보조 0~1개 · 제목에서 함께 걸린 다른 주제)를 붙인다. 룰은 `/team` 자문 실측(`sim_classify.py`) 그대로: 제목 강 키워드 > 보드(`category`) 성향 > 사이트 기본 성향 > 기타. 제외어(`EXCLUDE_WORDS`)로 동음이의어 오탐을 막고, 핫딜 항목(뽐뿌·쿨엔조이·퀘이사존 · `hotdeal:true`)은 분류하지 않는다. `app/js/topic_classifier.js` 와 같은 파일(바이트 동일 — `node --test collector/topic_classifier.test.mjs` 가 검사)이며, 앱은 `topic` 이 없는 옛 feed 도 이 룰로 즉시 분류한다. `meta.topics` 에 주제별 건수가 남는다. `crosshot.mjs` 불용어에는 `최근·생각보다·검토·반드시·분들·여성` 등 일반어가 추가됐다.
 - **GitHub Actions가 30분마다 자동 수집(해외 IP OK, v3.5 10곳)**: 개드립 · 더쿠 · 네이트판 · 클리앙 · 보배드림 · 82쿡 · 인벤 · MLB파크 · 인스티즈 · SLR클럽
@@ -35,11 +36,12 @@ git add app\data\feed.json && git commit -m "feed: 국내 4곳" && git push orig
   - v3.5부터 `git pull --rebase --autostash` 가 **실패(충돌·네트워크)해도 중단하지 않고** `git rebase --abort` 로 안전 복구한 뒤 수집을 계속합니다.
 - 최초 clone: `git clone https://github.com/seongjoocho/oneultop.git` (private 이라 GitHub 로그인 필요).
 
-- **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`). **단, fmkorea(v4.8.2) 브라우저 수집만 예외**: `playwright-core` 1개 패키지 + Chrome/Edge 설치 필요(아래 [fmkorea 브라우저 수집](#fmkorea-브라우저-수집-v482)).
+- **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`). **단, fmkorea(v4.8.2)·quasarzone(v4.8.3) 브라우저 수집만 예외**: `playwright-core` 1개 패키지 + Chrome/Edge 설치 필요(아래 [fmkorea 브라우저 수집](#fmkorea-브라우저-수집-v482) · [quasarzone 브라우저 수집](#quasarzone-브라우저-수집-v483)).
 - 사이트 간 **1.5~2초 랜덤 딜레이**, 요청 **타임아웃 15초**, **순차 실행**(동시 요청 없음).
 - 한 사이트가 실패해도 **나머지 사이트 결과는 그대로 저장**되고, 실패 사유는 `meta.status`에 남습니다.
 - 실패한 사이트는 ① 직전 `feed.json`에 실제 수집분이 있으면 `stale: true`로 유지(연속 실패에도 계속 유지), ② 없으면 0건으로 숨깁니다. **라이브 feed.json 에는 예시(`sample: true`) 카드를 넣지 않습니다** (v4.5.5 — 기본 `--no-samples`, `--samples` 로만 생성).
 - **fmkorea 쿨다운(v4.5.5 → v4.8.2)**: 에펨코리아는 `HTTP 430/435`(에펨코리아 보안 시스템 · Cloudflare Turnstile)가 잦아, **v4.8.2 부터는 실제 Chrome/Edge 브라우저로 1회 1페이지만** 수집한다. 직전 성공 후 **90분 간격**, 차단(403/429/430/435 · 챌린지)되면 **120분 → 최대 240분 백오프**를 둔다. 쿨다운 중에는 사이트를 두드리지 않고 직전 실제 수집분을 `stale: true`로 유지한다(`meta.status.fmkorea` 에 `cooldownUntil`·`lastOkAt`·`blockedStreak` 기록, `--force` 로 무시). playwright-core·Chrome/Edge 가 없으면 요청 없이 `cooldownMs` 90분으로 조용히 스킵한다.
+- **quasarzone 쿨다운(v4.8.3)**: 퀘이사존은 **v4.8.3 부터 화면 밖 headed 실제 Chrome/Edge(`headless:false` · `--window-position=-32000,-32000`)로 1회 1페이지만** 수집한다. 직전 성공 후 **120분 간격**, 챌린지(403 · `잠시만 기다리십시오...`)·오류·브라우저 없음·0건은 모두 **120분 → 최대 240분 백오프**를 둔다(`err.cooldownBackoff` · 재시도 0회 · `meta.status.quasarzone` 에 `cooldownUntil`·`lastOkAt`·`blockedStreak` 기록, `--force` 로 무시 · 직전 수집분 `stale: true` 유지). playwright-core·Chrome/Edge 가 없거나 **작업 스케줄러가 비대화형(SYSTEM) 세션이라 창을 못 띄우면** 요청 없이 120분 조용히 스킵한다.
 
 ### fmkorea 브라우저 수집 (v4.8.2)
 
@@ -76,6 +78,38 @@ node collector\fmkorea_browser.mjs --warmup
 - **롤백**: GitHub `main` 에서 이 패치 커밋을 `git revert` 후 갤럭시북에서 `git pull --ff-only origin main` → 이전(curl 폴백) 코드로 돌아간다. 환경변수 `FM_BROWSER_HEADLESS=0` 으로 headless 만 끄고 창을 띄워 수집할 수도 있다.
 - 실패 원인 예: `브라우저 수집기 준비 안 됨`(playwright-core 미설치) · `브라우저 실행 실패`(Chrome/Edge 없음 · 프로필 잠금) · `보안 챌린지` · `목록 없음`(마크업 변경).
 
+### quasarzone 브라우저 수집 (v4.8.3)
+
+퀘이사존(`https://quasarzone.com/bbs/qb_saleinfo`)만 **갤럭시북의 실제 Chrome/Edge 를 화면 밖 headed(`headless:false` · `--window-position=-32000,-32000`)** 로 띄워 1회 1페이지만 연다. 다른 24곳은 기존과 똑같다(fmkorea 와 같은 `playwright-core` 설치를 그대로 쓴다).
+
+- 2026-12-29 19:58~19:59 KST 갤럭시북 실측: `headless:true` → `HTTP 403 · TITLE=잠시만 기다리십시오...` (쿠키가 저장돼 있어도 차단) · **`headless:false` → `ROWS=33 · TITLE=핫 딜 | 퀘이사존 QUASARZONE` 즉시 통과**. 그래서 headless 가 아니라 '화면 밖 headed' 로 연다.
+- 실행 인자: `--window-position=-32000,-32000`, `--window-size=1280,800`, `--no-first-run`, `--no-default-browser-check` — 창이 화면 밖으로 나가 보이지 않는다.
+- `.v2-list-row` 셀렉터를 최대 **20초** 기다린 뒤(보안 확인이 스스로 통과해 다시 그려지는 시간 포함) 화면의 HTML 을 판정한다 → 성공이면 기존 `parseQuasarzone` 그대로 파싱(성인·NSFW 하드 필터 유지).
+- 1회 1페이지 · 내부 자동 재시도 0회 · **성공 후 120분 쿨다운** · 챌린지(`잠시만 기다리십시오...`/403)·오류·브라우저 없음은 **120분→최대 240분 백오프** · 직전 수집분 `stale: true` 유지.
+- 프로필은 전용 폴더 `collector/.quasarzone_profile/` 만 쓴다 — **사용자의 기본 Chrome 프로필은 절대 건드리지 않는다.**
+
+**확인 (1회 · feed.json 은 건드리지 않음)**
+```bat
+cd /d "%USERPROFILE%\oneultop"
+node collector\quasarzone_browser.mjs --check
+```
+- `✅ 성공: N건 · chrome · HTTP 200 · …` 가 나오면 끝. 다음 30분 스케줄러(`OneulTop_Domestic_30m`)가 자동으로 화면 밖 브라우저 수집을 한다(성공 후 120분 쿨다운).
+- `❌ 실패: 보안 챌린지 …` 가 나오면 아래 **수동 1회 통과**를 해 본다.
+- 설치가 안 돼 있으면 fmkorea 와 같은 한 줄: `cd /d "%USERPROFILE%\oneultop\collector"` → `npm install --no-save playwright-core`
+
+**수동 1회 통과 (보안 확인이 남을 때만)**
+```bat
+cd /d "%USERPROFILE%\oneultop"
+node collector\quasarzone_browser.mjs --warmup
+```
+- 눈에 보이는 Chrome/Edge 창이 열린다. 보안 확인이 뜨면 **사람 확인을 1회 직접 통과**한다 → 목록이 열리면 창이 자동으로 닫히고 쿠키가 전용 프로필 `collector/.quasarzone_profile/` 에 남는다. 다시 `--check` 로 확인.
+
+**메모 · 한계**
+- 창을 띄우려면 **작업 스케줄러(`OneulTop_Domestic_30m`)가 '로그온한 사용자가 있을 때만 실행(Interactive)' 세션**이어야 한다. SYSTEM/비대화형 세션이면 Chrome 창이 못 떠 실행 실패 → `unavailable` 로 **120분 조용히 스킵**(요청 0회 · 직전 수집분 stale 유지).
+- `meta.status.quasarzone` 에 `cooldownUntil` · `lastOkAt` · `blockedStreak` 가 그대로 남는다. `--force` 로 쿨다운만 무시하고 1회 시도할 수 있다(`node collector\collect.mjs --only=quasarzone --force`).
+- 실패 원인 예: `브라우저 수집기 준비 안 됨`(playwright-core 미설치) · `브라우저 실행 실패`(Chrome/Edge 없음 · 프로필 잠금 · 비대화형 세션) · `보안 챌린지`(403 · 잠시만 기다리십시오...) · `목록 없음`(마크업 변경).
+- **롤백**: GitHub `main` 에서 이 패치 커밋을 `git revert` 후 갤럭시북에서 `git pull --ff-only origin main` → 이전(curl·`?page=2·3` 수집) 코드로 돌아간다. 전용 프로필 삭제: `rmdir /s /q "%USERPROFILE%\oneultop\collector\.quasarzone_profile"`
+
 ---
 
 ## 1. 갤럭시북에서 실행하기
@@ -97,7 +131,7 @@ node collector\fmkorea_browser.mjs --warmup
   node collect.mjs --quiet                            :: 요약 로그만
   node collect.mjs --delay=2000                       :: 사이트 간 딜레이(ms) 고정
   node collect.mjs --samples                          :: 실패 사이트에 예시 카드 채우기 (로컬 미리보기 전용 · 기본은 꺼짐)
-  node collect.mjs --force                            :: fmkorea 쿨다운 무시하고 바로 요청
+  node collect.mjs --force                            :: fmkorea·quasarzone 쿨다운 무시하고 바로 요청
   node collect.mjs --out=..\app\data\feed.json        :: 출력 경로 지정 (기본값과 동일)
   ```
 
@@ -134,6 +168,8 @@ oneultop/
    ├─ collect.mjs       25곳 수집기 본체 (Node 18+, 외부 패키지 없음)
    ├─ fmkorea_browser.mjs  v4.8.2 에펨코리아 전용 실제 Chrome/Edge 수집(Playwright playwright-core 동적 import · 전용 프로필 .fmkorea_profile)
    ├─ fmkorea_browser.test.mjs  위 모듈 단위 테스트 (node --test collector/fmkorea_browser.test.mjs)
+   ├─ quasarzone_browser.mjs  v4.8.3 퀘이사존 전용 '화면 밖 headed' 실제 Chrome/Edge 수집(Playwright playwright-core 동적 import · headless:false · 전용 프로필 .quasarzone_profile · .v2-list-row 대기 20초)
+   ├─ quasarzone_browser.test.mjs  위 모듈 단위 테스트 (node --test collector/quasarzone_browser.test.mjs)
    ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (로컬 `--samples` 미리보기 전용, 라이브 피드엔 안 들어감)
    ├─ run_collect.bat   14곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
    ├─ run_domestic.bat  25곳 전부 수집(국내 IP 갤럭시북) + git pull/commit/push(feed 브랜치) 까지 한 번에
@@ -174,7 +210,7 @@ oneultop/
 | **쿨엔조이**(v4.6.0 · 국내 · **hotdeal**) | `https://coolenjoy.net/bbs/jirum` | `ul.na-table > li` 행 · 분류 `div#abcd` · `a.na-subject`(제목, 구매처 말머리 `[네이버]`·`[지마켓]` 유지) · `span.count-plus [N]`(댓글 링크 `<a>` 감싼 행 포함) · `sr-only` 등록일/조회 · `span.rank-icon_vote` 추천 | ⚠️ **타임아웃**(해외 IP TCP 차단) → **↷ 건너뜀(`skipped: true`)** | ✅ 국내 실측 HTML 28건 파서 검증 완료 (`fixtures/coolenjoy-jirum.html`) |
 | **다모앙**(v4.6.0 · 국내) | `https://damoang.net/best` | 주간 인기글 `ol.divide-border > li` → `a(/free/<번호>)` 제목 · `span.text-xs` 게시판(free→`자유`) · 지표·시각 없음(`null`) · 정치 글 `sensitive` · (예전 `/free` 파서 `parseDamoang` 도 보존) | ⚠️ **Cloudflare 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 30건 파서 검증 완료 (`fixtures/damoang-best.html`) |
 | **어미새**(v4.6.0 · 국내) | `https://eomisae.co.kr/fe` | `table._listA > tr`(공지·고정 인기글 `tr.notice` · AD 행 제외) · `span.cate` 말머리 · `a.pjax(/fe/<번호>)` · `a.tt_cm` 댓글 · 날짜 td(12.26) · `td.m_no` 2개 = [조회, 추천] | ⚠️ **nginx 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 18건 파서 검증 완료 (`fixtures/eomisae-fe.html`) |
-| **퀘이사존**(v4.6.0 · 국내 · **hotdeal**) | `https://quasarzone.com/bbs/qb_saleinfo` | `div.v2-list-row[data-qc-id]`(파트너 핫딜 `v2-partner-row` 광고 제외 · `is-done` 종료 거래 포함) · `span.v2-badge` · `a.subject-link` · `qc-count-comment`/`qc-count-good`(추천)/`qc-count-hit`(조회, `1.3천`→1300) · `v2-list-row__time` | ⚠️ **Cloudflare 보안 확인 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 30건 파서 검증 완료 (`fixtures/quasarzone-saleinfo.html`) |
+| **퀘이사존**(v4.6.0 → v4.8.3 · **hotdeal**) | `https://quasarzone.com/bbs/qb_saleinfo` | `div.v2-list-row[data-qc-id]`(파트너 핫딜 `v2-partner-row` 광고 제외 · `is-done` 종료 거래 포함) · `span.v2-badge` · `a.subject-link` · `qc-count-comment`/`qc-count-good`(추천)/`qc-count-hit`(조회, `1.3천`→1300) · `v2-list-row__time` | ⚠️ `headless:true`·curl 은 `HTTP 403 · 잠시만 기다리십시오...` 차단 → **v4.8.3 부터 화면 밖 headed 실제 Chrome/Edge(`quasarzone_browser.mjs` · `headless:false` · `--window-position=-32000,-32000`)로 1회 1페이지 수집** · 성공 후 120분 쿨다운 · 챌린지/오류 120→240분 백오프 | ✅ 2026-12-29 19:58 갤럭시북 headed 실측 33행 통과 · 국내 실측 HTML 30건 파서 검증 완료 (`fixtures/quasarzone-saleinfo.html`) |
 | **오늘의유머**(v4.6.0 · 국내) | `https://www.todayhumor.co.kr/board/list.php?table=bestofbest` | `table.table_list > tr.view` · `div.board_icon_mini` 게시판 → 안내표 한글 이름(유머자료·시사) · `td.subject a(/board/view.php?…)` · `span.list_memo_count_span [N]` · `td.date`(26/12/26 03:16)·`td.hits`·`td.oknok` | ⚠️ **Cloudflare 403** → **↷ 건너뜀** | ✅ 국내 실측 HTML 30건 파서 검증 완료 (`fixtures/todayhumor-bestofbest.html`) |
 | **긱뉴스**(v4.6.2) | `https://news.hada.io/rss/news` | 공식 Atom RSS `<entry>`: `<title>` CDATA · `<link href>` 에서 `utm_*` 떼고 `https://news.hada.io/topic?id=<번호>` · `<published>` ISO · `<author><name>` · `<content>` HTML → `summary` 첫 200자 · 지표 없음(`null`) | ✅ **성공 20건** (200, 약 28KB) | ✅ 그대로 성공 |
 | **OKKY**(v4.6.2) | `https://okky.kr/` | 홈 SSR **오늘의 인기글** 탭 패널(`id="…-content-TODAY_BEST"` ~ 다음 `role="tabpanel"`)의 `a[href="/articles/<번호>"]` · 댓글 수 `(N)` · 배지 `/community/*` 또는 `/spaces/*` → `category` · 데스크톱/모바일 중복 제거 · 시각·조회·추천 `null` (`/todays-best` 는 CSR 이라 비어 있음) | ✅ **성공 10건** (200, 약 385KB) | ✅ 그대로 성공 |

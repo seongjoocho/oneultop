@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 25개 커뮤니티 통합 수집기 (v4.8.2)
+ * 오늘의탑 — 25개 커뮤니티 통합 수집기 (v4.8.3)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
@@ -31,6 +31,10 @@
  *    1회 1페이지만 수집한다. 성공 후 최소 90분 간격, 차단 시 120분→최대 240분 백오프 (--force 로 무시).
  *    playwright-core·Chrome/Edge 가 없거나 보안 챌린지(430/435 · Turnstile)가 남으면 자동 재시도 없이
  *    직전 수집분을 stale:true 로 유지하고 조용히 넘어간다(브라우저 없음 → 90분 쿨다운 · 챌린지 → 차단 백오프).
+ *  - quasarzone(v4.8.3)은 같은 실제 Chrome/Edge 를 '화면 밖(headless:false · --window-position=-32000,-32000)'으로
+ *    띄워 qb_saleinfo 1페이지만 1회 수집한다(collector/quasarzone_browser.mjs). 성공 후 최소 120분 간격,
+ *    챌린지(403 · 잠시만 기다리십시오…)·오류·브라우저 없음은 120분→최대 240분 백오프 — 자동 재시도 0회 ·
+ *    직전 수집분 stale:true 유지 (headless:true 는 2026-12-29 19:58 실측 HTTP 403 차단).
  */
 
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
@@ -42,6 +46,7 @@ import { SAMPLES } from './samples.mjs';
 import { applyCrossHot } from './crosshot.mjs';
 import { applyTopics } from './topic_classifier.mjs';
 import { collectFmkoreaViaBrowser } from './fmkorea_browser.mjs';
+import { collectQuasarzoneViaBrowser } from './quasarzone_browser.mjs';
 
 const execFileP = promisify(execFile);
 
@@ -74,13 +79,14 @@ if (OPTS.help) {
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
   node collect.mjs --samples             실패 사이트에 예시 카드 채우기 (로컬 미리보기 전용 · 기본은 꺼짐)
-  node collect.mjs --force               fmkorea 쿨다운(성공 후 90분 · 차단 백오프) 무시하고 바로 요청
+  node collect.mjs --force               fmkorea·quasarzone 쿨다운(성공 후 90/120분 · 차단 백오프) 무시하고 바로 요청
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
            instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland,
            coolenjoy, damoang, eomisae, quasarzone, todayhumor, geeknews, okky, remember
   (보류: algumon — 봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)
-  (v4.6.0 쿨엔조이·다모앙·어미새·퀘이사존·오늘의유머는 국내 IP 전용 — 해외 IP 차단은 skipped:true 로 건너뜀)
+  (v4.6.0 쿨엔조이·다모앙·어미새·오늘의유머는 국내 IP 전용 — 해외 IP 차단은 skipped:true 로 건너뜀)
+  (v4.8.3 퀘이사존은 화면 밖 Chrome/Edge 브라우저로 1회 1페이지 — 성공 후 120분 · 챌린지/오류 120→240분 백오프)
   (v4.6.2 긱뉴스·OKKY 는 해외 IP 에서도 200 — 긱뉴스는 공식 Atom RSS, OKKY 는 홈 SSR '오늘의 인기글' TODAY_BEST)
   (v4.6.6 리멤버 커뮤니티 — 해외 IP 200 · /main SSR __NEXT_DATA__ 베스트글·추천글·새글피드)`);
   process.exit(0);
@@ -2833,10 +2839,34 @@ function buildSites() {
       short: '퀘이사',
       group: 'hotdeal',
       url: 'https://quasarzone.com/bbs/qb_saleinfo',
-      skipOnBlock: true,
-      pages: 3, // v4.8.1 — 쿨엔조이와 같은 XpressEngine 목록 ?page=2·3 추가 (2페이지 이후 실패는 조용히 무시)
+      // v4.8.3 — 실제 Chrome/Edge 를 '화면 밖(headless:false · --window-position=-32000,-32000)'으로 띄워
+      //   qb_saleinfo 1페이지만 1회 수집(collector/quasarzone_browser.mjs) · 내부 자동 재시도 0회 · parseQuasarzone 그대로.
+      //   성공 후 최소 120분 간격 · 챌린지(403·잠시만 기다리십시오…)·오류·브라우저 없음 → 120분→최대 240분 백오프.
+      //   (2026-12-29 19:58 실측: headless:true → HTTP 403 차단 · headless:false → 즉시 통과 33행)
+      cooldown: { okIntervalMs: 120 * 60 * 1000, blockBackoffMs: 120 * 60 * 1000, maxBackoffMs: 240 * 60 * 1000 },
       async collect() {
-        return collectDomesticPaged((p) => (p === 1 ? this.url : `${this.url}?page=${p}`), parseQuasarzone);
+        const t0 = Date.now();
+        try {
+          const res = await collectQuasarzoneViaBrowser({ url: this.url });
+          if (!res.ok) {
+            /* 챌린지 → httpStatus 403 으로 기존 차단 백오프 · 브라우저/playwright 없음 → cooldownMs(120분) 요청 없이 스킵.
+               v4.8.3 — 퀘이사존은 어느 실패든 cooldownBackoff 로 120분→최대 240분 백오프를 쓴다 */
+            const err = new CollectError(res.message, { httpStatus: res.httpStatus ?? null, bytes: res.bytes ?? null, hint: res.hint || null });
+            if (res.cooldownMs) err.cooldownMs = res.cooldownMs;
+            err.cooldownBackoff = true;
+            throw Object.assign(err, { ms: Date.now() - t0 });
+          }
+          const items = parseQuasarzone(res.text);
+          if (!items.length) {
+            const err = new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: res.status ?? 200, bytes: res.bytes, hint: '마크업 변경 가능성 · 직전 수집분 stale 유지' });
+            err.cooldownBackoff = true;
+            throw Object.assign(err, { ms: Date.now() - t0 });
+          }
+          return { items, httpStatus: res.status ?? 200, bytes: res.bytes, ms: Date.now() - t0, via: 'browser' };
+        } catch (err) {
+          if (err && typeof err === 'object' && err.cooldownBackoff === undefined) err.cooldownBackoff = true;
+          throw err;
+        }
       },
     },
     {
@@ -2919,7 +2949,7 @@ function buildSites() {
 /* v4.5.5 — fmkorea 435 백오프 쿨다운: 차단으로 보는 HTTP 상태 */
 const BLOCK_HTTP = new Set([403, 429, 430, 435]);
 
-/** 연속 차단 횟수에 따른 백오프(ms): cd.blockBackoffMs → 2배 → cd.maxBackoffMs 상한 (fmkorea v4.8.2: 120분 → 240분) */
+/** 연속 차단 횟수에 따른 백오프(ms): cd.blockBackoffMs → 2배 → cd.maxBackoffMs 상한 (fmkorea v4.8.2 · quasarzone v4.8.3: 120분 → 240분) */
 function blockBackoffMs(cd, streak) {
   const n = Math.max(1, Number(streak) || 1);
   return Math.min(cd.blockBackoffMs * 2 ** (n - 1), cd.maxBackoffMs);
@@ -3024,7 +3054,7 @@ async function main() {
       status[site.id] = {
         name: site.name, ok: false, count: 0,
         error: `쿨다운 — ${toKst(untilIso)} 이후 재시도`,
-        hint: blockedPrev ? `직전 HTTP ${prevSt.httpStatus} 차단${waitMin ? ` — ${waitMin}분 백오프` : ' 백오프'}` : `직전 성공 후 최소 수집 간격(${Math.round(cd.okIntervalMs / 60000)}분) 유지`,
+        hint: blockedPrev ? `직전 HTTP ${prevSt.httpStatus} 차단${waitMin ? ` — ${waitMin}분 백오프` : ' 백오프'}` : (Number(prevSt?.blockedStreak) > 0 ? `직전 실패 후 백오프${waitMin ? ` — ${waitMin}분` : ''}` : `직전 성공 후 최소 수집 간격(${Math.round(cd.okIntervalMs / 60000)}분) 유지`),
         httpStatus: blockedPrev ? prevSt.httpStatus : null, bytes: null, ms: 0,
         source: site.url, checkedAt, sample: false, stale: prevItems.length > 0, carriedOver: prevItems.length,
         cooldown: true, cooldownUntil: untilIso,
@@ -3068,14 +3098,16 @@ async function main() {
             if (smp.length) { items.push(...smp); usedSample = true; }
           }
           const blocked = BLOCK_HTTP.has(Number(err.httpStatus));
-          const streak = blocked ? (Number(prevSt?.blockedStreak) || 0) + 1 : 0;
+          /* v4.8.3 — 퀘이사존은 차단(403)이 아닌 오류·브라우저 없음·0건도 err.cooldownBackoff 로 120분→최대 240분 백오프 */
+          const backoffErr = blocked || (err.cooldownBackoff === true && !!cd);
+          const streak = backoffErr ? (Number(prevSt?.blockedStreak) || 0) + 1 : 0;
           status[site.id] = {
             name: site.name, ok: false, count: 0, error: err.message || String(err), hint: err.hint || null,
             httpStatus: err.httpStatus ?? null, bytes: err.bytes ?? null, ms,
             source: site.url, checkedAt, sample: usedSample, stale: carried > 0, carriedOver: carried,
             ...(cd ? {
               /* v4.8.2 — 차단이 아닌 실패라도 err.cooldownMs 가 있으면 그만큼 쉰다(브라우저/playwright 없음 → 90분) */
-              cooldownUntil: blocked
+              cooldownUntil: backoffErr
                 ? new Date(Date.parse(checkedAt) + blockBackoffMs(cd, streak)).toISOString()
                 : (Number(err.cooldownMs) > 0 ? new Date(Date.parse(checkedAt) + Number(err.cooldownMs)).toISOString() : null),
               lastOkAt: prevSt?.lastOkAt || (prevSt?.ok ? prevSt.checkedAt : null) || null,
