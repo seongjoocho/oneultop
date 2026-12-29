@@ -3,11 +3,11 @@ setlocal EnableExtensions
 cd /d "%~dp0.."
 
 rem ============================================================
-rem  Oneultop - ALL 27 sites collection + GitHub push (feed branch)
+rem  Oneultop - ALL 28 sites collection + GitHub push (feed branch)
 rem  Sites: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien,
 rem         bobaedream, instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu,
 rem         teamblind, etoland, coolenjoy, damoang, eomisae, quasarzone, todayhumor,
-rem         geeknews, okky, remember, arcalive, dealbada
+rem         geeknews, okky, remember, arcalive, dealbada, dcinside
 rem  1) git pull --ff-only origin main   (code only - main is never pushed)
 rem  2) git fetch origin feed + restore origin/feed:app/data/feed.json as seed
 rem  3) node collector/collect.mjs --delay=0 --no-samples   (all sites, default/all mode)
@@ -22,6 +22,8 @@ rem        Outside Korea they are blocked (403/timeout) and the collector marks 
 rem  NOTE: v4.6.6 adds remember (community.rememberapp.co.kr/main, __NEXT_DATA__ 45 posts). Node fetch gets 403
 rem        Cloudflare block page and falls back to curl once (same URL, 200).
 rem  NOTE: v4.8.4 adds arcalive (arca.live/b/live best live) and dealbada (dealbada.com deal_domestic hotdeal).
+rem  NOTE: v4.8.5 adds dcinside (gall.dcinside.com/board/lists/?id=dcbest best of dc). Node fetch gets 403
+rem        Cloudflare challenge and falls back to curl once (same URL, 200).
 rem        remember now collects best_posts 20 regardless of commentCount (recommendation/new posts still cc==0).
 rem  NOTE: --no-samples is the collector default now - live feed never shows sample cards.
 rem        fmkorea has a built-in cooldown (60 min after success, 60->120 min backoff on 435).

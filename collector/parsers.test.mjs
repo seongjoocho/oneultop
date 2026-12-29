@@ -37,6 +37,7 @@ import {
   parseRemember,
   parseArcalive,
   parseDealbada,
+  parseDcinside,
   isDomesticBlockError,
   looksChallengePage,
   domesticCurlArgs,
@@ -699,9 +700,9 @@ test('v4.5.9 이토랜드 HIT: 목록 li 파싱 + ★성인·약후 하드 필�
   assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category)));
 });
 
-test('v4.5.9 성인·NSFW 필터: 표시어 24개(꼴은 꼴림·꼴려 활용형만 + v4.8.1 빈유·러브호텔·AV + v4.8.4 창녀·치마속) 모두 잡고, 일반 제목은 통과 (App Store 1.2)', () => {
-  const words = ['약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G컵', '노출', '야짤', '야동', '몸매', '비키니', '가슴', '골반', '란제리', '속옷', '빈유', '러브호텔', 'AV배우', 'AV 딸롱', '창녀', '치마속'];
-  assert.equal(NSFW_ADULT_WORDS.length, 24);
+test('v4.5.9 성인·NSFW 필터: 표시어 26개(꼴은 꼴림·꼴려 활용형만 + v4.8.1 빈유·러브호텔·AV + v4.8.4 창녀·치마속 + v4.8.5 은꼴·거유) 모두 잡고, 일반 제목은 통과 (App Store 1.2)', () => {
+  const words = ['약후', 'ㅇㅎ', '후방', '19금', '성인', '그라비아', '자위', '섹시', 'G컵', '노출', '야짤', '야동', '몸매', '비키니', '가슴', '골반', '란제리', '속옷', '빈유', '러브호텔', 'AV배우', 'AV 딸롱', '창녀', '치마속', '은꼴', '거유'];
+  assert.equal(NSFW_ADULT_WORDS.length, 26);
   assert.ok(NSFW_ADULT_RE instanceof RegExp);
   for (const w of words) assert.equal(isAdultNsfw(`오늘의 글 ${w} 입니다`), true, `필터 누락: ${w}`);
   assert.equal(isAdultNsfw('G 컵 산타'), true); // 띄어쓰기 변형
@@ -858,20 +859,21 @@ test('v4.6.0 오늘의유머: table.table_list — 광고 행 제외 · 게시�
 
 /* ─────────────────────────── v4.6.0 국내 IP 전용 5곳 — 해외 IP 차단은 skipped(건너뜀)로 직전 수집분 유지 ─────────────────────────── */
 
-test('v4.8.4 사이트 정의 27곳: 신규 아카라이브·딜바다는 끝에 추가 · 리멤버는 베스트글 20건 수집으로 allowEmpty 제거', () => {
+test('v4.8.5 사이트 정의 28곳: 신규 디시인사이드는 끝에 추가 · 아카라이브·딜바다 그대로 · 리멤버는 베스트글 20건 수집으로 allowEmpty 제거', () => {
   const sites = buildSites();
-  assert.equal(sites.length, 27);
+  assert.equal(sites.length, 28);
   assert.deepEqual(sites.map((s) => s.id), [
     'fmkorea', 'dogdrip', 'ruliweb', 'theqoo', 'natepann', 'ppomppu', 'clien', 'bobaedream', 'instiz', 'mlbpark',
     'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'teamblind', 'etoland',
     'coolenjoy', 'damoang', 'eomisae', 'quasarzone', 'todayhumor',
-    'geeknews', 'okky', 'remember', 'arcalive', 'dealbada',
+    'geeknews', 'okky', 'remember', 'arcalive', 'dealbada', 'dcinside',
   ]);
   const byId = Object.fromEntries(sites.map((s) => [s.id, s]));
   assert.equal(byId.coolenjoy.group, 'hotdeal');
   assert.equal(byId.quasarzone.group, 'hotdeal');
   assert.equal(byId.dealbada.group, 'hotdeal');
   assert.equal(byId.arcalive.group, 'humor');
+  assert.equal(byId.dcinside.group, 'humor');
   for (const id of ['damoang', 'eomisae', 'todayhumor', 'geeknews', 'okky', 'remember']) assert.equal(byId[id].group, 'humor');
   for (const id of ['coolenjoy', 'damoang', 'eomisae', 'todayhumor']) {
     assert.equal(byId[id].skipOnBlock, true, `${id} skipOnBlock`);
@@ -905,6 +907,13 @@ test('v4.8.4 사이트 정의 27곳: 신규 아카라이브·딜바다는 끝에
   assert.equal(byId.dealbada.skipOnBlock, undefined, 'dealbada skipOnBlock 없음');
   assert.equal(typeof byId.arcalive.collect, 'function');
   assert.equal(typeof byId.dealbada.collect, 'function');
+  // v4.8.5 신규 1곳 — 디시인사이드(실시간 베스트 · humor) · 1~3페이지 · 해외 IP Node fetch 403 챌린지 → curl 1회 폴백
+  assert.equal(byId.dcinside.url, 'https://gall.dcinside.com/board/lists/?id=dcbest');
+  assert.equal(byId.dcinside.name, '디시인사이드');
+  assert.equal(byId.dcinside.short, '디시');
+  assert.equal(byId.dcinside.pages, 3);
+  assert.equal(byId.dcinside.skipOnBlock, undefined, 'dcinside skipOnBlock 없음');
+  assert.equal(typeof byId.dcinside.collect, 'function');
   assert.equal(byId.geeknews.pages, 3);
   assert.equal(byId.geeknews.skipOnBlock, undefined, 'geeknews skipOnBlock 없음');
   for (const id of ['okky', 'remember']) {
@@ -914,7 +923,7 @@ test('v4.8.4 사이트 정의 27곳: 신규 아카라이브·딜바다는 끝에
   assert.equal(typeof byId.geeknews.collect, 'function');
   assert.equal(typeof byId.okky.collect, 'function');
   assert.equal(typeof byId.remember.collect, 'function');
-  // 2026-12-29 — 리멤버 베스트글 20건을 댓글 유무와 관계없이 수집하게 되어 정상 0건 예외(allowEmpty)가 필요 없어졌다 (27곳 모두 없음)
+  // 2026-12-29 — 리멤버 베스트글 20건을 댓글 유무와 관계없이 수집하게 되어 정상 0건 예외(allowEmpty)가 필요 없어졌다 (28곳 모두 없음)
   assert.ok(sites.every((s) => s.allowEmpty === undefined));
   // 기존 17곳은 skipOnBlock 없음 (해외 IP 차단을 기존 실패/쿨다운 방식 그대로)
   assert.ok(sites.slice(0, 17).every((s) => s.skipOnBlock === undefined));
@@ -1302,4 +1311,71 @@ test('v4.8.4 딜바다 국내핫딜: 그누보드 td_subject 행 — 분류·댓
   const adult = '<div class="tbl_head01"><table><tbody><tr><td class="td_subject"><a href="//www.dealbada.com/bbs/board.php?bo_table=deal_domestic&amp;wr_id=1">야동 파는 곳</a></td><td class="td_cate">기타</td><td class="td_date">12-29</td><td class="td_num">10</td><td class="td_num_g"><span>1</span> / <span>0</span></td></tr></tbody></table></div>';
   assert.deepEqual(parseDealbada(adult), []);
   assert.deepEqual(parseDealbada('<html><body>no list</body></html>'), []);
+});
+
+/* ─────────────────────────── v4.8.5 신규: 디시인사이드 실시간 베스트 ─────────────────────────── */
+
+test('v4.8.5 디시인사이드 실시간 베스트: us-post 행 — 설문·AD·공지 제외 · [갤러리] category 분리 · 제목/댓글/조회/추천/작성시각 · ★성인·NSFW 하드 필터 · 민감 분류', () => {
+  const items = parseDcinside(fixture('dcinside-dcbest.html'));
+  // 픽스처는 설문 1 · AD 1 · 공지(30638) 1 + 게시글 7행 — 공지·설문·AD 는 빠지고,
+  // 성인·NSFW 제목 2행(497526 은꼴 · 497401 거유)은 하드 필터로 빠져 5건이 남는다.
+  assert.deepEqual(items.map((it) => it.id), [
+    'dcinside-497577', 'dcinside-497574', 'dcinside-497572', 'dcinside-497448', 'dcinside-497308',
+  ]);
+  const first = items[0];
+  assert.equal(first.site, 'dcinside');
+  assert.equal(first.title, '현빈 부럽노');
+  assert.equal(first.url, 'https://gall.dcinside.com/board/view/?id=dcbest&no=497577');
+  assert.equal(first.comments, 19);
+  assert.equal(first.views, 837);
+  assert.equal(first.votes, 2);
+  assert.equal(first.time, '2026-12-30 00:01:02'); // td.gall_date title (KST)
+  assert.equal(first.category, '기갤'); // <strong>[기갤]</strong> → 괄호 뗀 갤러리 약칭
+  assert.equal(first.sensitive, undefined);
+
+  const info = items.find((it) => it.id === 'dcinside-497574');
+  assert.equal(info.title, '(정보)나는 점주다, 6.6만 조회수 점주 폐업');
+  assert.equal(info.category, '백갤');
+  assert.equal(info.comments, 14);
+  assert.equal(info.views, 979);
+  assert.equal(info.votes, 34);
+  assert.equal(info.time, '2026-12-29 23:56:04');
+
+  // 썸네일 div · 아이콘 em 을 빼고 제목의 따옴표를 그대로 살린다
+  const quoted = items.find((it) => it.id === 'dcinside-497572');
+  assert.equal(quoted.title, '싱글벙글 백종원선생님식 "소고기 전문점" 너비아니');
+  assert.equal(quoted.category, '싱갤');
+  assert.equal(quoted.comments, 80);
+  assert.equal(quoted.views, 9770);
+  assert.equal(quoted.votes, 65);
+
+  // 정치·민감 분류 — classifySensitive
+  const politics = items.find((it) => it.id === 'dcinside-497448');
+  assert.equal(politics.sensitive, true);
+  assert.equal(politics.sensitiveKind, 'politics');
+  // 3페이지 행: 빈 <div class="thumimg thumimg3"></div> 변형도 제목이 깨지지 않는다
+  const thumimg3 = items.find((it) => it.id === 'dcinside-497308');
+  assert.equal(thumimg3.title, '초등학생들도 시국선언');
+  assert.equal(thumimg3.category, '미갤');
+  assert.equal(thumimg3.sensitive, true);
+  assert.equal(thumimg3.sensitiveKind, 'politics');
+  assert.equal(thumimg3.url, 'https://gall.dcinside.com/board/view/?id=dcbest&no=497308');
+
+  // 설문 · AD · 공지 행은 들어오지 않는다
+  assert.ok(!items.some((it) => it.id === 'dcinside-30638'), '공지 행이 남음');
+  assert.ok(items.every((it) => !/열애설이 터져도|실시간베스트 갤러리 이용 안내/.test(it.title)));
+  // 성인·NSFW 하드 제외 (은꼴 · 거유)
+  assert.ok(!items.some((it) => it.title.includes('은꼴')), '성인 제목(은꼴)이 남음');
+  assert.ok(!items.some((it) => it.title.includes('거유')), '성인 제목(거유)이 남음');
+  assert.ok(items.every((it) => !isAdultNsfw(it.title, it.category || '')), '성인·NSFW 표시어가 남음');
+  assert.equal(isAdultNsfw('은꼴은꼴 흰티는 왜 젖으면 속이 비칠까?'), true);
+  assert.equal(isAdultNsfw('오들오들 거유에 넘어가면 안되는 이유'), true);
+
+  assert.ok(items.every((it) => /^dcinside-\d+$/.test(it.id)));
+  assert.ok(items.every((it) => /^https:\/\/gall\.dcinside\.com\/board\/view\/\?id=dcbest&no=\d+$/.test(it.url)));
+  assert.ok(items.every((it) => !/[_?&]page=|_dcbest/.test(it.url)));
+  assert.ok(items.every((it) => it.comments != null && it.views != null && it.votes != null && it.time != null));
+  assert.ok(items.every((it) => /^\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}$/.test(it.time)));
+  assert.ok(items.every((it) => it.category && it.title.length >= 2 && !looksGarbled(it.title) && !/^\[[^\]]+\]/.test(it.title)));
+  assert.deepEqual(parseDcinside('<html><body>no list</body></html>'), []);
 });

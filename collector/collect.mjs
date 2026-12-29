@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 27개 커뮤니티 통합 수집기 (v4.8.4)
+ * 오늘의탑 — 28개 커뮤니티 통합 수집기 (v4.8.5)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
@@ -15,10 +15,11 @@
  *            추천글·새글피드는 기존처럼 댓글 0개 글만 수집한다(댓글 로그인 벽은 베스트글 원문·댓글 수 표시에는 영향 없음)
  *        · 아카라이브(v4.8.4 · arca.live/b/live '베스트 라이브' — 채널별 추천 많은 글 모음, 1~3페이지 = 약 80건 · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)
  *        · 딜바다(v4.8.4 · dealbada.com 국내핫딜 deal_domestic 1~3페이지 = 약 45건 · 핫딜)
+ *        · 디시인사이드(v4.8.5 · gall.dcinside.com/board/lists/?id=dcbest 실시간 베스트 — 여러 갤러리 인기글, 1~3페이지 = 약 100건(상한 80) · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)
  *        (보류: 알구몬 — 봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
- * 출력 : ../app/data/feed.json  (+ 27곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
+ * 출력 : ../app/data/feed.json  (+ 28곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
- * 실행 : node collect.mjs            (27곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
+ * 실행 : node collect.mjs            (28곳 전부, 사이트 간 1.5~2초 딜레이, 요청 타임아웃 15초)
  *        node collect.mjs --only=dogdrip,theqoo
  *        node collect.mjs --out=../app/data/feed.json --delay=1500
  *
@@ -77,7 +78,7 @@ function parseArgs(argv) {
 const OPTS = parseArgs(process.argv.slice(2));
 if (OPTS.help) {
   console.log(`오늘의탑 수집기 사용법
-  node collect.mjs                      27개 사이트 전체 수집 → ../app/data/feed.json
+  node collect.mjs                      28개 사이트 전체 수집 → ../app/data/feed.json
   (v4.6.1: 사이트당 상한 80건 · 안전한 공개 목록은 1~3페이지를 1.0~1.5초 간격으로 순차 요청)
   node collect.mjs --only=dogdrip,theqoo  지정한 사이트만 수집
   node collect.mjs --out=경로/feed.json   출력 경로 변경
@@ -88,14 +89,15 @@ if (OPTS.help) {
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
            instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland,
            coolenjoy, damoang, eomisae, quasarzone, todayhumor, geeknews, okky, remember,
-           arcalive, dealbada
+           arcalive, dealbada, dcinside
   (보류: algumon — 봇 차단으로 수집 목록에서 제외. 파서는 코드에 보존)
   (v4.6.0 쿨엔조이·다모앙·어미새·오늘의유머는 국내 IP 전용 — 해외 IP 차단은 skipped:true 로 건너뜀)
   (v4.8.3 퀘이사존은 화면 밖 Chrome/Edge 브라우저로 1회 1페이지 — 성공 후 120분 · 챌린지/오류 120→240분 백오프)
   (v4.6.2 긱뉴스·OKKY 는 해외 IP 에서도 200 — 긱뉴스는 공식 Atom RSS, OKKY 는 홈 SSR '오늘의 인기글' TODAY_BEST)
   (v4.6.6 리멤버 커뮤니티 — 해외 IP 200 · /main SSR __NEXT_DATA__ 베스트글·추천글·새글피드)
   (v4.8.4 아카라이브 — arca.live/b/live 베스트 라이브 1~3페이지 · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)
-  (v4.8.4 딜바다 — www.dealbada.com 국내핫딜 1~3페이지 · 핫딜)`);
+  (v4.8.4 딜바다 — www.dealbada.com 국내핫딜 1~3페이지 · 핫딜)
+  (v4.8.5 디시인사이드 — gall.dcinside.com/board/lists/?id=dcbest 실시간 베스트 1~3페이지 · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)`);
   process.exit(0);
 }
 
@@ -1391,6 +1393,8 @@ const NSFW_ADULT_WORDS = [
   '빈유', '러브호텔', 'AV\\s*(?:배우|딸롱|여배우)',
   // v4.8.4 — 아카라이브 베스트 라이브 실측에서 나온 명백한 성인·성적 표현(창녀·치마속) 추가
   '창녀', '치마속',
+  // v4.8.5 — 디시인사이드 실시간 베스트 실측에서 나온 명백한 성인·성적 표현(은꼴·거유) 추가
+  '은꼴', '거유',
 ];
 const NSFW_ADULT_RE = new RegExp(NSFW_ADULT_WORDS.join('|'), 'i');
 function isAdultNsfw(...parts) {
@@ -2314,6 +2318,80 @@ function parseDealbada(html) {
   return dedupe(items);
 }
 
+/* ─────────────────────────── v4.8.5 신규: 디시인사이드 실시간 베스트 ─────────────────────────── */
+
+/**
+ * 디시인사이드 실시간 베스트 (gall.dcinside.com/board/lists/?id=dcbest) — 여러 갤러리 인기글 모음 (group: humor)
+ * - 2026-12-30 비로그인 HTML 실측: 1페이지 49건(설문·AD·공지 3행 제외) · 2페이지 50건 · 3페이지 50건.
+ *   설문(`gall_num` 설문) · AD(`gall_num` AD) · 공지(`data-type="icon_notice"`) 행은 `us-post` 클래스가 없어 제외된다.
+ * - 게시글 행 `<tr class="ub-content us-post thum" data-no="497577" data-type="icon_btimebest">`:
+ *   · `data-no` = 글번호
+ *   · `td.gall_tit > a[href="/board/view/?id=dcbest&no=<번호>&_dcbest=1&page=N"]` 안:
+ *     `<div class="thumimg ...">`(썸네일) · `<em class="icon_img ...">`(아이콘) · `<strong>[기갤]</strong>`(갤러리 말머리) 를 뺀 나머지가 제목
+ *   · 같은 td 안 `a.reply_numbox > span.reply_num` `[19]` = 댓글 수 (없으면 0)
+ *   · `td.gall_date title="2026-12-30 00:01:02"` = 작성 시각 (KST)
+ *   · `td.gall_count` = 조회수 · `td.gall_recommend` = 추천수
+ *   · `<strong>[기갤]</strong>` → `category` (괄호 뗀 갤러리 약칭)
+ * - 링크는 https://gall.dcinside.com/board/view/?id=dcbest&no=<번호> (목록의 `_dcbest`·`page` 쿼리 제거)
+ * - 성인·NSFW 표시 글은 isAdultNsfw(제목, 갤러리) 로 하드 제외 (App Store 1.2) · classifySensitive 민감 분류
+ * - 해외 IP Node fetch 는 HTTP 403 Cloudflare 챌린지("Just a moment...") → fetchText 의 curl 1회 폴백으로 200.
+ */
+function parseDcinside(html) {
+  const src = String(html);
+  const items = [];
+  const seen = new Set();
+  const trRe = /<tr\b([^>]*)>([\s\S]*?)<\/tr>/gi;
+  let m;
+  while ((m = trRe.exec(src))) {
+    const attrs = m[1];
+    const row = m[2];
+    const cls = (attrs.match(/class\s*=\s*"([^"]*)"/i) || [])[1] || '';
+    if (!/\bus-post\b/i.test(cls)) continue; // 공지(icon_notice) · 설문 · AD 행 제외
+    const noM = attrs.match(/data-no\s*=\s*"(\d+)"/i);
+    if (!noM) continue;
+    const id = noM[1];
+    if (seen.has(id)) continue;
+
+    const titM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\bgall_tit\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    if (!titM) continue;
+    const titCell = titM[1];
+    const aM = titCell.match(/<a\b[^>]*href\s*=\s*"([^"]*\/board\/view\/[^"]*)"[^>]*>([\s\S]*?)<\/a>/i);
+    if (!aM) continue;
+    const href = decodeEntities(aM[1]);
+    if (!/[?&]no=\d+/.test(href)) continue;
+    let inner = aM[2]
+      .replace(/<div\b[^>]*class\s*=\s*"[^"]*\bthumimg\b[^"]*"[^>]*>[\s\S]*?<\/div>/gi, ' ')
+      .replace(/<em\b[^>]*class\s*=\s*"[^"]*\bicon_img\b[^"]*"[^>]*>[\s\S]*?<\/em>/gi, ' ');
+    const galM = inner.match(/<strong\b[^>]*>\s*\[([^\]]{1,20})\]\s*<\/strong>/i);
+    const category = galM ? cleanText(galM[1]) || null : null;
+    if (galM) inner = inner.replace(galM[0], ' ');
+    const title = cleanText(inner).slice(0, 160);
+    if (!title || title.length < 2 || looksGarbled(title)) continue;
+
+    if (isAdultNsfw(title, category || '')) continue;               // ★ 성인·NSFW 하드 필터 (App Store 1.2)
+    const sensitiveKind = classifySensitive(title, category || '');
+
+    const repM = titCell.match(/<span\b[^>]*class\s*=\s*"[^"]*\breply_num\b[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
+    const dateM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\bgall_date\b[^"]*"[^>]*title\s*=\s*"([^"]+)"/i);
+    const viewM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\bgall_count\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    const recM = row.match(/<td\b[^>]*class\s*=\s*"[^"]*\bgall_recommend\b[^"]*"[^>]*>([\s\S]*?)<\/td>/i);
+    seen.add(id);
+    items.push({
+      id: `dcinside-${id}`,
+      site: 'dcinside',
+      title,
+      url: `https://gall.dcinside.com/board/view/?id=dcbest&no=${id}`,
+      comments: repM ? toInt(cleanText(repM[1])) : 0,
+      views: viewM ? toInt(cleanText(viewM[1])) : null,
+      votes: recM ? toInt(cleanText(recM[1])) : null,
+      time: dateM ? decodeEntities(dateM[1]).trim() || null : null,
+      category,
+      ...(sensitiveKind ? { sensitive: true, sensitiveKind } : {}),
+    });
+  }
+  return dedupe(items);
+}
+
 /**
  * 다모앙 자유게시판 (damoang.net/free) — 해외 IP는 Cloudflare 챌린지로 막혀
  * 한국 IP(갤럭시북)에서만 수집된다. 마크업이 바뀌어도 동작하도록
@@ -3109,6 +3187,20 @@ function buildSites() {
         return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}&page=${p}`), fetchPage: (u) => fetchText(u), parse: parseDealbada });
       },
     },
+    /* ── v4.8.5 신규: 디시인사이드 실시간 베스트(dcbest · humor) ── */
+    {
+      id: 'dcinside',
+      name: '디시인사이드',
+      short: '디시',
+      group: 'humor',
+      // 실시간 베스트 — 여러 갤러리 인기글 모음(1~3페이지 · 상한 80). 공지·설문·AD·성인·NSFW 글은 파서에서 제외.
+      url: 'https://gall.dcinside.com/board/lists/?id=dcbest',
+      pages: 3,
+      async collect() {
+        // 해외 IP 에서 Node fetch 는 HTTP 403 Cloudflare 챌린지 → fetchText 가 curl 로 같은 URL 을 1회 더 요청해 200 을 받는다.
+        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}&page=${p}`), fetchPage: (u) => fetchText(u), parse: parseDcinside });
+      },
+    },
   ];
 }
 
@@ -3475,6 +3567,7 @@ export {
   parseRemember,
   parseArcalive,
   parseDealbada,
+  parseDcinside,
   isDomesticBlockError,
   looksChallengePage,
   domesticCurlArgs,

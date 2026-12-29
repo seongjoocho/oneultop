@@ -107,6 +107,7 @@ export const SITE_DEFAULT_TOPIC = Object.freeze({
   natepann: 'love', '82cook': 'family', eomisae: 'food',
   geeknews: 'tech', okky: 'tech',
   arcalive: 'tech',   // v4.8.4 — 게임·애니 채널이 대부분인 베스트 라이브
+  dcinside: 'humor', // v4.8.5 — 여러 갤러리 인기글을 모은 실시간 베스트
 });
 
 /* ── 보드(category) 성향: 사이트 기본값보다 우선 ─────────────────────────────────── */
