@@ -139,10 +139,38 @@ async function openLink(href) {
   }
 }
 
+/* ───────── v4.9 교차 프로모(오늘의쇼핑) — 앱에서는 iOS 만 App Store 상품 페이지로 ─────────
+   · iOS: href 를 apps.apple.com 상품 페이지로 바꾸고, 탭하면 window.open('_blank') →
+     Capacitor iOS 가 UIApplication.shared.open 으로 넘겨 시스템이 App Store 앱(「열기/받기」)을 바로 연다
+   · Android: 오늘의쇼핑 Android 버전은 아직 스토어 출시 전이라 웹으로 연다 (openLink)
+   · 웹: href 그대로 (oneulshopping-app.vercel.app · ?utm_source=oneultop&utm_medium=cross_ribbon) */
+const CROSS_STORE_URL = 'https://apps.apple.com/kr/app/id6851916770';
+function initCrossRibbon() {
+  if (platform !== 'ios') return;
+  const ribbon = document.getElementById('crossRibbon');
+  if (ribbon) ribbon.href = CROSS_STORE_URL;
+}
+function openCrossLink(href) {
+  if (platform === 'ios') {
+    try {
+      window.open(href, '_blank'); // Capacitor iOS: createWebViewWith → UIApplication.shared.open → App Store 앱
+      return;
+    } catch (err) { console.warn('[오늘의탑] App Store 열기 실패, 링크로 폴백', err); }
+  }
+  openLink(href);
+}
+
 document.addEventListener('click', (e) => {
   if (e.target.closest('[data-ot-privacy-options]')) {
     e.preventDefault();
     showPrivacyOptions().catch((err) => console.warn('[오늘의탑] 광고 설정 열기 실패', err));
+    return;
+  }
+  const cross = e.target.closest('a[data-cross-link]');
+  if (cross) {
+    e.preventDefault();
+    e.stopPropagation();
+    openCrossLink(cross.href);
     return;
   }
   const link = e.target.closest('a[data-action="open"], a[data-ot-link]');
@@ -199,6 +227,7 @@ function handleBack() {
 document.addEventListener('DOMContentLoaded', () => {
   new MutationObserver(decorateFeed).observe(document.getElementById('feed'), { childList: true });
   decorateFeed();
+  initCrossRibbon();
   if (!Capacitor.isNativePlatform()) return;
 
   /* v4.6.3 — 예전에는 SystemBarsStyle.Light 를 1회만 호출해 앱 다크에서 상태줄 아이콘이 묻혔음.

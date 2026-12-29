@@ -1273,6 +1273,8 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  /* v4.9 — 오버레이가 iOS 안전영역(상태바·다이내믹 아일랜드)을 침범하지 않게 상단 여백 확보 */
+  padding-top: env(safe-area-inset-top, 0px);
   background: rgba(15, 23, 42, 0);
   -webkit-backdrop-filter: blur(0px);
   backdrop-filter: blur(0px);
@@ -1287,11 +1289,15 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
 .sheet {
   width: 100%;
   max-width: 480px;
-  max-height: calc(100dvh - 36px);
+  /* v4.9 — iOS 상태바·다이내믹 아일랜드 상단 잘림 수정: 하단 정렬 시트라 max-height 에서 safe-area-inset-top 을 빼면
+     시트 상단(그랩·제목·× 닫기 44px 탭 영역)이 안전영역 아래로 내려온다 (iPhone Air: 100dvh-36px → top 36px → 95px) */
+  max-height: calc(100dvh - 36px - env(safe-area-inset-top, 0px));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   border-radius: 24px 24px 0 0;
   background: #FFFFFF;
-  padding: 10px 20px calc(16px + env(safe-area-inset-bottom));
+  padding: 14px 20px calc(16px + env(safe-area-inset-bottom));
   box-shadow: 0 -12px 40px rgba(15, 23, 42, 0.2);
   transform: translateY(36px);
   opacity: 0;
@@ -3763,8 +3769,10 @@ html[data-theme="dark"] .cross-ribbon { background: var(--accent-tint); }
 @media (max-width: 459px) {
   .cross-ribbon-sub { display: none; }
 }
-/* 네이티브 앱(ot-app)은 외부 링크 브리지 밖의 교차 프로모를 띄우지 않는다 (native.js 는 data-action="open"·약관 링크만 가로챔) */
-html.ot-app .cross-wrap { display: none; }
+/* v4.9 — 네이티브 앱(ot-app)에서도 교차 프로모 필을 표시한다.
+   앱에서는 native.js 가 a[data-cross-link] 클릭을 가로채 iOS 는 App Store 상품 페이지를 시스템으로 열고(window.open),
+   Android·웹은 웹으로 연다 (href 자체도 iOS 앱에서 App Store URL 로 분기) */
+html.ot-app .cross-wrap { display: flex; }
 
 /* ============================================================
    오늘의탑 v4.6.1 — 분할 렌더 '더 보기' 버튼
@@ -3814,25 +3822,28 @@ html[data-theme="dark"] .feed-more:active, html[data-theme="dark"] .feed-more.is
   right: calc(max(16px, calc(50vw - var(--maxw) / 2 + 16px)) - 3px);
 }
 
-/* ── 2) 하단 독: 큰 글씨에도 높이 auto · 탭 flex · 라벨 clamp + 말줄임 ── */
+/* ── 2) 하단 독: 큰 글씨에도 높이 auto · 탭 4칸 균등 grid · 라벨 clamp + 말줄임 ──
+   v4.9 — iPhone Air 실기기 비율 수정: 홈 인디케이터 안전영역을 dock 바깥 여백(bottom)으로 되돌리고
+   padding-bottom 에서 safe-area 를 뺐다. 이전에는 bottom:6px + padding-bottom:calc(6px + inset) 라
+   104px 캡슐 안에 56px 탭이 위로 붙어 아래 40px 이 비어 비율이 어긋났다 (수정 후 70px 캡슐 · top 위치 동일) */
 .dock {
-  bottom: 6px;
+  bottom: calc(6px + env(safe-area-inset-bottom, 0px));
   width: calc(100% - 32px);
   max-width: 480px;
   height: auto;
-  padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+  padding: 6px 8px;
 }
 .ad-banner {
   max-width: 480px;
 }
 .tabbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   align-items: stretch;
   min-height: 56px;
   height: auto;
 }
 .tabbar > .tab {
-  flex: 1 1 0;
   min-width: 0;
   min-height: 48px;
   height: auto;
