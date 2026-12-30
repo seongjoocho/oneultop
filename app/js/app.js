@@ -1,5 +1,6 @@
 /* ============================================================
    오늘의탑 v4.9 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.9.2 (2026-12-30): 1.3.2 통합 패치 — 앱스토어 리뷰 유도(설정 시트 하단 링크 + 3번째 방문·저장 1회/글 10개 열람 1회 배너 · Android 숨김) · ?v=483 · app.js ?v=486
    - v4.9.1 (2026-12-30): QA 통합 패치 — 커뮤니티 시트 건수=전체 피드 보유 기준(급상승 정렬 0건 오해 제거) · '지금 화제' 칩 줄 페이드 마스크
            · 새 글 pill 999+ 누적(seen 500개 절단) 수정 · '이전 목록이에요'=실패/3시간 이상 오래된 피드에만 · 교차 리본 모바일 '22곳' 유지
            · styles.css ?v=482 · app.js ?v=485
@@ -124,6 +125,8 @@ const normalizeSortMode = (v) => { const s = LEGACY_SORT[v] || v; return SORT_MO
 const LAST_VIEW_KEY = 'oneultop.lastView.v1';
 const SAVED_UNREAD_KEY = 'oneultop.savedUnread.v1';
 const TOPIC_TIP_KEY = 'oneultop.topicTipShown.v1';
+const REVIEW_KEY = 'oneultop.review.prompt.v1';   // v4.9.2 — 앱스토어 리뷰 유도 1회 가드
+const REVIEW_URL = 'https://apps.apple.com/kr/app/id6851751349?action=write-review';
 const LAST_TABS = ['all', 'humor', 'hotdeal', 'saved'];
 
 /* v4.5.8 — 링크 딥링크: ?tab=(all·humor·hotdeal) · ?sort=(popular·rising·latest) · 해시(#tab=…&sort=…)도 동일 */
@@ -359,6 +362,9 @@ const state = {
   feedKey: '',                // 탭·칩·정렬·필터·피드 갱신이 바뀌면 feedLimit 를 60으로 되돌린다
 };
 
+let reviewRec = null;               // v4.9.2 — { visits, saves, views, shown, shownAt, action }
+let reviewPromptActive = false;     // 배너 표시 중 상태(reviewRec.shown=true 가 영구 1회 가드)
+
 /* 좌우 스와이프·당겨서 새로고침이 공유하는 터치 축 잠금 상태 (v3.3.1 Axis Lock) */
 const swipeNav = { locked: false, axis: null, ptrAllowed: false, springTimer: null };
 
@@ -441,6 +447,83 @@ function storageSet(key, value) {
   } catch {
     return false;
   }
+}
+
+/* ───────────── v4.9.2 앱스토어 리뷰 유도 (설정 링크 + 영구 1회 배너) ───────────── */
+
+function reviewIsAndroid() {
+  return document.documentElement.classList.contains('ot-platform-android');
+}
+function loadReviewRec() {
+  const raw = storageGet(REVIEW_KEY, null);
+  const r = raw && typeof raw === 'object' ? raw : {};
+  const num = (v) => (Number.isFinite(Number(v)) ? Math.max(0, Math.floor(Number(v))) : 0);
+  return {
+    visits: num(r.visits),
+    saves: num(r.saves),
+    views: num(r.views),
+    shown: !!r.shown,
+    shownAt: num(r.shownAt),
+    action: typeof r.action === 'string' ? r.action : '',
+  };
+}
+function saveReviewRec() { if (reviewRec) storageSet(REVIEW_KEY, reviewRec); }
+function reviewEligible() {
+  if (!reviewRec || reviewRec.shown) return false;
+  return (reviewRec.visits >= 3 && reviewRec.saves >= 1) || reviewRec.views >= 10;
+}
+function noteReviewSave() {
+  if (!reviewRec || reviewRec.shown || reviewIsAndroid()) return;
+  reviewRec.saves += 1;
+  saveReviewRec();
+  maybeShowReviewPrompt();
+}
+function noteReviewView() {
+  if (!reviewRec || reviewRec.shown || reviewIsAndroid()) return;
+  reviewRec.views += 1;
+  saveReviewRec();
+  maybeShowReviewPrompt();
+}
+function maybeShowReviewPrompt() {
+  if (!reviewEligible() || reviewIsAndroid()) return;
+  reviewRec.shown = true;
+  reviewRec.shownAt = Date.now();
+  saveReviewRec();
+  reviewPromptActive = true;
+  const box = el.reviewPrompt || $('reviewPrompt');
+  if (!box) return;
+  box.hidden = false;
+  requestAnimationFrame(() => { if (reviewPromptActive) box.classList.add('is-on'); });
+}
+function dismissReviewPrompt(action) {
+  reviewPromptActive = false;
+  const box = el.reviewPrompt || $('reviewPrompt');
+  if (box) { box.classList.remove('is-on'); box.hidden = true; }
+  if (reviewRec) { reviewRec.action = action || ''; saveReviewRec(); }
+}
+function initReviewPrompt() {
+  reviewRec = loadReviewRec();
+  if (reviewIsAndroid()) return;
+  if (!reviewRec.shown) {
+    reviewRec.visits += 1;   // 앱을 새로 열 때마다 1회 방문(영구 shown 이면 더 세지 않는다)
+    saveReviewRec();
+  }
+  document.querySelectorAll('a[data-review-link]').forEach((a) => { a.href = REVIEW_URL; });
+  el.reviewPrompt?.addEventListener('click', (e) => {
+    const t = e.target instanceof Element ? e.target : null;
+    if (!t) return;
+    if (t.closest('[data-review-later]')) {
+      haptic(6);
+      dismissReviewPrompt('later');
+      toast('리뷰는 설정에서 언제든 남길 수 있어요');
+      return;
+    }
+    if (t.closest('a[data-review-link]')) {
+      haptic(10);
+      dismissReviewPrompt('review');
+    }
+  });
+  setTimeout(maybeShowReviewPrompt, 1200);
 }
 
 /* v3.5 — 원문 링크 추적 파라미터 제거 (utm_* · ref · fbclid · gclid · igshid · si · mc_cid · mc_eid) */
@@ -2020,6 +2103,7 @@ function toggleBookmark(id) {
     state.savedUnread = true;
     storageSet(SAVED_UNREAD_KEY, true);
     toast('저장함에 담았어요');
+    noteReviewSave();
   }
   // v3.3 — 북마크 톡! 팝(1 → 1.22 → 1) + 색 채움 + 진동 8
   state.popBookmarkId = id;
@@ -2313,6 +2397,7 @@ function persistRead() {
 
 function markRead(id) {
   if (!id) return;
+  if (!state.readSet.has(id)) noteReviewView();   // v4.9.2 — 처음 읽은 글 10개면 리뷰 배너 조건
   if (state.readSet.has(id)) {
     const at = state.readOrder.indexOf(id);
     if (at >= 0) state.readOrder.splice(at, 1);
@@ -3285,6 +3370,9 @@ function openOnboarding(mode = 'settings') {
   const onbHideRow = el.onbHideSensitive?.closest('.onb-row');
   if (onbHideRow) onbHideRow.hidden = !isFirst;
 
+  /* v4.9.2 — 앱스토어 리뷰 버튼은 설정 모드에서만 보여 준다 */
+  if (el.reviewSec) el.reviewSec.hidden = isFirst;
+
   /* v3.2 — 글씨 크기·키워드·읽음 초기화는 설정 시트에서만, 커뮤니티 선택 위에 보여 준다 */
   if (el.setExtras) {
     el.setExtras.hidden = isFirst;
@@ -4206,6 +4294,8 @@ async function init() {
     'activeFilters', 'themeSheet', 'themeSheetSub', 'themeGrid',
     /* v4.5.3 */
     'savedTabDot',
+    /* v4.9.2 */
+    'reviewPrompt', 'reviewSec',
   ]) {
     el[id] = $(id);
   }
@@ -4328,6 +4418,7 @@ async function init() {
   bindSheetDrag();
   bindScrollFx();
   bindPressFeedback();
+  initReviewPrompt();
   state.tickTimer = setInterval(renderUpdatedAt, 60000);
 
   /* v4.6.4 — 콜드스타트 캐시/번들 선렌더(원격 3초 대기 제거) → 원격 도착 시 교체 */

@@ -29,7 +29,7 @@
   <link rel="icon" href="./icons/favicon-32.png" type="image/png" sizes="32x32">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <link rel="preload" href="./fonts/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="./css/styles.css?v=482">
+  <link rel="stylesheet" href="./css/styles.css?v=483">
 </head>
 <body>
   <!-- ───────── v3.6 「15점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · v4.3 탭하면 바로 스킵 · v4.5 15점) ───────── -->
@@ -206,6 +206,21 @@
       <svg class="bt-ico-down" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M6 13l6 6 6-6"/></svg>
     </button>
 
+    <!-- ───────── v4.9.2 앱스토어 리뷰 안내 (3번째 방문+저장 1회 또는 글 10개 열람 후 영구 1회) ───────── -->
+    <div class="review-prompt" id="reviewPrompt" role="region" aria-label="앱스토어 리뷰 안내" hidden>
+      <div class="review-prompt-head">
+        <span class="review-prompt-star" aria-hidden="true">★</span>
+        <span class="review-prompt-copy">
+          <strong>오늘의탑이 쓸모 있나요?</strong>
+          <span>짧은 별점 한 줄이 큰 힘이 돼요</span>
+        </span>
+      </div>
+      <div class="review-prompt-actions">
+        <button class="review-prompt-later" type="button" data-review-later>나중에</button>
+        <a class="review-prompt-go" href="https://apps.apple.com/kr/app/id6851751349?action=write-review" target="_blank" rel="noopener" data-review-link>리뷰 남기기</a>
+      </div>
+    </div>
+
     <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
     <!-- ───────── v4.8 주제 시트 (전체 + 주제 10개 + 기타 · 건수) ───────── -->
@@ -272,6 +287,12 @@
 
         <p class="onb-hint" id="onbHint" hidden>최소 1곳 이상 선택해 주세요</p>
 
+        <!-- v4.9.2 — 설정 시트 하단 앱스토어 리뷰 버튼(설정 모드에서만 노출) -->
+        <section class="set-sec review-sec" id="reviewSec" aria-label="앱스토어 리뷰" hidden>
+          <h3 class="set-h">오늘의탑이 도움이 되나요? <span class="set-h-sub">별점 한 줄이 큰 힘이 돼요</span></h3>
+          <a class="review-link" href="https://apps.apple.com/kr/app/id6851751349?action=write-review" target="_blank" rel="noopener" data-review-link>⭐ 앱스토어 리뷰 남기기</a>
+        </section>
+
         <!-- v3.2 — 설정 시트 전용: 화면 모드 · 글씨 크기 · 관심/차단 키워드 · 읽음 기록 초기화 -->
         <div class="set-extras" id="setExtras" hidden>
           <!-- v4.0 — 첫 화면에서 설정 시트로 이동한 정치·민감·욕설 글 숨기기 (기본 On 유지) -->
@@ -333,6 +354,7 @@
             <button class="read-reset" id="hiddenResetBtn" type="button">숨긴 글 모두 보이기</button>
             <span class="read-count" id="hiddenCount">숨긴 글이 없어요</span>
           </div>
+
         </div>
 
         <button class="onb-start" id="onbStart" type="button">저장하고 닫기</button>
@@ -341,6 +363,6 @@
     </div>
   </div>
 
-  <script type="module" src="./js/app.js?v=485"></script>
+  <script type="module" src="./js/app.js?v=486"></script>
 </body>
 </html>
