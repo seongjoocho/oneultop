@@ -1,5 +1,8 @@
 /* ============================================================
    오늘의탑 v4.9 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v4.9.1 (2026-12-30): QA 통합 패치 — 커뮤니티 시트 건수=전체 피드 보유 기준(급상승 정렬 0건 오해 제거) · '지금 화제' 칩 줄 페이드 마스크
+           · 새 글 pill 999+ 누적(seen 500개 절단) 수정 · '이전 목록이에요'=실패/3시간 이상 오래된 피드에만 · 교차 리본 모바일 '22곳' 유지
+           · styles.css ?v=482 · app.js ?v=485
    - v4.9: 교차 이동 리본(오늘의쇼핑 인기 랭킹 · 22곳 쇼핑몰 통합) — 앱(ot-app)에서도 표시 · iOS 앱은 App Store 상품 페이지로 분기(native.js)
            · 설정 시트 상단 safe-area-inset-top 잘림 수정 · 하단 독 4칸 균등 grid + safe-area 여백 정리 · ?v=484
    - v4.8.5: 28곳 라인업 — 디시인사이드(실시간 베스트 · humor) 추가
@@ -92,6 +95,7 @@ const THEME_KEY = 'oneultop.theme.v1';
 const SPLASH_KEY = 'oneultop.splash.seen.v1';
 const RECENT_MAX = 50;
 const HIDDEN_MAX = 500;
+const SEEN_MAX = 5000;   // v4.9.1 — 피드 전체(1,500+)를 본 기준으로 저장(옛 500개 절단이 999+ 오탐을 만들었다)
 const THEME_MODES = ['system', 'light', 'dark'];
 const THEME_DEFAULT = 'system';
 
@@ -299,6 +303,7 @@ const state = {
   tickTimer: null,
   seenIds: new Set(),
   seenInitialized: false,
+  seenLegacyTruncated: false, // v4.9.1 — 옛 저장본(500개 절단)을 첫 신선 로드에서 재기준화
   newIds: new Set(),
   lastFetchAt: 0,
   onboarded: false,
@@ -1073,7 +1078,7 @@ function writeCache(data) {
 }
 
 function persistSeen() {
-  storageSet(SEEN_KEY, [...state.seenIds].slice(-500));
+  storageSet(SEEN_KEY, [...state.seenIds].slice(-SEEN_MAX));
 }
 
 /** 새 피드를 반영하고, 마지막 확인 시점 대비 새 글 id를 모읍니다. */
@@ -1081,9 +1086,21 @@ function applyFeed(data, stale) {
   state.feed = data;
   state.usingStale = !!stale;
   const ids = data.items.map((it) => it.id);
+  const idSet = new Set(ids);
+  /* v4.9.1 — 지금 피드에 없는 새 글 id 는 pill 에서 제거 (캐시 스냅샷·원격 피드가 번갈아 바뀌며 누적되던 2,215건 같은 오탐 방지) */
+  if (state.newIds.size) for (const id of [...state.newIds]) if (!idSet.has(id)) state.newIds.delete(id);
   if (!state.seenInitialized) {
     state.seenIds = new Set(ids);
     state.seenInitialized = true;
+    persistSeen();
+    return;
+  }
+  /* v4.9.1 — 옛 저장본은 seen 을 500개로 잘라 저장해 피드(1,500+)의 나머지가 매번 '새 글'로 세어졌다.
+     첫 신선 로드에서 현재 피드 전체를 이미 본 기준으로 재설정해 999+ 오탐을 없앤다. */
+  if (state.seenLegacyTruncated) {
+    if (stale) return;
+    state.seenIds = new Set(ids);
+    state.seenLegacyTruncated = false;
     persistSeen();
     return;
   }
@@ -1833,8 +1850,13 @@ function render() {
   if (state.theme !== 'all' && !TOPIC_MAP[state.theme]) state.theme = 'all';
 
   renderUpdatedAt();
-  /* v4.5.5 — 정상 쿨다운으로 유지 중인 소스의 글은 '이전 목록' 배지에 반영하지 않는다 */
-  el.staleBadge.hidden = !(state.usingStale || items.some((it) => it.stale && !isHealthyCooldown(siteStatus(it.site))));
+  /* v4.9.1 — '이전 목록이에요' 는 전체 목록이 실제로 실패/오프라인/3시간 이상 오래된 경우에만.
+     한 소스(예: 백오프 중인 퀘이사존)의 stale 항목 때문에 정상 피드까지 배지가 붙던 문제 제거 —
+     그 소스의 개별 카드에는 계속 '이전' 메타가 붙는다. */
+  const feedUpdatedMs = Date.parse(data.meta?.updatedAt || '');
+  const feedIsOld = !Number.isFinite(feedUpdatedMs) || Date.now() - feedUpdatedMs >= OLD_SOURCE_MS;
+  const offlineNow = typeof navigator !== 'undefined' && navigator.onLine === false;
+  el.staleBadge.hidden = !(state.usingStale || feedIsOld || offlineNow);
 
   /* v4.4 — 헤더 aria-label·title 안의 커뮤니티·주제 필터명을 현재 선택에 맞춰 실시간 갱신 (v4.7 주제 + 커뮤니티) */
   const filterMeta = state.site === 'all' ? null : siteList().find((s) => s.id === state.site);
@@ -2070,6 +2092,7 @@ function acknowledgeNew(silent = false) {
   if (state.feed) {
     state.seenIds = new Set(state.feed.items.map((it) => it.id));
     state.seenInitialized = true;
+    state.seenLegacyTruncated = false;
     persistSeen();
   }
   updateNewPill();
@@ -2735,17 +2758,23 @@ function renderThemeGrid() {
 
 function renderSiteGrid() {
   const enabled = new Set(enabledSiteIds());
-  const { sites } = filterGroups();
+  /* v4.9.1 — 커뮤니티 시트 건수는 현재 정렬(급상승)·필터와 무관한 '전체 피드 보유 건수'.
+     급상승 정렬이 ΔH 없는 글을 빼 28곳 중 19곳이 0건으로 보이던 '고장 난 앱' 오해를 없앤다. */
+  const held = new Map();
+  let totalHeld = 0;
+  for (const it of state.feed?.items || []) {
+    held.set(it.site, (held.get(it.site) || 0) + 1);
+    totalHeld += 1;
+  }
   const cell = (id, name, n, off) => {
     const on = state.site === id;
     return `<button class="site-cell${on ? ' is-on' : ''}${n ? '' : ' is-zero'}" type="button" data-site-pick="${esc(id)}"${off ? ' data-off' : ''} aria-pressed="${on}"><span class="cell-name">${esc(name)}</span><span class="cell-count">${off ? '꺼짐' : `${n}<span class="sr-only">건</span>`}</span></button>`;
   };
   /* 28곳을 항상 모두 보여 준다 — 설정에서 끈 곳은 '꺼짐' 으로 표시 */
-  el.siteGrid.innerHTML = [cell('all', '전체', shownCountOf(sites, 'all'), false)]
-    .concat(siteList().map((s) => cell(s.id, s.name || s.short || s.id, shownCountOf(sites, s.id), !enabled.has(s.id)))).join('');
-  const on = state.theme !== 'all';
-  el.siteSheetSub.hidden = !on;
-  el.siteSheetSub.innerHTML = on ? `주제 <b>${esc(themeName())}</b> 안에서의 건수예요` : '';
+  el.siteGrid.innerHTML = [cell('all', '전체', totalHeld, false)]
+    .concat(siteList().map((s) => cell(s.id, s.name || s.short || s.id, held.get(s.id) || 0, !enabled.has(s.id)))).join('');
+  el.siteSheetSub.hidden = false;
+  el.siteSheetSub.textContent = '전체 피드 보유 건수예요';
 }
 
 function openFilterSheet(kind) {
@@ -4232,6 +4261,7 @@ async function init() {
     state.seenIds = new Set(seenRaw);
     state.seenInitialized = true;
     state.prevSeen = new Set(seenRaw); // v3.4 — 이전 방문까지 본 id (NEW 판정용 스냅샷)
+    state.seenLegacyTruncated = seenRaw.length === 500; // v4.9.1 — 옛 500개 절단 저장본 마이그레이션
   }
 
   /* v3.4 — 이전 열람 시각(lastSeenAt) 복원: 이 시각 이후 수집/게시된 글이 NEW.

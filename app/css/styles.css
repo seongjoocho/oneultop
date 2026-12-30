@@ -1756,10 +1756,11 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
   min-width: 0;
   overflow: hidden;
   flex-wrap: nowrap;
+  padding-right: 16px;   /* v4.9.1 — '전체 N개' 버튼 앞 끝 여유 */
   -webkit-overflow-scrolling: auto;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
-  mask-image: linear-gradient(to right, #000 calc(100% - 22px), transparent);
+  -webkit-mask-image: linear-gradient(to right, #000 84%, transparent 100%);
+  mask-image: linear-gradient(to right, #000 84%, transparent 100%);
 }
 .trend-toggle {
   order: 3;
@@ -1789,6 +1790,7 @@ body.has-nextbar .feed { padding-bottom: calc(var(--dockh) + 82px + env(safe-are
   flex: 1 1 100%;
   flex-wrap: wrap;
   overflow: visible;
+  padding-right: 0;
   row-gap: 5px;
   -webkit-mask-image: none;
   mask-image: none;
@@ -3766,8 +3768,11 @@ html[data-theme="dark"] .tab-dot { box-shadow: 0 0 0 1.5px var(--card); }
 .cross-ribbon-arrow { color: var(--accent); font-weight: 800; flex: 0 0 auto; margin-left: 1px; }
 html[data-theme="dark"] .cross-ribbon { background: var(--accent-tint); }
 
+/* v4.9.1 — 모바일(max-width:459px)에서는 긴 부제 대신 짧은 '22곳'만 유지한다 */
+.cross-ribbon-sub-short { display: none; }
 @media (max-width: 459px) {
-  .cross-ribbon-sub { display: none; }
+  .cross-ribbon-sub-long { display: none; }
+  .cross-ribbon-sub-short { display: inline; min-width: auto; overflow: visible; text-overflow: clip; }
 }
 /* v4.9 — 네이티브 앱(ot-app)에서도 교차 프로모 필을 표시한다.
    앱에서는 native.js 가 a[data-cross-link] 클릭을 가로채 iOS 는 App Store 상품 페이지를 시스템으로 열고(window.open),
