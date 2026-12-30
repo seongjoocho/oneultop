@@ -2,17 +2,24 @@
 /**
  * Instagram(@oneultop.kr) 자동 발행 — Meta Instagram API (Instagram API with Instagram Login · graph.instagram.com)
  * ---------------------------------------------------------------------------------------
+ * 두 가지 미디어 타입을 지원한다.
+ *   · IMAGE (기본 · 하위호환) — 1080×1350 카드 JPEG
+ *   · REELS (--media-type=REELS) — 1080×1920 세로 MP4 릴스
+ *
  * 공식 3단계:
- *   ① POST {base}/{ig_user_id}/media        (image_url · caption)            → 컨테이너 생성
- *   ② GET  {base}/{creation_id}?fields=status_code  → FINISHED 될 때까지 폴링(최대 10회 · 3초 간격)
+ *   ① POST {base}/{ig_user_id}/media        (image_url | media_type=REELS + video_url · caption · share_to_feed)  → 컨테이너 생성
+ *   ② GET  {base}/{creation_id}?fields=status_code  → FINISHED 될 때까지 폴링
+ *        · IMAGE: 최대 10회 × 3초 / REELS: 영상 처리에 시간이 더 걸려 최대 20회 × 5초
  *   ③ POST {base}/{ig_user_id}/media_publish (creation_id)                     → 게시
  *
  * 안전장치
  *   - 기본은 항상 드라이런. `--dry-run=false` + 아래 3개 환경변수가 "모두" 있을 때만 실제 API 를 부른다.
  *       ENABLE_IG_PUBLISH=true   IG_USER_ID=...   IG_ACCESS_TOKEN=...
  *     하나라도 없으면 조용히 드라이런으로 끝난다(종료코드 0 · 네트워크 호출 0).
- *   - 인스타는 공개 HTTPS 이미지 URL 이 필요하고 **JPEG 만 지원**한다(2026 Meta 문서).
- *     발행 전에 image_url 을 실제로 GET 해서 200 · image/jpeg · 크기 > 0 인지 확인한다(최대 12회 · 5초).
+ *   - 인스타는 공개 HTTPS 미디어 URL 이 필요하다.
+ *     · IMAGE — **JPEG 만 지원**. 발행 전에 GET 해서 200 · image/jpeg · 크기 > 0 확인(최대 12회 · 5초).
+ *     · REELS — MP4. 발행 전에 GET 해서 200 · video/mp4 또는 application/octet-stream(GitHub raw) · 크기 > 0
+ *       · MP4 시그니처(ftyp) 확인(최대 12회 · 5초).
  *   - raw.githubusercontent.com URL 은 CDN 캐시(약 5분)가 있어 자동으로 `?v=<타임스탬프>` 캐시 버스터를 붙인다.
  *   - API 버전·호스트는 기본 v27.0 · https://graph.instagram.com (IG_API_VERSION · IG_GRAPH_BASE 로 변경 가능).
  *
@@ -20,9 +27,14 @@
  *   node collector/ig_publish.mjs --image=downloads/ig_morning.jpg --caption-file=downloads/ig_morning_caption.txt   # 드라이런
  *   node collector/ig_publish.mjs --image-url=https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/morning.jpg \
  *        --caption-file=downloads/ig_morning_caption.txt --dry-run=false
+ *   node collector/ig_publish.mjs --media-type=REELS --video=downloads/ig_morning.mp4 \
+ *        --caption-file=downloads/ig_morning_caption.txt                                   # REELS 드라이런
+ *   node collector/ig_publish.mjs --media-type=REELS \
+ *        --video-url=https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/morning.mp4 \
+ *        --caption-file=downloads/ig_morning_caption.txt --dry-run=false
  */
 
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
@@ -35,6 +47,13 @@ export const PUBLISH_RETRY_ATTEMPTS = 3;
 export const PUBLISH_RETRY_BACKOFF_MS = 3000;
 export const IMAGE_CHECK_ATTEMPTS = 12;
 export const IMAGE_CHECK_INTERVAL_MS = 5000;
+/* REELS — 영상 컨테이너는 처리 시간이 더 걸려 폴링 여유를 늘린다(20회 × 5초 = 최대 약 100초) */
+export const REELS_MEDIA_TYPE = 'REELS';
+export const REELS_POLL_ATTEMPTS = 20;
+export const REELS_POLL_INTERVAL_MS = 5000;
+export const VIDEO_CHECK_ATTEMPTS = 12;
+export const VIDEO_CHECK_INTERVAL_MS = 5000;
+export const VIDEO_CONTENT_TYPES = ['video/mp4', 'application/octet-stream', 'binary/octet-stream'];
 
 const UA = 'Mozilla/5.0 (compatible; oneultop-ig-publish/1.0)';
 
@@ -149,6 +168,66 @@ export async function verifyImageUrl(imageUrl, {
   return { ...last, ok: false, timedOut: true };
 }
 
+/** REELS 동영상 URL 이 허용 content-type 인지 (video/mp4 · GitHub raw 의 application/octet-stream) */
+export function isAllowedVideoContentType(contentType) {
+  const ct = String(contentType ?? '').split(';')[0].trim().toLowerCase();
+  return VIDEO_CONTENT_TYPES.includes(ct);
+}
+
+/** MP4 파일 시그니처 — 4~8바이트가 'ftyp' */
+export function hasMp4Signature(buf) {
+  return Boolean(buf) && typeof buf.length === 'number' && buf.length >= 12 &&
+    Buffer.from(buf).subarray(4, 8).toString('latin1') === 'ftyp';
+}
+
+/**
+ * 발행 전에 REELS 동영상 URL 이 공개로 열리고 MP4 인지 확인한다(방금 feed 브랜치에 올린 파일 반영 대기 포함).
+ *   · https:// 여야 함
+ *   · 200 OK · content-type = video/mp4 또는 application/octet-stream (GitHub raw)
+ *   · 크기 > 0 · MP4 시그니처(ftyp) 확인 — HTML 오류 페이지가 200 으로 오는 경우를 걸러낸다
+ * @returns {Promise<{ok:boolean, status?:number, contentType?:string, bytes?:number, attempts:number, error?:string}>}
+ */
+export async function verifyVideoUrl(videoUrl, {
+  fetchImpl = globalThis.fetch,
+  attempts = VIDEO_CHECK_ATTEMPTS,
+  intervalMs = VIDEO_CHECK_INTERVAL_MS,
+  sleep = defaultSleep,
+  timeoutMs = 30000,
+} = {}) {
+  if (typeof fetchImpl !== 'function') return { ok: false, attempts: 0, error: 'fetch를 쓸 수 없습니다' };
+  if (!/^https:\/\//i.test(String(videoUrl ?? ''))) {
+    return { ok: false, attempts: 0, error: 'https:// 공개 동영상 URL 이어야 합니다' };
+  }
+  let last = { ok: false, attempts: 0, error: '확인하지 못했습니다' };
+  for (let attempt = 1; attempt <= Math.max(1, attempts); attempt++) {
+    try {
+      const signal = typeof AbortSignal !== 'undefined' && typeof AbortSignal.timeout === 'function'
+        ? AbortSignal.timeout(timeoutMs)
+        : undefined;
+      const res = await fetchImpl(videoUrl, { headers: { 'user-agent': UA, accept: 'video/mp4,*/*;q=0.5' }, signal });
+      if (res?.ok) {
+        const ct = String(res.headers?.get?.('content-type') || '');
+        const buf = typeof res.arrayBuffer === 'function' ? Buffer.from(await res.arrayBuffer()) : Buffer.alloc(0);
+        if (!isAllowedVideoContentType(ct)) {
+          last = { ok: false, status: res.status, contentType: ct, bytes: buf.length, attempts: attempt, error: `MP4 가 아닙니다(content-type: ${ct || '없음'}) — video/mp4 또는 application/octet-stream 이어야 함` };
+        } else if (!buf.length) {
+          last = { ok: false, status: res.status, contentType: ct, bytes: 0, attempts: attempt, error: '빈 동영상' };
+        } else if (!hasMp4Signature(buf)) {
+          last = { ok: false, status: res.status, contentType: ct, bytes: buf.length, attempts: attempt, error: 'MP4 시그니처(ftyp)가 아닙니다 — HTML 오류 페이지가 내려온 것으로 보입니다' };
+        } else {
+          return { ok: true, status: res.status, contentType: ct, bytes: buf.length, attempts: attempt };
+        }
+      } else {
+        last = { ok: false, status: res?.status ?? null, attempts: attempt, error: `HTTP ${res?.status ?? '?'}` };
+      }
+    } catch (err) {
+      last = { ok: false, attempts: attempt, error: err?.message || String(err) };
+    }
+    if (attempt < attempts) await sleep(intervalMs);
+  }
+  return { ...last, ok: false, timedOut: true };
+}
+
 /**
  * 컨테이너 상태 폴링 — GET {base}/{creation_id}?fields=status_code,status
  *   FINISHED·PUBLISHED → 준비 완료 / ERROR·EXPIRED → 즉시 중단 / IN_PROGRESS → 재시도
@@ -210,26 +289,31 @@ export function isTransientPublishError(status, message, code) {
 }
 
 /**
- * Instagram 이미지 게시 (컨테이너 생성 → status_code 폴링 → media_publish).
+ * 공통 발행 파이프라인 (컨테이너 생성 → status_code 폴링 → media_publish).
+ *   · IMAGE: POST /media { image_url, caption, access_token }
+ *   · REELS: POST /media { media_type=REELS, video_url, caption, share_to_feed=true, access_token }
  * 가드(shouldPublish)가 false 면 fetch 를 "절대" 호출하지 않고 skipped 로 끝난다.
  */
-export async function publishImage({
-  imageUrl,
+async function publishContainer({
+  kind, // 'image' | 'reels'
+  mediaUrl,
   caption,
   env = process.env,
   fetchImpl = globalThis.fetch,
   sleep = defaultSleep,
-  pollAttempts = CONTAINER_POLL_ATTEMPTS,
-  pollIntervalMs = CONTAINER_POLL_INTERVAL_MS,
+  pollAttempts,
+  pollIntervalMs,
   publishRetries = PUBLISH_RETRY_ATTEMPTS,
   retryBackoffMs = PUBLISH_RETRY_BACKOFF_MS,
+  shareToFeed = true,
 } = {}) {
+  const isReels = kind === 'reels';
   if (!shouldPublish(env)) {
     return { ok: false, skipped: true, reason: '발행 스위치 OFF 또는 Instagram 인증 정보 없음' };
   }
-  const url = String(imageUrl ?? '').trim();
+  const url = String(mediaUrl ?? '').trim();
   if (!/^https:\/\//i.test(url)) {
-    return { ok: false, skipped: true, reason: '공개 https image_url 이 필요합니다' };
+    return { ok: false, skipped: true, reason: isReels ? '공개 https video_url 이 필요합니다' : '공개 https image_url 이 필요합니다' };
   }
   const body = String(caption ?? '').trim();
   if (!body) return { ok: false, skipped: true, reason: '빈 캡션은 발행하지 않습니다' };
@@ -245,20 +329,25 @@ export async function publishImage({
   const headers = { Authorization: `Bearer ${token}` };
   const formHeaders = { ...headers, 'Content-Type': 'application/x-www-form-urlencoded' };
 
-  // 1) 미디어 컨테이너 생성 — Instagram 서버가 image_url 을 직접 내려받는다
+  // 1) 미디어 컨테이너 생성 — Instagram 서버가 media URL 을 직접 내려받는다
+  const fields = isReels
+    ? { media_type: REELS_MEDIA_TYPE, video_url: url, caption: body, share_to_feed: shareToFeed ? 'true' : 'false', access_token: token }
+    : { image_url: url, caption: body, access_token: token };
   const createRes = await fetchImpl(`${base}/${version}/${userId}/media`, {
     method: 'POST',
     headers: formHeaders,
-    body: new URLSearchParams({ image_url: url, caption: body, access_token: token }).toString(),
+    body: new URLSearchParams(fields).toString(),
   });
   const created = await readJsonSafe(createRes);
   if (!createRes.ok || !created?.id) {
     return { ok: false, step: 'create', ...apiError(created, createRes) };
   }
 
-  // 2) 컨테이너 준비 대기 (status_code 폴링 — 최대 10회 · 3초 간격)
+  // 2) 컨테이너 준비 대기 (status_code 폴링 — IMAGE 10회×3초 / REELS 20회×5초)
+  const attempts = Math.max(1, Number(pollAttempts) || (isReels ? REELS_POLL_ATTEMPTS : CONTAINER_POLL_ATTEMPTS));
+  const interval = Math.max(0, Number(pollIntervalMs ?? (isReels ? REELS_POLL_INTERVAL_MS : CONTAINER_POLL_INTERVAL_MS)));
   const ready = await waitForContainerReady(created.id, {
-    token, base, version, headers, fetchImpl, sleep, attempts: pollAttempts, intervalMs: pollIntervalMs,
+    token, base, version, headers, fetchImpl, sleep, attempts, intervalMs: interval,
   });
   if (ready.fatal) {
     return {
@@ -281,6 +370,7 @@ export async function publishImage({
     if (publishRes.ok && published?.id) {
       return {
         ok: true,
+        mediaType: isReels ? REELS_MEDIA_TYPE : 'IMAGE',
         id: published.id,
         creationId: created.id,
         attempts: attempt,
@@ -307,12 +397,56 @@ export async function publishImage({
   };
 }
 
+/**
+ * Instagram 이미지 게시 (컨테이너 생성 → status_code 폴링 → media_publish).
+ * 가드(shouldPublish)가 false 면 fetch 를 "절대" 호출하지 않고 skipped 로 끝난다.
+ */
+export async function publishImage({
+  imageUrl,
+  caption,
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  sleep = defaultSleep,
+  pollAttempts = CONTAINER_POLL_ATTEMPTS,
+  pollIntervalMs = CONTAINER_POLL_INTERVAL_MS,
+  publishRetries = PUBLISH_RETRY_ATTEMPTS,
+  retryBackoffMs = PUBLISH_RETRY_BACKOFF_MS,
+} = {}) {
+  return publishContainer({
+    kind: 'image', mediaUrl: imageUrl, caption, env, fetchImpl, sleep,
+    pollAttempts, pollIntervalMs, publishRetries, retryBackoffMs,
+  });
+}
+
+/**
+ * Instagram Reels 게시 (media_type=REELS · video_url · share_to_feed=true).
+ * IMAGE 와 같은 3단계지만 영상 처리 폴링을 더 오래 기다린다(기본 20회 × 5초).
+ */
+export async function publishVideo({
+  videoUrl,
+  caption,
+  env = process.env,
+  fetchImpl = globalThis.fetch,
+  sleep = defaultSleep,
+  pollAttempts = REELS_POLL_ATTEMPTS,
+  pollIntervalMs = REELS_POLL_INTERVAL_MS,
+  publishRetries = PUBLISH_RETRY_ATTEMPTS,
+  retryBackoffMs = PUBLISH_RETRY_BACKOFF_MS,
+  shareToFeed = true,
+} = {}) {
+  return publishContainer({
+    kind: 'reels', mediaUrl: videoUrl, caption, env, fetchImpl, sleep,
+    pollAttempts, pollIntervalMs, publishRetries, retryBackoffMs, shareToFeed,
+  });
+}
+
 /* ────────────────────────── CLI ────────────────────────── */
 
 export function parseArgs(argv = []) {
   const out = {
-    imageUrl: null, image: null, caption: null, captionFile: null,
-    dryRun: true, cacheBust: null, skipImageCheck: false, help: false,
+    imageUrl: null, image: null, videoUrl: null, video: null, mediaType: null,
+    caption: null, captionFile: null,
+    dryRun: true, cacheBust: null, skipImageCheck: false, skipVideoCheck: false, help: false,
   };
   const tokens = argv.map(String);
   for (let i = 0; i < tokens.length; i++) {
@@ -321,10 +455,17 @@ export function parseArgs(argv = []) {
     else if (a === '--dry-run') out.dryRun = true;
     else if (a === '--dry-run=false' || a === '--publish') out.dryRun = false;
     else if (a === '--skip-image-check') out.skipImageCheck = true;
+    else if (a === '--skip-video-check') out.skipVideoCheck = true;
     else if (a.startsWith('--image-url=')) out.imageUrl = a.slice('--image-url='.length);
     else if (a === '--image-url') out.imageUrl = tokens[++i] ?? null;
     else if (a.startsWith('--image=')) out.image = a.slice('--image='.length);
     else if (a === '--image') out.image = tokens[++i] ?? null;
+    else if (a.startsWith('--video-url=')) out.videoUrl = a.slice('--video-url='.length);
+    else if (a === '--video-url') out.videoUrl = tokens[++i] ?? null;
+    else if (a.startsWith('--video=')) out.video = a.slice('--video='.length);
+    else if (a === '--video') out.video = tokens[++i] ?? null;
+    else if (a.startsWith('--media-type=')) out.mediaType = a.slice('--media-type='.length);
+    else if (a === '--media-type') out.mediaType = tokens[++i] ?? null;
     else if (a.startsWith('--caption=')) out.caption = a.slice('--caption='.length);
     else if (a === '--caption') out.caption = tokens[++i] ?? null;
     else if (a.startsWith('--caption-file=')) out.captionFile = a.slice('--caption-file='.length);
@@ -335,13 +476,29 @@ export function parseArgs(argv = []) {
   return out;
 }
 
+/** 미디어 타입 결정 — 기본 IMAGE, --media-type=REELS 또는 --video-url 단독이면 REELS */
+export function resolveMediaType({ mediaType = null, videoUrl = null, imageUrl = null } = {}) {
+  const raw = String(mediaType ?? '').trim().toUpperCase();
+  if (!raw) {
+    if (videoUrl && !imageUrl) return { mediaType: REELS_MEDIA_TYPE, valid: true };
+    return { mediaType: 'IMAGE', valid: true };
+  }
+  if (raw === 'IMAGE' || raw === REELS_MEDIA_TYPE) return { mediaType: raw, valid: true };
+  return { mediaType: raw, valid: false };
+}
+
 function usage() {
   return [
     'Instagram(@oneultop.kr) 자동 발행 — Meta Instagram API (graph.instagram.com · Instagram Login)',
-    '  node collector/ig_publish.mjs --image=downloads/ig_morning.jpg --caption-file=downloads/ig_morning_caption.txt   # 드라이런(기본)',
-    '  node collector/ig_publish.mjs --image-url=https://raw.githubusercontent.com/.../feed/ig/morning.jpg \\',
+    '  [IMAGE] node collector/ig_publish.mjs --image=downloads/ig_morning.jpg --caption-file=downloads/ig_morning_caption.txt   # 드라이런(기본)',
+    '  [IMAGE] node collector/ig_publish.mjs --image-url=https://raw.githubusercontent.com/.../feed/ig/morning.jpg \\',
     '       --caption-file=downloads/ig_morning_caption.txt --dry-run=false',
-    '  옵션: --image-url=URL --cache-bust=값 --skip-image-check --caption="..."',
+    '  [REELS] node collector/ig_publish.mjs --media-type=REELS --video=downloads/ig_morning.mp4 \\',
+    '       --caption-file=downloads/ig_morning_caption.txt   # REELS 드라이런',
+    '  [REELS] node collector/ig_publish.mjs --media-type=REELS \\',
+    '       --video-url=https://raw.githubusercontent.com/.../feed/ig/morning.mp4 \\',
+    '       --caption-file=downloads/ig_morning_caption.txt --dry-run=false',
+    '  옵션: --image-url=URL --video-url=URL --media-type=IMAGE|REELS --cache-bust=값 --skip-image-check --skip-video-check --caption="..."',
     '  실제 발행: --dry-run=false + ENABLE_IG_PUBLISH=true + IG_USER_ID + IG_ACCESS_TOKEN',
     `  선택: IG_GRAPH_BASE(기본 ${DEFAULT_GRAPH_BASE}) · IG_API_VERSION(기본 ${DEFAULT_API_VERSION})`,
   ].join('\n');
@@ -367,15 +524,52 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   }
   caption = String(caption ?? '').replace(/\r\n/g, '\n').trim();
 
+  const media = resolveMediaType({ mediaType: args.mediaType, videoUrl: args.videoUrl, imageUrl: args.imageUrl });
+  if (!media.valid) {
+    stderr(`[ig_publish] --media-type 은 IMAGE 또는 REELS 여야 합니다 (받은 값: ${args.mediaType})`);
+    return 1;
+  }
+  const isReels = media.mediaType === REELS_MEDIA_TYPE;
   const verdict = resolvePublishMode({ dryRun: args.dryRun, env });
   const base = graphBase(env);
   const version = apiVersion(env);
-  const rawImageUrl = args.imageUrl ? String(args.imageUrl).trim() : '';
-  const finalImageUrl = addCacheBuster(rawImageUrl, args.cacheBust || String(Math.floor(Date.now() / 1000)));
+  const rawImageUrl = !isReels && args.imageUrl ? String(args.imageUrl).trim() : '';
+  const rawVideoUrl = isReels && args.videoUrl ? String(args.videoUrl).trim() : '';
+  const stamp = args.cacheBust || String(Math.floor(Date.now() / 1000));
+  const finalImageUrl = addCacheBuster(rawImageUrl, stamp);
+  const finalVideoUrl = addCacheBuster(rawVideoUrl, stamp);
   const captionChars = [...caption].length;
   const hashtags = (caption.match(/#[^\s#]+/g) || []).length;
 
   if (verdict.publish) {
+    if (isReels) {
+      if (!rawVideoUrl || !/^https:\/\//i.test(rawVideoUrl)) {
+        stderr('[ig_publish] 발행에는 공개 https --video-url 이 필요합니다 (feed 브랜치에 올린 MP4 URL)');
+        return 1;
+      }
+      if (!args.skipVideoCheck) {
+        const check = await verifyVideoUrl(finalVideoUrl, { fetchImpl: deps.fetchImpl, sleep: deps.sleep });
+        if (!check.ok) {
+          stderr(`[ig_publish] 동영상 URL 확인 실패: ${finalVideoUrl} (${check.error || '알 수 없음'}, ${check.attempts}회 시도)`);
+          return 1;
+        }
+        stdout(`[ig_publish] 동영상 URL 확인: HTTP ${check.status} · ${check.contentType} · ${Number(check.bytes).toLocaleString('en-US')} bytes (${check.attempts}회차)`);
+      }
+      const pub = await publishVideo({
+        videoUrl: finalVideoUrl, caption, env, fetchImpl: deps.fetchImpl, sleep: deps.sleep,
+      });
+      if (!pub.ok) {
+        if (pub.skipped) {
+          stdout(`[ig_publish] 드라이런으로 안전 종료: ${pub.reason}`);
+          return 0;
+        }
+        stderr(`[ig_publish] REELS 발행 실패(${pub.step || 'guard'}): ${pub.error}${pub.status ? ` (HTTP ${pub.status})` : ''}`);
+        return 1;
+      }
+      stdout(`[ig_publish] REELS 발행 완료: Instagram media id ${pub.id} · creation_id=${pub.creationId} · 폴링 ${pub.waitedPolls}회 · 게시 시도 ${pub.attempts}회`);
+      if (pub.configIssue) stderr(`[ig_publish] 주의: 게시는 됐지만 일부 설정이 빠졌습니다(config_issue=${pub.configIssue})`);
+      return 0;
+    }
     if (!rawImageUrl || !/^https:\/\//i.test(rawImageUrl)) {
       stderr('[ig_publish] 발행에는 공개 https --image-url 이 필요합니다 (feed 브랜치에 올린 JPEG URL)');
       return 1;
@@ -407,8 +601,26 @@ export async function main(argv = process.argv.slice(2), env = process.env, deps
   /* 드라이런 — 네트워크 호출 없음 */
   stdout('[ig_publish] 드라이런 — 실제 API 호출 없음');
   stdout(`  사유: ${verdict.reason}`);
+  stdout(`  미디어 타입: ${media.mediaType}`);
   stdout(`  엔드포인트: ${base}/${version}/{IG_USER_ID}/media → /media_publish`);
-  if (rawImageUrl) stdout(`  image_url: ${finalImageUrl}`);
+  if (isReels) {
+    if (rawVideoUrl) stdout(`  video_url: ${finalVideoUrl}`);
+    else if (args.video) {
+      const videoPath = path.resolve(args.video);
+      let bytes = 0;
+      try {
+        const st = statSync(videoPath);
+        if (st.isFile()) bytes = st.size;
+      } catch {
+        bytes = 0;
+      }
+      if (bytes <= 0) {
+        stderr(`[ig_publish] 드라이런 검증 실패: 로컬 동영상이 없거나 비어 있습니다: ${videoPath}`);
+        return 1;
+      }
+      stdout(`  동영상(로컬): ${videoPath} (${bytes.toLocaleString('en-US')} bytes · 스펙은 ig_reels.mjs 가 ffprobe 로 검증)`);
+    } else stdout('  동영상: (지정 없음)');
+  } else if (rawImageUrl) stdout(`  image_url: ${finalImageUrl}`);
   else if (args.image) stdout(`  이미지(로컬): ${path.resolve(args.image)} (드라이런에서는 로컬 경로로 충분)`);
   else stdout('  이미지: (지정 없음)');
   stdout(`  캡션: ${captionChars}/${MAX_CAPTION_CHARS}자 · 해시태그 ${hashtags}개`);

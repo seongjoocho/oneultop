@@ -215,7 +215,10 @@ oneultop/
    ├─ threads_draft.test.mjs  위 생성기 단위 테스트 (node --test collector/threads_draft.test.mjs)
    ├─ ig_card.mjs       Instagram(@oneultop.kr) 카드뉴스 생성기 — 1080×1350 4:5 PNG/JPG + 캡션(아침 오늘의탑·저녁 오늘의쇼핑)
    ├─ ig_card.test.mjs  위 생성기 단위 테스트 (node --test collector/ig_card.test.mjs · @napi-rs/canvas 필요)
-   ├─ ig_publish.mjs    Instagram API 발행기 (graph.instagram.com · media → status_code 폴링 → media_publish · 기본 드라이런)
+   ├─ ig_reels.mjs      Instagram Reels 합성기 — 카드 PNG + 무드 루프 배경 → 1080×1920 9:16 · 7초 MP4(H.264 · yuv420p · 30fps · AAC 무음 · faststart)
+   ├─ ig_reels.test.mjs 위 합성기 단위 테스트 + 실제 2초 합성 스펙 검증 (node --test collector/ig_reels.test.mjs · ffmpeg 필요 시 자동 skip)
+   ├─ assets/reels_bg_morning.mp4 · reels_bg_evening.mp4  Higgsfield 공용 무드 루프 배경(1080×1920 · 24fps · 무음 최적화, morning 634KB · evening 381KB)
+   ├─ ig_publish.mjs    Instagram API 발행기 (IMAGE/REELS · graph.instagram.com · media → status_code 폴링 → media_publish · 기본 드라이런)
    ├─ ig_publish.test.mjs  발행기 단위 테스트 (node --test collector/ig_publish.test.mjs)
    ├─ ig-autopost.workflow.yml  Instagram 자동 발행 워크플로 원본 사본 (.github/workflows/ig-autopost.yml)
    └─ README.md         이 문서
@@ -400,26 +403,30 @@ ENABLE_THREADS_PUBLISH=true THREADS_USER_ID=... THREADS_ACCESS_TOKEN=... \
 
 ---
 
-## 8. Instagram(@oneultop.kr) 카드뉴스 자동 발행 — `ig_card.mjs` · `ig_publish.mjs`
+## 8. Instagram(@oneultop.kr) Reels 자동 발행 — `ig_card.mjs` · `ig_reels.mjs` · `ig_publish.mjs`
 
-Threads 와 같은 소스(아침 `oneultop/feed` · 저녁 `oneulshopping/feed`)로 **1080×1350 (4:5) 카드 PNG/JPG + 순수 텍스트 캡션**을 만들어 Meta Instagram API 로 하루 2번 발행합니다.
+Threads 와 같은 소스(아침 `oneultop/feed` · 저녁 `oneulshopping/feed`)로 **1080×1350 (4:5) 카드 PNG/JPG + 순수 텍스트 캡션**을 만들고, 그 카드를 공용 무드 루프 배경 위에 합성한 **1080×1920 (9:16) · 7초 릴스 MP4** 를 Meta Instagram API 로 하루 2번 발행합니다. Threads(`threads-autopost.yml` · `threads_draft.mjs`)는 카드 이미지 그대로 유지합니다(손대지 않음).
 
 | 슬롯 | 시각(KST) | 내용 | 디자인 |
 |---|---|---|---|
 | `morning` | 08:30 | 오늘의탑 인기글 TOP 5 (`threads_draft.mjs` 와 같은 민감어 필터·중복 제거) | 화이트+블루(#2563EB) 에디토리얼 · 순위 칩 · 출처 사이트 · 댓글/추천 지표 |
 | `evening` | 19:30 | 오늘의쇼핑 인기 상품 TOP 5 (서로 다른 몰 · 브랜드) | 실제 상품 이미지(실패 시 대체 블록) · 몰/브랜드 · 상품명 · 가격 · 할인율 · 정가 취소선 |
 
-- 렌더링: `@napi-rs/canvas`(Skia) + Pretendard OTF 5종(`.fonts/`). 고정 사이트 수 문구 없음. 글자 감싸기는 `wrapText`(최대 2줄 · 말줄임).
+- 렌더링: `@napi-rs/canvas`(Skia) + Pretendard OTF 5종(`.fonts/`). 고정 사이트 수 문구 없음. 글자 감싸기 `wrapText`(최대 2줄 · 말줄임).
+- 릴스 합성(`ig_reels.mjs`): `collector/assets/reels_bg_<mode>.mp4` 를 `-stream_loop -1` 로 이어 붙여 흐리게(boxblur) + 모드별 틴트(morning 어두운 남색 · evening 밝은 화이트)를 깐 뒤, 카드 PNG 를 중앙에 0~0.7초 페이드인 · 0.92→0.97배 줌 · +28px→0px 슬라이드로 띄운다(그림자 동반). 출력은 `ffmpeg` libx264(yuv420p · High 4.1 · 30fps · crf 20) + 무음 AAC 스테레오 + `-movflags +faststart`, 생성 직후 `ffprobe` 로 1080×1920 · h264 · yuv420p · 30fps · AAC · 길이(±0.35초) · faststart(moov<mdat) 까지 검증한다. 한글은 ig_card 가 렌더한 PNG 안에 있으므로 깨짐 위험 0%.
 - 캡션: 첫 줄 훅 → `1.`~`5.` 목록 → 번호 질문 → “프로필 링크에서 오늘의탑/오늘의쇼핑 무료로 확인!” → 해시태그 7개. **본문 URL 0개**, 2,200자 이하. 훅·질문·히어로는 KST 날짜 % 3 로테이션.
-- **인스타 Graph API 는 JPEG 만 지원**하므로 PNG(검수·아티팩트)와 JPEG(발행용)를 함께 만들고, 발행 직전 JPEG 를 `oneultop` 저장소 `feed` 브랜치 `ig/<mode>.jpg` 로 커밋·푸시한 뒤 `https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/<mode>.jpg?v=<시각>` URL 로 발행합니다(`feed` 브랜치의 `app/data/feed.json` 은 건드리지 않음 · `feed` 는 Vercel 배포 제외).
+- 발행 직전 릴스 MP4(+카드 JPG)를 `oneultop` 저장소 `feed` 브랜치 `ig/<mode>.mp4` · `ig/<mode>.jpg` 로 커밋·푸시한 뒤 `https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/<mode>.mp4?v=<시각>` URL 로 컨테이너를 만듭니다(`feed` 브랜치의 `app/data/feed.json` 은 건드리지 않음 · `feed` 는 Vercel 배포 제외).
 
 ```bash
-# 카드 + 캡션 만들기 (드라이런 · 네트워크 발행 없음)
+# 카드 + 캡션 + 릴스 만들기 (드라이런 · 네트워크 발행 없음)
 node collector/ig_card.mjs --mode=morning --feed-url=https://raw.githubusercontent.com/seongjoocho/oneultop/feed/app/data/feed.json
 node collector/ig_card.mjs --mode=evening
-node --test collector/ig_card.test.mjs collector/ig_publish.test.mjs
+node collector/ig_reels.mjs --mode=morning --card=downloads/ig_morning.png --out=downloads/ig_morning.mp4 --duration=7
+node --test collector/ig_card.test.mjs collector/ig_publish.test.mjs collector/ig_reels.test.mjs
 
-# 발행 미리보기 (기본 드라이런)
+# REELS 발행 미리보기 (기본 드라이런 · 로컬 MP4 존재·크기 확인)
+node collector/ig_publish.mjs --media-type=REELS --video=downloads/ig_evening.mp4 --caption-file=downloads/ig_evening_caption.txt
+# (기존 IMAGE 경로도 그대로 유지)
 node collector/ig_publish.mjs --image=downloads/ig_evening.jpg --caption-file=downloads/ig_evening_caption.txt
 ```
 
@@ -432,6 +439,6 @@ node collector/ig_publish.mjs --image=downloads/ig_evening.jpg --caption-file=do
 | `IG_ACCESS_TOKEN` | Meta 앱 대시보드 > Instagram > API setup with Instagram login > Generate token (장기 60일) |
 | (선택) `IG_GRAPH_BASE` / `IG_API_VERSION` | 기본 `https://graph.instagram.com` / `v27.0` |
 
-발행 순서: `verifyImageUrl`(공개 URL 200 · `image/jpeg` 확인, 최대 12회·5초) → `POST /{IG_USER_ID}/media`(image_url·caption) → `GET /{creation_id}?fields=status_code` 폴링(최대 10회·3초, FINISHED 까지) → `POST /{IG_USER_ID}/media_publish`(creation_id, 일시 오류 3회 재시도).
-- 워크플로: `.github/workflows/ig-autopost.yml` (원본 사본 `collector/ig-autopost.workflow.yml`) — 매일 KST 08:30·19:30 · 수동 실행 `mode`/`dry_run`. workflow_dispatch 는 `dry_run` 체크를 풀어야 실제 발행. `permissions: contents: write`(feed 브랜치 이미지 푸시) 필요.
-- 날씨·폰트·의존성: 워크플로가 매 실행마다 `.fonts/` 에 Pretendard 와 `@napi-rs/canvas@1.2.1` 을 설치합니다.
+발행 순서(REELS): `verifyVideoUrl`(공개 URL 200 · `video/mp4` 또는 `application/octet-stream` · 크기>0 · `ftyp` 시그니처 확인, 최대 12회·5초) → `POST /{IG_USER_ID}/media`(`media_type=REELS` · `video_url` · `caption` · `share_to_feed=true`) → `GET /{creation_id}?fields=status_code` 폴링(최대 20회·5초, FINISHED 까지) → `POST /{IG_USER_ID}/media_publish`(creation_id, 일시 오류 3회 재시도). IMAGE 경로(`verifyImageUrl` · 폴링 10회·3초)는 그대로 유지.
+- 워크플로: `.github/workflows/ig-autopost.yml` (원본 사본 `collector/ig-autopost.workflow.yml`) — 매일 KST 08:30·19:30 · 수동 실행 `mode`/`dry_run`. workflow_dispatch 는 `dry_run` 체크를 풀어야 실제 발행. `permissions: contents: write`(feed 브랜치 동영상·이미지 푸시) 필요. 카드 → 릴스 합성(`ig_reels.mjs`·ffmpeg) → feed 푸시(`ig/<mode>.mp4`+`.jpg`) → Reels 발행 순서.
+- 날씨·폰트·의존성: 워크플로가 매 실행마다 `.fonts/` 에 Pretendard 와 `@napi-rs/canvas@1.2.1` 을 설치하고, ffmpeg/ffprobe 가 없으면 `apt-get` 으로 설치합니다.

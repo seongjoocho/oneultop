@@ -5,9 +5,13 @@
  */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { writeFileSync, mkdtempSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
 import {
-  DEFAULT_GRAPH_BASE, addCacheBuster, main, publishImage, resolvePublishMode, shouldPublish,
-  verifyImageUrl, waitForContainerReady,
+  DEFAULT_GRAPH_BASE, REELS_MEDIA_TYPE, REELS_POLL_ATTEMPTS, REELS_POLL_INTERVAL_MS,
+  addCacheBuster, hasMp4Signature, isAllowedVideoContentType, main, parseArgs, publishImage, publishVideo,
+  resolveMediaType, resolvePublishMode, shouldPublish, verifyImageUrl, verifyVideoUrl, waitForContainerReady,
 } from './ig_publish.mjs';
 
 const ENV_ON = { ENABLE_IG_PUBLISH: 'true', IG_USER_ID: '17840000000000001', IG_ACCESS_TOKEN: 'IGQVJ-test-token' };
@@ -226,4 +230,215 @@ test('CLI main — 발행 모드인데 --image-url 없으면 종료코드 1', as
   );
   assert.equal(code, 1);
   assert.ok(logs.join('\n').includes('image-url'));
+});
+
+/* ─────────────────────────── REELS 확장 ─────────────────────────── */
+
+const VIDEO = 'https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/morning.mp4';
+const MP4_BUFFER = Buffer.concat([
+  Buffer.from([0x00, 0x00, 0x00, 0x18]), Buffer.from('ftypisom'),
+  Buffer.alloc(64, 0x00),
+]);
+
+const mp4Res = (contentType = 'video/mp4') => ({
+  ok: true, status: 200,
+  headers: { get: (k) => (String(k).toLowerCase() === 'content-type' ? contentType : String(MP4_BUFFER.length)) },
+  arrayBuffer: async () => MP4_BUFFER,
+});
+
+test('REELS — parseArgs·resolveMediaType (--video-url 단독이면 REELS, 명시값 우선)', () => {
+  const a = parseArgs(['--media-type=REELS', `--video-url=${VIDEO}`, '--caption=hi', '--skip-video-check']);
+  assert.equal(a.mediaType, 'REELS');
+  assert.equal(a.videoUrl, VIDEO);
+  assert.equal(a.skipVideoCheck, true);
+  assert.equal(a.dryRun, true);
+  const b = parseArgs(['--video', 'downloads/ig_morning.mp4', '--media-type', 'reels', '--dry-run=false']);
+  assert.equal(b.video, 'downloads/ig_morning.mp4');
+  assert.equal(b.mediaType, 'reels');
+  assert.equal(b.dryRun, false);
+
+  assert.equal(resolveMediaType({}).mediaType, 'IMAGE');
+  assert.equal(resolveMediaType({ imageUrl: IMAGE }).mediaType, 'IMAGE');
+  assert.equal(resolveMediaType({ videoUrl: VIDEO }).mediaType, REELS_MEDIA_TYPE);
+  assert.equal(resolveMediaType({ mediaType: 'reels' }).mediaType, 'REELS');
+  assert.equal(resolveMediaType({ mediaType: 'VIDEO' }).valid, false);
+  /* 이미지와 동영상 URL 이 함께 오면 명시 media-type 을 따른다 */
+  assert.equal(resolveMediaType({ mediaType: 'REELS', imageUrl: IMAGE, videoUrl: VIDEO }).mediaType, 'REELS');
+});
+
+test('REELS — 기본 폴링 여유(20회 × 5초)와 media_type=REELS·video_url·share_to_feed 파라미터', async () => {
+  assert.equal(REELS_POLL_ATTEMPTS, 20);
+  assert.equal(REELS_POLL_INTERVAL_MS, 5000);
+  const calls = [];
+  let polls = 0;
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url, opts });
+    if (url.endsWith('/media')) return jsonRes(200, { id: 'REEL_CONTAINER_1' });
+    if (url.includes('fields=status_code')) {
+      polls++;
+      return jsonRes(200, polls < 4 ? { status_code: 'IN_PROGRESS' } : { status_code: 'FINISHED', id: 'REEL_CONTAINER_1' });
+    }
+    if (url.endsWith('/media_publish')) return jsonRes(200, { id: 'REEL_MEDIA_9' });
+    throw new Error(`unexpected url ${url}`);
+  };
+  const res = await publishVideo({ videoUrl: VIDEO, caption: CAPTION, env: ENV_ON, fetchImpl, sleep: async () => {} });
+  assert.equal(res.ok, true);
+  assert.equal(res.mediaType, 'REELS');
+  assert.equal(res.id, 'REEL_MEDIA_9');
+  assert.equal(res.creationId, 'REEL_CONTAINER_1');
+  assert.equal(res.waitedPolls, 4);
+
+  assert.equal(calls.length, 6);
+  assert.ok(calls[0].url.startsWith(`${DEFAULT_GRAPH_BASE}/v27.0/17840000000000001/media`));
+  assert.equal(calls[0].opts.method, 'POST');
+  const body = new URLSearchParams(calls[0].opts.body);
+  assert.equal(body.get('media_type'), 'REELS');
+  assert.equal(body.get('video_url'), VIDEO);
+  assert.equal(body.get('caption'), CAPTION);
+  assert.equal(body.get('share_to_feed'), 'true');
+  assert.equal(body.get('access_token'), ENV_ON.IG_ACCESS_TOKEN);
+  assert.equal(body.get('image_url'), null);
+  for (const c of calls.slice(1, 5)) assert.ok(c.url.includes('/REEL_CONTAINER_1?fields=status_code'));
+  assert.equal(new URLSearchParams(calls[5].opts.body).get('creation_id'), 'REEL_CONTAINER_1');
+});
+
+test('REELS — 폴링은 기본 20회까지 기다린다(IN_PROGRESS 지속 시 20회 후 게시 시도)', async () => {
+  let pollCalls = 0;
+  let publishCalls = 0;
+  const fetchImpl = async (url) => {
+    if (url.endsWith('/media')) return jsonRes(200, { id: 'C1' });
+    if (url.includes('fields=status_code')) { pollCalls++; return jsonRes(200, { status_code: 'IN_PROGRESS' }); }
+    if (url.endsWith('/media_publish')) { publishCalls++; return jsonRes(200, { id: 'M1' }); }
+    throw new Error('unexpected');
+  };
+  const res = await publishVideo({ videoUrl: VIDEO, caption: CAPTION, env: ENV_ON, fetchImpl, sleep: async () => {} });
+  assert.equal(res.ok, true);
+  assert.equal(pollCalls, 20);
+  assert.equal(res.waitedPolls, 20);
+  assert.equal(publishCalls, 1);
+});
+
+test('REELS — 컨테이너 ERROR → 즉시 중단, 게시 호출 없음 / 가드 OFF → fetch 0회', async () => {
+  let called = 0;
+  const off = await publishVideo({
+    videoUrl: VIDEO, caption: CAPTION, env: { ...ENV_ON, ENABLE_IG_PUBLISH: 'false' },
+    fetchImpl: async () => { called++; throw new Error('no call'); },
+  });
+  assert.equal(off.skipped, true);
+  assert.equal(called, 0);
+
+  const calls = [];
+  const errFetch = async (url) => {
+    calls.push(url);
+    if (url.endsWith('/media')) return jsonRes(200, { id: 'C1' });
+    if (url.includes('fields=status_code')) return jsonRes(200, { status_code: 'ERROR', status: 'Video download failed' });
+    throw new Error('publish must not be called');
+  };
+  const res = await publishVideo({ videoUrl: VIDEO, caption: CAPTION, env: ENV_ON, fetchImpl: errFetch, sleep: async () => {} });
+  assert.equal(res.ok, false);
+  assert.equal(res.step, 'container');
+  assert.match(res.error, /Video download failed/);
+  assert.equal(calls.length, 2);
+});
+
+test('verifyVideoUrl — video/mp4·application/octet-stream + ftyp 이면 통과, 비-MP4·시그니처 아님·404 는 실패', async () => {
+  assert.equal(isAllowedVideoContentType('video/mp4'), true);
+  assert.equal(isAllowedVideoContentType('application/octet-stream'), true);
+  assert.equal(isAllowedVideoContentType('video/mp4; charset=binary'), true);
+  assert.equal(isAllowedVideoContentType('text/html'), false);
+  assert.equal(hasMp4Signature(MP4_BUFFER), true);
+  assert.equal(hasMp4Signature(Buffer.from('<html>not found</html>')), false);
+
+  let n = 0;
+  const flaky = async () => (++n < 2 ? { ok: false, status: 404, headers: { get: () => null } } : mp4Res('video/mp4'));
+  const ok = await verifyVideoUrl(VIDEO, { fetchImpl: flaky, sleep: async () => {}, attempts: 4 });
+  assert.equal(ok.ok, true);
+  assert.equal(ok.attempts, 2);
+  assert.equal(ok.bytes, MP4_BUFFER.length);
+
+  /* GitHub raw 는 mp4 를 application/octet-stream 으로 준다 */
+  const octet = await verifyVideoUrl(VIDEO, { fetchImpl: async () => mp4Res('application/octet-stream'), sleep: async () => {}, attempts: 2 });
+  assert.equal(octet.ok, true);
+
+  const html = await verifyVideoUrl(VIDEO, { fetchImpl: async () => mp4Res('text/html'), sleep: async () => {}, attempts: 2 });
+  assert.equal(html.ok, false);
+  assert.match(html.error, /MP4/);
+
+  const htmlBody = { ok: true, status: 200, headers: { get: () => 'application/octet-stream' }, arrayBuffer: async () => Buffer.from('<!DOCTYPE html><html>') };
+  const noSig = await verifyVideoUrl(VIDEO, { fetchImpl: async () => htmlBody, sleep: async () => {}, attempts: 2 });
+  assert.equal(noSig.ok, false);
+  assert.match(noSig.error, /시그니처/);
+
+  const denied = await verifyVideoUrl(VIDEO, { fetchImpl: async () => ({ ok: false, status: 404 }), sleep: async () => {}, attempts: 2 });
+  assert.equal(denied.ok, false);
+  assert.equal(denied.timedOut, true);
+
+  const http = await verifyVideoUrl('http://example.com/a.mp4', { fetchImpl: async () => mp4Res(), sleep: async () => {} });
+  assert.equal(http.ok, false);
+});
+
+test('CLI main REELS — 드라이런은 네트워크 0회·로컬 MP4 검증, 발행 모드인데 --video-url 없으면 종료코드 1', async () => {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'ig-publish-test-'));
+  const localMp4 = path.join(dir, 'ig_morning.mp4');
+  writeFileSync(localMp4, MP4_BUFFER);
+
+  const logs = [];
+  let called = 0;
+  const code = await main(
+    ['--media-type=REELS', `--video=${localMp4}`, `--caption=${CAPTION}`],
+    {},
+    { stdout: (s) => logs.push(s), stderr: (s) => logs.push(s), fetchImpl: async () => { called++; throw new Error('no call'); } },
+  );
+  assert.equal(code, 0);
+  assert.equal(called, 0);
+  const out = logs.join('\n');
+  assert.ok(out.includes('미디어 타입: REELS'));
+  assert.ok(out.includes('동영상(로컬)'));
+  assert.ok(out.includes('드라이런'));
+
+  /* 없는 로컬 MP4 → 드라이런 검증 실패 */
+  const badLogs = [];
+  const badCode = await main(
+    ['--media-type=REELS', `--video=${path.join(dir, 'missing.mp4')}`, `--caption=${CAPTION}`],
+    {},
+    { stdout: (s) => badLogs.push(s), stderr: (s) => badLogs.push(s) },
+  );
+  assert.equal(badCode, 1);
+  assert.ok(badLogs.join('\n').includes('드라이런 검증 실패'));
+
+  const noUrlLogs = [];
+  const noUrl = await main(
+    ['--media-type=REELS', `--video=${localMp4}`, `--caption=${CAPTION}`, '--dry-run=false'],
+    ENV_ON,
+    { stdout: (s) => noUrlLogs.push(s), stderr: (s) => noUrlLogs.push(s) },
+  );
+  assert.equal(noUrl, 1);
+  assert.ok(noUrlLogs.join('\n').includes('video-url'));
+});
+
+test('CLI main REELS — 발행 경로 전체(URL 검증 → media(REELS) → 폴링 → 게시)', async () => {
+  const logs = [];
+  const calls = [];
+  const fetchImpl = async (url, opts = {}) => {
+    calls.push({ url, opts });
+    if (String(url).startsWith(VIDEO)) return mp4Res('video/mp4');
+    if (url.endsWith('/media')) return jsonRes(200, { id: 'RC1' });
+    if (url.includes('fields=status_code')) return jsonRes(200, { status_code: 'FINISHED' });
+    if (url.endsWith('/media_publish')) return jsonRes(200, { id: 'RM1' });
+    throw new Error(`unexpected ${url}`);
+  };
+  const code = await main(
+    ['--media-type=REELS', `--video-url=${VIDEO}`, `--caption=${CAPTION}`, '--cache-bust=777', '--dry-run=false'],
+    ENV_ON,
+    { stdout: (s) => logs.push(s), stderr: (s) => logs.push(s), fetchImpl, sleep: async () => {} },
+  );
+  assert.equal(code, 0);
+  const out = logs.join('\n');
+  assert.ok(out.includes('동영상 URL 확인'));
+  assert.ok(out.includes('REELS 발행 완료'));
+  assert.ok(out.includes('RM1'));
+  const createCall = calls.find((c) => c.url.endsWith('/media'));
+  const body = new URLSearchParams(createCall.opts.body);
+  assert.equal(body.get('media_type'), 'REELS');
+  assert.ok(body.get('video_url').endsWith('?v=777'));
 });
