@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T01:00:24.551Z",
+  "updatedAt": "2026-12-30T23:52:03.444Z",
   "posted": {
     "2026-12-29:morning": {
       "state": "posted",
@@ -40,6 +40,12 @@
       "imagePath": "ig/threads_morning.jpg",
       "topicTag": "이슈",
       "topicTagDropped": false
+    },
+    "2026-12-31:morning": {
+      "state": "posting",
+      "startedAt": "2026-12-30T23:52:02.510Z",
+      "slot": "morning",
+      "kind": "top"
     }
   }
 }
