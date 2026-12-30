@@ -907,12 +907,13 @@ test('v4.8.5 사이트 정의 28곳: 신규 디시인사이드는 끝에 추가 
   assert.equal(byId.dealbada.skipOnBlock, undefined, 'dealbada skipOnBlock 없음');
   assert.equal(typeof byId.arcalive.collect, 'function');
   assert.equal(typeof byId.dealbada.collect, 'function');
-  // v4.8.5 신규 1곳 — 디시인사이드(실시간 베스트 · humor) · 1~3페이지 · 해외 IP Node fetch 403 챌린지 → curl 1회 폴백
+  // v4.8.5 신규 1곳 — 디시인사이드(실시간 베스트 · humor) · v4.8.6 부터 Chrome/Edge 브라우저 수집 1페이지(성공 90분 · 챌린지 120→240분 백오프)
   assert.equal(byId.dcinside.url, 'https://gall.dcinside.com/board/lists/?id=dcbest');
   assert.equal(byId.dcinside.name, '디시인사이드');
   assert.equal(byId.dcinside.short, '디시');
-  assert.equal(byId.dcinside.pages, 3);
+  assert.equal(byId.dcinside.pages, undefined, 'dcinside 브라우저 1페이지');
   assert.equal(byId.dcinside.skipOnBlock, undefined, 'dcinside skipOnBlock 없음');
+  assert.deepEqual(byId.dcinside.cooldown, { okIntervalMs: 90 * 60 * 1000, blockBackoffMs: 120 * 60 * 1000, maxBackoffMs: 240 * 60 * 1000 });
   assert.equal(typeof byId.dcinside.collect, 'function');
   assert.equal(byId.geeknews.pages, 3);
   assert.equal(byId.geeknews.skipOnBlock, undefined, 'geeknews skipOnBlock 없음');
@@ -1016,8 +1017,8 @@ test('v4.6.1 사이트 상한 80건 · 최대 3페이지 · 페이지 이어받�
   for (const id of ['dogdrip', 'ruliweb', 'theqoo', 'natepann', 'clien', 'bobaedream', 'inven', '82cook', 'slrclub', 'humoruniv', 'ygosu', 'etoland', 'coolenjoy', 'eomisae', 'todayhumor', 'geeknews', 'arcalive', 'dealbada']) {
     assert.equal(byId[id].pages, 3, `${id} pages`);
   }
-  // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트 · v4.8.3 quasarzone(브라우저 1페이지)
-  for (const id of ['fmkorea', 'damoang', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'okky', 'remember', 'quasarzone']) {
+  // 1페이지 범위(또는 페이지 없음) 유지 — 민감·Cloudflare·단일 페이지 사이트 · v4.8.3 quasarzone(브라우저 1페이지) · v4.8.6 dcinside(브라우저 1페이지)
+  for (const id of ['fmkorea', 'damoang', 'teamblind', 'instiz', 'mlbpark', 'ppomppu', 'okky', 'remember', 'quasarzone', 'dcinside']) {
     assert.equal(byId[id].pages, undefined, `${id} 는 1페이지 유지`);
   }
 });

@@ -1,9 +1,10 @@
-# 오늘의탑 — 28곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.8.5)
+# 오늘의탑 — 28곳 통합 수집기 (GitHub Actions + 갤럭시북 분담 · v4.8.6)
 
 `에펨코리아 · 개드립 · 루리웹 · 더쿠 · 네이트판 · 뽐뿌 · 클리앙 · 보배드림 · 인스티즈 · MLB파크 · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수 · 블라인드 · 이토랜드 · 쿨엔조이 · 다모앙 · 어미새 · 퀘이사존 · 오늘의유머 · 긱뉴스 · OKKY · 리멤버 커뮤니티 · 아카라이브 · 딜바다 · 디시인사이드` 28개 커뮤니티의 인기글을 순차 수집해서
 앱이 읽는 `../app/data/feed.json` 한 파일로 합쳐 주는 스크립트입니다.
 
 - 저장소: <https://github.com/seongjoocho/oneultop> (private)
+- **v4.8.6 dcinside 브라우저 수집(`dcinside_browser.mjs`)**: 2026-12-30 08:46 KST 이후 갤럭시북에서 `gall.dcinside.com/board/lists/?id=dcbest` 가 Node fetch·curl 모두 **`HTTP 403 · Just a moment...`(Cloudflare 챌린지) 8연속 차단** → **dcinside 만 갤럭시북의 실제 Chrome/Edge(Playwright `playwright-core` · `channel: 'chrome'` → `'msedge'`)로 dcbest 1페이지**만 수집한다. 기본은 **`headless:true`** 이고, 막히면 `--headed`(눈에 보이는 창) · `--offscreen`(화면 밖 headed · `--window-position=-32000,-32000`) · `--warmup`(보이는 창 1회 수동 통과) 을 쓴다. `tr.ub-content.us-post` 셀렉터 대기 최대 **15초**, 성공하면 기존 `parseDcinside` 그대로 파싱(성인·NSFW 하드 필터 · `classifySensitive` 유지). 성공 후 최소 **90분 쿨다운**, 챌린지(`Just a moment...`/403)는 **120분→최대 240분 백오프**, 브라우저 없음은 요청 없이 **90분 조용히 스킵**(재시도 0회 · 직전 수집분 `stale: true` 유지). 프로필은 전용 폴더 `collector/.dcinside_profile/` 만 쓴다(사용자 기본 Chrome 프로필 미사용 · `.gitignore`). v4.8.5 의 `?page=2·3` 페이지 수집은 없앰다(1페이지 · 브라우저만). 자세한 설치·수동 1회 통과·롤백은 [아래](#dcinside-브라우저-수집-v486) 참고.
 - **v4.8.5 신규 1곳 — 디시인사이드**: **디시인사이드**(`dcinside` · `https://gall.dcinside.com/board/lists/?id=dcbest` '실시간 베스트' — 여러 갤러리 인기글 모음 · 1페이지 49행/2~3페이지 50행(설문·AD·공지 `icon_notice` 3행은 `us-post` 아님) · 1~3페이지 → 상한 80건 · `tr.ub-content.us-post[data-no]` 행 · `td.gall_tit > a[href=/board/view/?id=dcbest&no=…]` 안에서 썸네일 `div.thumimg`(빈 `thumimg3` 변형 포함)·아이콘 `em.icon_img`·`<strong>[기갤]</strong>`(갤러리 약칭 → `category`)을 뺀 나머지가 제목 · 댓글 `a.reply_numbox > span.reply_num` `[N]`(없으면 0) · 작성시각 `td.gall_date[title="YYYY-MM-DD HH:MM:SS"]`(KST) · 조회 `td.gall_count` · 추천 `td.gall_recommend` · 링크 `https://gall.dcinside.com/board/view/?id=dcbest&no=<번호>`(목록의 `_dcbest`·`page` 쿼리 제거) · **제목·갤러리 `isAdultNsfw` 하드 제외(NSFW 단어에 `은꼴`·`거유` 추가, 26개)** + `classifySensitive` · 해외 IP Node fetch 403 Cloudflare 챌린지 → `fetchText` curl 1회 폴백 200 · 2026-12-30 실측 80건(상한 · 1~2페이지 99행 중 성인·NSFW 2건 하드 제외) · 앱 `topic_classifier` 기본 주제 `dcinside: 'humor'`) · **v4.8.4 신규 2곳 + 리멤버 베스트글 20건**: **아카라이브**(`arcalive` · `https://arca.live/b/live` '베스트 라이브' — 채널별 추천 많은 글 모음 · `div.vrow.hybrid` 45행/페이지 · 1~3페이지 → 상한 80건 · 제목 `a.hybrid-title`(span.info 의 댓글 수 `[N]`·media-icon 제외) · 채널 배지 `a.badge[title]` → `category` · `<time datetime>` ISO · `col.vcol.col-view` 조회 · `col.vcol.col-rate` 추천 · 링크 `https://arca.live/b/live/<번호>` · **제목·채널 `isAdultNsfw` 하드 제외(NSFW 단어에 `창녀`·`치마속` 추가, 24개)** + `classifySensitive` · 해외 IP Node fetch 403 Cloudflare 챌린지 → `fetchText` curl 1회 폴백 200 · `isChallengeText` 가 정상 페이지의 `\"turnstile\":{siteKey}` 설정 키를 챌린지로 오인하지 않게 보정) · **딜바다**(`dealbada` · hotdeal · `https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic` 국내핫딜 1~3페이지(약 44건) · 그누보드 `div.tbl_head01` `tbody > tr`(공지 `tr.bo_notice` 제외) · `td.td_subject a[wr_id]` 제목(댓글 `span.cnt_cmt`·`span.sound_only` 제외) · `td.td_cate` → `category` · `td.td_date` 원문(`18:38`·`12-28`) · `td_num_g` 앞 `td_num` 조회 · `td_num_g` `추천 / 비추천` 앞 숫자 → 추천 · Node fetch 200 · **`isAdultNsfw` 하드 제외** + `classifySensitive`) · **리멤버**는 2026-12-29 사용자 지시("리멤버는 베스트글 20건 진행하자")로 **베스트글(`best_posts`) 20건을 댓글 유무와 관계없이 수집**하고 추천글·새글피드는 기존처럼 댓글 0개 글만 수집한다(`allowEmpty` 제거 — 27곳 모두 없음).
 - **v4.8.3 quasarzone 화면 밖 브라우저 수집(`quasarzone_browser.mjs`)**: 2026-12-29 19:58~19:59 KST 갤럭시북 실측에서 `quasarzone.com/bbs/qb_saleinfo` 는 `headless:true` → `HTTP 403 · 잠시만 기다리십시오...` 로 막혔고, 같은 실제 Chrome/Edge 를 **`headless:false` + 창을 화면 밖(`--window-position=-32000,-32000`, `--window-size=1280,800`)**으로 띄우면 `ROWS=33 · 핫 딜 | 퀘이사존 QUASARZONE` 로 즉시 통과했다 → **quasarzone 만 화면 밖 headed 실제 Chrome/Edge(Playwright `playwright-core` · `channel: 'chrome'` → `'msedge'`)로 1회 1페이지만** 수집한다. `.v2-list-row` 셀렉터 대기 최대 **20초**, 성공하면 기존 `parseQuasarzone` 그대로 파싱(성인·NSFW 하드 필터 유지). 성공 후 최소 **120분 쿨다운**, 챌린지(`잠시만 기다리십시오...`/403)·오류·브라우저 없음은 **120분→최대 240분 백오프**(재시도 0회 · 직전 수집분 `stale: true` 유지). 프로필은 전용 폴더 `collector/.quasarzone_profile/` 만 쓴다(사용자 기본 Chrome 프로필 미사용 · `.gitignore`). v4.8.1 의 `?page=2·3` 페이지 수집은 없앴다(1페이지 · 브라우저만). 자세한 설치·수동 1회 통과·롤백은 [아래](#quasarzone-브라우저-수집-v483) 참고.
 - **v4.8.2 fmkorea 브라우저 수집(`fmkorea_browser.mjs`)**:2026-12-29 06:45 KST 이후 에펨코리아는 curl·Node fetch 에 `HTTP 430/435 에펨코리아 보안 시스템`(Cloudflare Turnstile)만 돌려준다 → **fmkorea 만 갤럭시북의 실제 Chrome/Edge(Playwright `playwright-core` · `channel: 'chrome'` → `'msedge'`)로 1회 1페이지**만 수집한다. 성공 후 **90분 쿨다운**, 챌린지가 남으면 **120분→최대 240분 백오프**(재시도 0회 · 직전 수집분 `stale: true` 유지). playwright-core·Chrome/Edge 가 없으면 요청 없이 **90분 조용히 스킵**한다. 프로필은 전용 폴더 `collector/.fmkorea_profile/` 만 쓴다(사용자 기본 Chrome 프로필 미사용 · `.gitignore`). 기존 fmkorea 전용 `curlFetchFmkorea` 폴백은 제거했다. 자세한 설치·수동 1회 통과·롤백은 [아래](#fmkorea-브라우저-수집-v482) 참고.
@@ -37,12 +38,13 @@ git add app\data\feed.json && git commit -m "feed: 국내 4곳" && git push orig
   - v3.5부터 `git pull --rebase --autostash` 가 **실패(충돌·네트워크)해도 중단하지 않고** `git rebase --abort` 로 안전 복구한 뒤 수집을 계속합니다.
 - 최초 clone: `git clone https://github.com/seongjoocho/oneultop.git` (private 이라 GitHub 로그인 필요).
 
-- **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`). **단, fmkorea(v4.8.2)·quasarzone(v4.8.3) 브라우저 수집만 예외**: `playwright-core` 1개 패키지 + Chrome/Edge 설치 필요(아래 [fmkorea 브라우저 수집](#fmkorea-브라우저-수집-v482) · [quasarzone 브라우저 수집](#quasarzone-브라우저-수집-v483)).
+- **의존성 0개** — Node.js 18 이상만 있으면 됩니다 (내장 `fetch` / `TextDecoder`). **단, fmkorea(v4.8.2)·quasarzone(v4.8.3)·dcinside(v4.8.6) 브라우저 수집만 예외**: `playwright-core` 1개 패키지 + Chrome/Edge 설치 필요(아래 [fmkorea 브라우저 수집](#fmkorea-브라우저-수집-v482) · [quasarzone 브라우저 수집](#quasarzone-브라우저-수집-v483) · [dcinside 브라우저 수집](#dcinside-브라우저-수집-v486)).
 - 사이트 간 **1.5~2초 랜덤 딜레이**, 요청 **타임아웃 15초**, **순차 실행**(동시 요청 없음).
 - 한 사이트가 실패해도 **나머지 사이트 결과는 그대로 저장**되고, 실패 사유는 `meta.status`에 남습니다.
 - 실패한 사이트는 ① 직전 `feed.json`에 실제 수집분이 있으면 `stale: true`로 유지(연속 실패에도 계속 유지), ② 없으면 0건으로 숨깁니다. **라이브 feed.json 에는 예시(`sample: true`) 카드를 넣지 않습니다** (v4.5.5 — 기본 `--no-samples`, `--samples` 로만 생성).
 - **fmkorea 쿨다운(v4.5.5 → v4.8.2)**: 에펨코리아는 `HTTP 430/435`(에펨코리아 보안 시스템 · Cloudflare Turnstile)가 잦아, **v4.8.2 부터는 실제 Chrome/Edge 브라우저로 1회 1페이지만** 수집한다. 직전 성공 후 **90분 간격**, 차단(403/429/430/435 · 챌린지)되면 **120분 → 최대 240분 백오프**를 둔다. 쿨다운 중에는 사이트를 두드리지 않고 직전 실제 수집분을 `stale: true`로 유지한다(`meta.status.fmkorea` 에 `cooldownUntil`·`lastOkAt`·`blockedStreak` 기록, `--force` 로 무시). playwright-core·Chrome/Edge 가 없으면 요청 없이 `cooldownMs` 90분으로 조용히 스킵한다.
 - **quasarzone 쿨다운(v4.8.3)**: 퀘이사존은 **v4.8.3 부터 화면 밖 headed 실제 Chrome/Edge(`headless:false` · `--window-position=-32000,-32000`)로 1회 1페이지만** 수집한다. 직전 성공 후 **120분 간격**, 챌린지(403 · `잠시만 기다리십시오...`)·오류·브라우저 없음·0건은 모두 **120분 → 최대 240분 백오프**를 둔다(`err.cooldownBackoff` · 재시도 0회 · `meta.status.quasarzone` 에 `cooldownUntil`·`lastOkAt`·`blockedStreak` 기록, `--force` 로 무시 · 직전 수집분 `stale: true` 유지). playwright-core·Chrome/Edge 가 없거나 **작업 스케줄러가 비대화형(SYSTEM) 세션이라 창을 못 띄우면** 요청 없이 120분 조용히 스킵한다.
+- **dcinside 쿨다운(v4.8.6)**: 디시인사이드 실시간 베스트(`dcbest`)는 **v4.8.6 부터 실제 Chrome/Edge(`headless:true` 기본 · `--headed`/`--offscreen` 옵션)로 dcbest 1페이지**만 수집한다. 직전 성공 후 **90분 간격**, 챌린지(`Just a moment...` · HTTP 403)는 **120분 → 최대 240분 백오프**, playwright-core·Chrome/Edge 가 없으면 요청 없이 `cooldownMs` 90분으로 조용히 스킵한다(`meta.status.dcinside` 에 `cooldownUntil`·`lastOkAt`·`blockedStreak` 기록 · `--force` 로 무시 · 재시도 0회 · 직전 수집분 `stale: true` 유지).
 
 ### fmkorea 브라우저 수집 (v4.8.2)
 
@@ -111,6 +113,38 @@ node collector\quasarzone_browser.mjs --warmup
 - 실패 원인 예: `브라우저 수집기 준비 안 됨`(playwright-core 미설치) · `브라우저 실행 실패`(Chrome/Edge 없음 · 프로필 잠금 · 비대화형 세션) · `보안 챌린지`(403 · 잠시만 기다리십시오...) · `목록 없음`(마크업 변경).
 - **롤백**: GitHub `main` 에서 이 패치 커밋을 `git revert` 후 갤럭시북에서 `git pull --ff-only origin main` → 이전(curl·`?page=2·3` 수집) 코드로 돌아간다. 전용 프로필 삭제: `rmdir /s /q "%USERPROFILE%\oneultop\collector\.quasarzone_profile"`
 
+### dcinside 브라우저 수집 (v4.8.6)
+
+디시인사이드 실시간 베스트(`https://gall.dcinside.com/board/lists/?id=dcbest`)만 **갤럭시북의 실제 Chrome/Edge** 로 dcbest 1페이지를 1회 연다. 다른 27곳은 기존과 똑같다(fmkorea·quasarzone 과 같은 `playwright-core` 설치를 그대로 쓴다).
+
+- 2026-12-30 08:46~12:46 KST 갤럭시북 실측: Node fetch·curl 모두 `HTTP 403 · Just a moment...`(Cloudflare 챌린지, 5,640 bytes) **8연속 차단** → v4.8.6 부터 브라우저 수집으로 전환.
+- 기본은 **`headless:true`**(창이 뜨지 않는다). headless 가 막히면 `--check --headed`(눈에 보이는 창) · `--check --offscreen`(화면 밖 headed: `--window-position=-32000,-32000` · `--window-size=1366,900`) 로 확인하고, `--warmup` 으로 보이는 창에서 사람이 1회 통과해 쿠키를 전용 프로필에 남긴다.
+- `tr.ub-content.us-post` (parseDcinside 가 읽는 게시글 행) 가 DOM 에 붙을 때까지 최대 **15초** 기다린 뒤(셀프 통과로 다시 그려지는 시간 포함) 화면의 HTML 을 판정한다 → 성공이면 기존 `parseDcinside` 그대로 파싱(성인·NSFW 하드 필터 · `classifySensitive` 유지).
+- 1회 1페이지 · 내부 자동 재시도 0회 · **성공 후 90분 쿨다운** · 챌린지(403 · `Just a moment...`)는 **120분→최대 240분 백오프** · 브라우저 없음은 **90분 조용히 스킵** · 직전 수집분 `stale: true` 유지.
+- 프로필은 전용 폴더 `collector/.dcinside_profile/` 만 쓴다 — **사용자의 기본 Chrome 프로필은 절대 건드리지 않는다.**
+
+**확인 (1회 · feed.json 은 건드리지 않음)**
+```bat
+cd /d "%USERPROFILE%\oneultop"
+node collector\dcinside_browser.mjs --check
+```
+- `✅ 성공: N건 · chrome · HTTP 200 · …` 가 나오면 끝. 다음 30분 스케줄러(`OneulTop_Domestic_30m`)가 자동으로 브라우저 수집을 한다(성공 후 90분 쿨다운). 성공하면 2~5초, 챌린지로 막히면 15초 대기 뒤 `❌ 실패: 보안 챌린지 …`(약 18초).
+- `❌ 실패: 보안 챌린지 …` 가 나오면 같은 줄을 `--check --offscreen` 으로 1회 더 시도하고, 그래도 막히면 아래 **수동 1회 통과**를 해 본다.
+- 설치가 안 돼 있으면 fmkorea 와 같은 한 줄: `cd /d "%USERPROFILE%\oneultop\collector"` → `npm install --no-save playwright-core`
+
+**수동 1회 통과 (보안 확인이 남을 때만)**
+```bat
+cd /d "%USERPROFILE%\oneultop"
+node collector\dcinside_browser.mjs --warmup
+```
+- 눈에 보이는 Chrome/Edge 창이 열린다. 보안 확인이 뜨면 **사람 확인을 1회 직접 통과**한다 → 목록이 열리면 창이 자동으로 닫히고 쿠키가 전용 프로필 `collector/.dcinside_profile/` 에 남는다. 다시 `--check` 로 확인.
+
+**메모 · 한계**
+- 기본 `headless:true` 는 창이 필요 없어 **작업 스케줄러 세션(대화형/비대화형)과 무관**하다. `DC_BROWSER_HEADLESS=0` 이나 `DC_BROWSER_OFFSCREEN=1` 로 수집을 headed/화면 밖 창으로 바꿀 때만 작업 스케줄러(`OneulTop_Domestic_30m`)가 '로그온한 사용자가 있을 때만 실행(Interactive)' 세션이어야 한다(아니면 `unavailable` 로 90분 조용히 스킵).
+- `meta.status.dcinside` 에 `cooldownUntil` · `lastOkAt` · `blockedStreak` 가 그대로 남는다. `--force` 로 쿨다운만 무시하고 1회 시도할 수 있다(`node collector\collect.mjs --only=dcinside --force`).
+- 실패 원인 예: `브라우저 수집기 준비 안 됨`(playwright-core 미설치) · `브라우저 실행 실패`(Chrome/Edge 없음 · 프로필 잠금) · `보안 챌린지`(403 · Just a moment...) · `목록 없음`(마크업 변경).
+- **롤백**: GitHub `main` 에서 이 패치 커밋을 `git revert` 후 갤럭시북에서 `git pull --ff-only origin main` → 이전(fetch 1~3페이지 · curl 폴백) 코드로 돌아간다. 전용 프로필 삭제: `rmdir /s /q "%USERPROFILE%\oneultop\collector\.dcinside_profile"`
+
 ---
 
 ## 1. 갤럭시북에서 실행하기
@@ -132,7 +166,7 @@ node collector\quasarzone_browser.mjs --warmup
   node collect.mjs --quiet                            :: 요약 로그만
   node collect.mjs --delay=2000                       :: 사이트 간 딜레이(ms) 고정
   node collect.mjs --samples                          :: 실패 사이트에 예시 카드 채우기 (로컬 미리보기 전용 · 기본은 꺼짐)
-  node collect.mjs --force                            :: fmkorea·quasarzone 쿨다운 무시하고 바로 요청
+  node collect.mjs --force                            :: fmkorea·quasarzone·dcinside 쿨다운 무시하고 바로 요청
   node collect.mjs --out=..\app\data\feed.json        :: 출력 경로 지정 (기본값과 동일)
   ```
 
@@ -171,6 +205,8 @@ oneultop/
    ├─ fmkorea_browser.test.mjs  위 모듈 단위 테스트 (node --test collector/fmkorea_browser.test.mjs)
    ├─ quasarzone_browser.mjs  v4.8.3 퀘이사존 전용 '화면 밖 headed' 실제 Chrome/Edge 수집(Playwright playwright-core 동적 import · headless:false · 전용 프로필 .quasarzone_profile · .v2-list-row 대기 20초)
    ├─ quasarzone_browser.test.mjs  위 모듈 단위 테스트 (node --test collector/quasarzone_browser.test.mjs)
+   ├─ dcinside_browser.mjs  v4.8.6 디시인사이드 실시간 베스트(dcbest) 전용 실제 Chrome/Edge 수집(Playwright playwright-core 동적 import · headless:true 기본 · --headed/--offscreen/--warmup · 전용 프로필 .dcinside_profile · tr.ub-content.us-post 대기 15초)
+   ├─ dcinside_browser.test.mjs  위 모듈 단위 테스트 (node --test collector/dcinside_browser.test.mjs)
    ├─ samples.mjs       수집 대기 사이트에 표시할 "예시" 문구 (로컬 `--samples` 미리보기 전용, 라이브 피드엔 안 들어감)
    ├─ run_collect.bat   14곳 전부 수집 (Windows 더블클릭/작업 스케줄러용, UTF-8, chcp 65001)
    ├─ run_domestic.bat  28곳 전부 수집(국내 IP 갤럭시북) + git pull/commit/push(feed 브랜치) 까지 한 번에
@@ -218,7 +254,7 @@ oneultop/
 | **리멤버 커뮤니티**(v4.6.6) | `https://community.rememberapp.co.kr/main` | Next.js SSR `<script id="__NEXT_DATA__">` JSON → `props.pageProps.dehydratedState.queries` 의 `best_posts` 20 · `recommendation_posts` 10 · `posts` 15 · `post.id`/`postId` → `https://community.rememberapp.co.kr/post/<id>`(200 · canonical 일치) · `category` = `community{id,name}` 표 또는 `boardName` · `viewCount`·`commentCount`·`reaction.count.likeCount`·`createdAt` ISO · **본문 `SENSITIVE_ADULT_RE`(모텔·원나잇 …) 하드 제외** · **베스트글 20건은 댓글 유무 무관 수집(2026-12-29 지시) · 추천글·새글피드는 댓글 0개 글만** | ✅ **성공 20건** (베스트글 20건 중 성인 본문 제외 + 댓글 0개 새글 · Node fetch 403 → curl 1회 200, 약 260KB) | ✅ 그대로 성공 |
 | **아카라이브**(v4.8.4) | `https://arca.live/b/live` | `div.vrow.hybrid` 행(광고 `<a class="vrow column notice">` 제외) · 제목 `a.title.hybrid-title`(댓글 수 `span.info > span.comment-count [N]`·media-icon 제외) · 채널 배지 `a.badge[href=/b/<채널>]` title → `category` · `<time datetime>` ISO · `span.col-view` 조회 · `span.col-rate` 추천 · 링크 `https://arca.live/b/live/<번호>` · **성인·NSFW 하드 제외**(제목·채널 · `창녀`·`치마속` 추가) + `classifySensitive` | ✅ **성공 80건** (1~3페이지 상한 · 2026-12-29 실측 · Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200, 약 335KB) | ⚠️ 해외 IP Node fetch 403 → curl 폴백 1회 필요(curl 없으면 실패) |
 | **딜바다**(v4.8.4 · **hotdeal**) | `https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic` | 그누보드 `div.tbl_head01` `tbody > tr`(공지 `tr.bo_notice` 제외) · `td.td_subject a[wr_id]` 제목(`span.cnt_cmt`·`span.sound_only` 제외) · `td.td_cate` → `category` · `td.td_date` 원문(`18:38`·`12-28`) · `td_num_g` 앞 `td_num` = 조회 · `td_num_g` `추천 / 비추천` 앞 숫자 = 추천 · 링크 `https://www.dealbada.com/bbs/board.php?bo_table=deal_domestic&wr_id=<번호>` · **성인·NSFW 하드 제외** + `classifySensitive` | ✅ **성공 44건** (1~3페이지 · 2026-12-29 실측 · Node fetch 200, 약 284KB) | ✅ 그대로 성공 |
-| **디시인사이드**(v4.8.5) | `https://gall.dcinside.com/board/lists/?id=dcbest` | `tr.ub-content.us-post[data-no]` 행(설문 `gall_num` 설문 · AD `gall_num` AD · 공지 `data-type="icon_notice"` 는 `us-post` 가 아니라 제외) · 제목 `td.gall_tit > a[href=/board/view/?id=dcbest&no=<번호>]` 안에서 썸네일 `div.thumimg`·아이콘 `em.icon_img`·`<strong>[갤러리]</strong>` 제외 · `<strong>[갤러리]</strong>` → `category`(괄호 뗀 약칭) · 댓글 `span.reply_num [N]` · 작성시각 `td.gall_date[title]`(KST `YYYY-MM-DD HH:MM:SS`) · 조회 `td.gall_count` · 추천 `td.gall_recommend` · 링크 `https://gall.dcinside.com/board/view/?id=dcbest&no=<번호>` · **성인·NSFW 하드 제외**(제목·갤러리 · `은꼴`·`거유` 추가) + `classifySensitive` | ✅ **성공 80건** (1~2페이지 99행 중 성인·NSFW 2건 제외 후 상한 80 · 2026-12-30 실측 · Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200, 약 562KB) | ⚠️ 해외 IP Node fetch 403 → curl 폴백 1회 필요(curl 없으면 실패) |
+| **디시인사이드**(v4.8.5 → v4.8.6 · 브라우저) | `https://gall.dcinside.com/board/lists/?id=dcbest` | `tr.ub-content.us-post[data-no]` 행(설문 `gall_num` 설문 · AD `gall_num` AD · 공지 `data-type="icon_notice"` 는 `us-post` 가 아니라 제외) · 제목 `td.gall_tit > a[href=/board/view/?id=dcbest&no=<번호>]` 안에서 썸네일 `div.thumimg`·아이콘 `em.icon_img`·`<strong>[갤러리]</strong>` 제외 · `<strong>[갤러리]</strong>` → `category`(괄호 뗀 약칭) · 댓글 `span.reply_num [N]` · 작성시각 `td.gall_date[title]`(KST `YYYY-MM-DD HH:MM:SS`) · 조회 `td.gall_count` · 추천 `td.gall_recommend` · 링크 `https://gall.dcinside.com/board/view/?id=dcbest&no=<번호>` · **성인·NSFW 하드 제외**(제목·갤러리 · `은꼴`·`거유` 추가) + `classifySensitive` | ⚠️ 2026-12-30 08:46~12:46 갤럭시북 Node fetch·curl 모두 `HTTP 403 · Just a moment...` 8연속 → **v4.8.6 부터 실제 Chrome/Edge(`dcinside_browser.mjs` · headless:true 기본 · `--headed`/`--offscreen`)로 dcbest 1페이지 수집** · 성공 후 90분 쿨다운 · 챌린지 120→240분 백오프 | ✅ 2026-12-30 13:11 실측 49건 파서 검증(curl 200 · 66KB · 성인·NSFW 0건) · 로컬 Chromium E2E 픽스처 5건 |
 | **다모앙 자유게시판**(v3.5 · 국내 · **보류 파서**) | `https://damoang.net/free` | `a.post-row` 행 · `.post-title(.post-title-read-dimmed)` · `[N]` 댓글 · `.mobile-meta`(조회/공감/시각) — `parseDamoang` 코드 보존 (v4.6.0 라인업은 `damoang.net/best`) | ⚠️ Cloudflare 403 (해외 IP) | 파서만 보존 |
 | **알구몬**(v3.5 · 국내 · **보류**) | `https://www.algumon.com/n/deal` | `/n/deal/<번호>` 앵커 카드 · `title` 속성/앵커 텍스트 제목 · `댓글 N` · `N분 전` · 분류 `핫딜`(`hotdeal: true`) | ⚠️ 자체 차단 E001 (해외 IP) | ⛔ **14곳 라인업에서 제외** (봇 차단 지속 · 파서만 코드에 보존) |
 

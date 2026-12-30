@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * 오늘의탑 — 28개 커뮤니티 통합 수집기 (v4.8.5)
+ * 오늘의탑 — 28개 커뮤니티 통합 수집기 (v4.8.6)
  * ------------------------------------------------------------------
  * 대상 : 에펨코리아 · 개드립 · 루리웹 · 더쿠(정치 제외 쿠키) · 네이트판 · 뽐뿌(RSS, 인코딩 자동 판별)
  *        · 클리앙(모두의공원 공감순) · 보배드림(베스트글) · 인스티즈 · MLB파크(인기) · 인벤 · 82쿡 · SLR클럽 · 웃긴대학 · 와이고수
@@ -15,7 +15,7 @@
  *            추천글·새글피드는 기존처럼 댓글 0개 글만 수집한다(댓글 로그인 벽은 베스트글 원문·댓글 수 표시에는 영향 없음)
  *        · 아카라이브(v4.8.4 · arca.live/b/live '베스트 라이브' — 채널별 추천 많은 글 모음, 1~3페이지 = 약 80건 · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)
  *        · 딜바다(v4.8.4 · dealbada.com 국내핫딜 deal_domestic 1~3페이지 = 약 45건 · 핫딜)
- *        · 디시인사이드(v4.8.5 · gall.dcinside.com/board/lists/?id=dcbest 실시간 베스트 — 여러 갤러리 인기글, 1~3페이지 = 약 100건(상한 80) · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)
+ *        · 디시인사이드(v4.8.5 → v4.8.6 · gall.dcinside.com/board/lists/?id=dcbest 실시간 베스트 — 여러 갤러리 인기글 · v4.8.6부터 실제 Chrome/Edge 브라우저로 1페이지 = 최대 80건(상한))
  *        (보류: 알구몬 — 봇 차단으로 제외. 파서 함수는 재개 대비로 코드에 보존)
  * 출력 : ../app/data/feed.json  (+ 28곳 제목 교차 클러스터링 → crossHot / meta.crossHot · firstSeen/prev/delta · status.stale 45분)
  * 요건 : Node.js 18 이상 (내장 fetch · TextDecoder 사용, 외부 패키지 0개)
@@ -40,6 +40,10 @@
  *    띄워 qb_saleinfo 1페이지만 1회 수집한다(collector/quasarzone_browser.mjs). 성공 후 최소 120분 간격,
  *    챌린지(403 · 잠시만 기다리십시오…)·오류·브라우저 없음은 120분→최대 240분 백오프 — 자동 재시도 0회 ·
  *    직전 수집분 stale:true 유지 (headless:true 는 2026-12-29 19:58 실측 HTTP 403 차단).
+ *  - dcinside(v4.8.6)는 같은 실제 Chrome/Edge 를 headless:true 기본으로 띄워 dcbest 1페이지만 1회 수집한다
+ *    (collector/dcinside_browser.mjs · --headed/--offscreen/--warmup 옵션). 2026-12-30 08:46 KST 이후 Node fetch·curl 모두
+ *    HTTP 403 'Just a moment...'(Cloudflare 챌린지) 8연속 차단 → 성공 후 최소 90분 간격 · 챌린지(403) 시 120분→최대 240분
+ *    백오프 · 브라우저 없음은 90분 조용히 스킵 · 자동 재시도 0회 · 직전 수집분 stale:true 유지 · parseDcinside 그대로(성인·NSFW 하드 필터 유지).
  */
 
 import { readFile, writeFile, mkdir, rename } from 'node:fs/promises';
@@ -52,6 +56,7 @@ import { applyCrossHot } from './crosshot.mjs';
 import { applyTopics } from './topic_classifier.mjs';
 import { collectFmkoreaViaBrowser } from './fmkorea_browser.mjs';
 import { collectQuasarzoneViaBrowser } from './quasarzone_browser.mjs';
+import { collectDcinsideViaBrowser } from './dcinside_browser.mjs';
 
 const execFileP = promisify(execFile);
 
@@ -84,7 +89,7 @@ if (OPTS.help) {
   node collect.mjs --out=경로/feed.json   출력 경로 변경
   node collect.mjs --delay=1700          사이트 간 딜레이(ms) 지정 (기본 1500~2000 랜덤)
   node collect.mjs --samples             실패 사이트에 예시 카드 채우기 (로컬 미리보기 전용 · 기본은 꺼짐)
-  node collect.mjs --force               fmkorea·quasarzone 쿨다운(성공 후 90/120분 · 차단 백오프) 무시하고 바로 요청
+  node collect.mjs --force               fmkorea·quasarzone·dcinside 쿨다운(성공 후 90/120/90분 · 차단 백오프) 무시하고 바로 요청
 
   사이트 id: fmkorea, dogdrip, ruliweb, theqoo, natepann, ppomppu, clien, bobaedream,
            instiz, mlbpark, inven, 82cook, slrclub, humoruniv, ygosu, teamblind, etoland,
@@ -97,7 +102,7 @@ if (OPTS.help) {
   (v4.6.6 리멤버 커뮤니티 — 해외 IP 200 · /main SSR __NEXT_DATA__ 베스트글·추천글·새글피드)
   (v4.8.4 아카라이브 — arca.live/b/live 베스트 라이브 1~3페이지 · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)
   (v4.8.4 딜바다 — www.dealbada.com 국내핫딜 1~3페이지 · 핫딜)
-  (v4.8.5 디시인사이드 — gall.dcinside.com/board/lists/?id=dcbest 실시간 베스트 1~3페이지 · 해외 IP Node fetch 403 Cloudflare 챌린지 → curl 1회 폴백 200)`);
+  (v4.8.6 디시인사이드 — gall.dcinside.com/board/lists/?id=dcbest 실시간 베스트 1페이지 · 실제 Chrome/Edge 브라우저(headless:true 기본 · --headed/--offscreen) · 성공 후 90분 · 챌린지 120→240분 백오프)`);
   process.exit(0);
 }
 
@@ -3187,18 +3192,28 @@ function buildSites() {
         return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}&page=${p}`), fetchPage: (u) => fetchText(u), parse: parseDealbada });
       },
     },
-    /* ── v4.8.5 신규: 디시인사이드 실시간 베스트(dcbest · humor) ── */
+    /* ── v4.8.5 신규: 디시인사이드 실시간 베스트(dcbest · humor) · v4.8.6 브라우저 수집 전환 ── */
     {
       id: 'dcinside',
       name: '디시인사이드',
       short: '디시',
       group: 'humor',
-      // 실시간 베스트 — 여러 갤러리 인기글 모음(1~3페이지 · 상한 80). 공지·설문·AD·성인·NSFW 글은 파서에서 제외.
+      // 실시간 베스트 — 여러 갤러리 인기글 모음(1페이지 · 상한 80). 공지·설문·AD·성인·NSFW 글은 파서에서 제외.
       url: 'https://gall.dcinside.com/board/lists/?id=dcbest',
-      pages: 3,
+      // v4.8.6 — 실제 Chrome/Edge 브라우저(collector/dcinside_browser.mjs)로 dcbest 1페이지만 1회 수집.
+      //   성공 후 90분 간격 · 챌린지(403 · Just a moment...) 시 120분→최대 240분 백오프 · 내부 자동 재시도 없음 · parseDcinside 그대로.
+      //   (2026-12-30 08:46 KST 이후 Node fetch·curl 모두 HTTP 403 Cloudflare 챌린지 8연속 차단 → 브라우저 수집으로 전환)
+      cooldown: { okIntervalMs: 90 * 60 * 1000, blockBackoffMs: 120 * 60 * 1000, maxBackoffMs: 240 * 60 * 1000 },
       async collect() {
-        // 해외 IP 에서 Node fetch 는 HTTP 403 Cloudflare 챌린지 → fetchText 가 curl 로 같은 URL 을 1회 더 요청해 200 을 받는다.
-        return collectPaged({ pageUrl: (p) => (p === 1 ? this.url : `${this.url}&page=${p}`), fetchPage: (u) => fetchText(u), parse: parseDcinside });
+        const t0 = Date.now();
+        const res = await collectDcinsideViaBrowser({ url: this.url });
+        if (!res.ok) {
+          /* 챌린지 → httpStatus 403 으로 기존 차단 백오프(120→240분) · 브라우저/playwright 없음 → cooldownMs(90분) 로 요청 없이 조용히 스킵 */
+          const err = new CollectError(res.message, { httpStatus: res.httpStatus ?? null, bytes: res.bytes ?? null, hint: res.hint || null });
+          if (res.cooldownMs) err.cooldownMs = res.cooldownMs;
+          throw Object.assign(err, { ms: Date.now() - t0 });
+        }
+        return { items: parseDcinside(res.text), httpStatus: res.status ?? 200, bytes: res.bytes, ms: Date.now() - t0, via: 'browser' };
       },
     },
   ];
@@ -3209,7 +3224,7 @@ function buildSites() {
 /* v4.5.5 — fmkorea 435 백오프 쿨다운: 차단으로 보는 HTTP 상태 */
 const BLOCK_HTTP = new Set([403, 429, 430, 435]);
 
-/** 연속 차단 횟수에 따른 백오프(ms): cd.blockBackoffMs → 2배 → cd.maxBackoffMs 상한 (fmkorea v4.8.2 · quasarzone v4.8.3: 120분 → 240분) */
+/** 연속 차단 횟수에 따른 백오프(ms): cd.blockBackoffMs → 2배 → cd.maxBackoffMs 상한 (fmkorea v4.8.2 · quasarzone v4.8.3 · dcinside v4.8.6: 120분 → 240분) */
 function blockBackoffMs(cd, streak) {
   const n = Math.max(1, Number(streak) || 1);
   return Math.min(cd.blockBackoffMs * 2 ** (n - 1), cd.maxBackoffMs);
