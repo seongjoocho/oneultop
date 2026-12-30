@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T23:52:03.444Z",
+  "updatedAt": "2026-12-30T23:52:25.344Z",
   "posted": {
     "2026-12-29:morning": {
       "state": "posted",
@@ -42,10 +42,17 @@
       "topicTagDropped": false
     },
     "2026-12-31:morning": {
-      "state": "posting",
+      "state": "posted",
       "startedAt": "2026-12-30T23:52:02.510Z",
       "slot": "morning",
-      "kind": "top"
+      "kind": "top",
+      "postedAt": "2026-12-30T23:52:25.344Z",
+      "postId": "18035174276925803",
+      "replyId": "17955314490360684",
+      "mediaType": "IMAGE",
+      "imagePath": "ig/threads_morning.jpg",
+      "topicTag": "이슈",
+      "topicTagDropped": false
     }
   }
 }
