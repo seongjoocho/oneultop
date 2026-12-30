@@ -1,14 +1,20 @@
-name: 오늘의탑·오늘의쇼핑 Instagram 자동 발행 (@oneultop.kr)
+name: 오늘의탑·오늘의쇼핑 Instagram Reels 자동 발행 (@oneultop.kr)
 
 # 매일 아침 08:30 KST(오늘의탑 TOP 5 카드) + 저녁 19:30 KST(오늘의쇼핑 TOP 5 상품 카드)를
-# @oneultop.kr 인스타그램에 자동 발행한다.
+# @oneultop.kr 인스타그램에 Reels(릴스)로 자동 발행한다.
 # - collector/ig_card.mjs 가 1080×1350 (4:5) 카드 PNG/JPG 와 캡션(순수 텍스트 · URL 0)을 만들고,
-#   collector/ig_publish.mjs 가 Meta Instagram API (Instagram API with Instagram Login · graph.instagram.com)로 발행한다.
-# - 인스타 API 는 공개 HTTPS 이미지 URL 을 요구하고 JPEG 만 지원하므로, 발행 직전에 JPEG 를
-#   feed 브랜치 ig/<mode>.jpg 로 커밋·푸시한 뒤 raw.githubusercontent.com URL(+캐시 버스터 ?v=)로 컨테이너를 만든다.
+#   collector/ig_reels.mjs 가 그 카드 PNG 를 collector/assets/reels_bg_<mode>.mp4 무드 루프 배경 위에
+#   합성해 1080×1920 (9:16) · 7초 릴스 MP4 (H.264 · yuv420p · 30fps · AAC 무음 · faststart)를 만든다.
+#   (한글 텍스트는 ig_card.mjs 가 이미 PNG 로 렌더했으므로 한글 깨짐 위험 0%)
+# - collector/ig_publish.mjs 가 Meta Instagram API (Instagram API with Instagram Login · graph.instagram.com)로
+#   media_type=REELS · video_url · share_to_feed=true 로 3단계 발행한다.
+#   · ① POST /media → ② status_code 폴링(20회×5초) → ③ /media_publish
+# - 인스타 API 는 공개 HTTPS 동영상 URL 을 요구하므로, 발행 직전에 MP4(+카드 JPG)를
+#   feed 브랜치 ig/<mode>.mp4 · ig/<mode>.jpg 로 커밋·푸시한 뒤 raw.githubusercontent.com URL(+캐시 버스터 ?v=)로 컨테이너를 만든다.
 #   feed 브랜치의 app/data/feed.json 은 절대 건드리지 않는다(ig/ 폴더만 추가).
+# - Threads(threads-autopost.yml · collector/threads_draft.mjs)는 카드 이미지 그대로 유지한다 — 이 워크플로는 건드리지 않는다.
 # - 실제 발행은 GitHub Secrets 3개가 모두 있을 때만: ENABLE_IG_PUBLISH=true · IG_USER_ID · IG_ACCESS_TOKEN
-#   하나라도 없으면 카드/캡션만 만들고 드라이런으로 종료한다(네트워크 발행 0).
+#   하나라도 없으면 카드/캡션/릴스만 만들고 드라이런으로 종료한다(네트워크 발행 0).
 # - workflow_dispatch: mode(auto/morning/evening) · dry_run(기본 true → 체크 해제해야 실제 발행)
 # ※ 이 파일은 .github/workflows/ig-autopost.yml 의 원본 사본이다(워크플로 스코프 없이 푸시할 때는 이 파일을 그 경로로 복사).
 
@@ -37,7 +43,7 @@ on:
         type: boolean
 
 permissions:
-  contents: write   # feed 브랜치에 ig/<mode>.jpg 를 커밋·푸시하기 위해 필요
+  contents: write   # feed 브랜치에 ig/<mode>.mp4 · ig/<mode>.jpg 를 커밋·푸시하기 위해 필요
 
 concurrency:
   group: oneultop-ig-autopost
@@ -63,6 +69,16 @@ jobs:
         with:
           node-version: '22'
 
+      - name: ffmpeg 준비 (릴스 합성)
+        run: |
+          set -euo pipefail
+          if ! command -v ffmpeg >/dev/null 2>&1 || ! command -v ffprobe >/dev/null 2>&1; then
+            sudo apt-get update
+            sudo apt-get install -y ffmpeg
+          fi
+          ffmpeg -version | head -1
+          ffprobe -version | head -1
+
       - name: 카드 렌더러 설치 (@napi-rs/canvas)
         run: npm install --no-save --no-package-lock @napi-rs/canvas@1.2.1
 
@@ -80,7 +96,7 @@ jobs:
           ls -la .fonts
 
       - name: 단위 테스트 (오프라인)
-        run: node --test collector/ig_card.test.mjs collector/ig_publish.test.mjs
+        run: node --test collector/ig_card.test.mjs collector/ig_publish.test.mjs collector/ig_reels.test.mjs
 
       - name: 모드 결정 (morning / evening)
         id: mode
@@ -114,7 +130,18 @@ jobs:
             --feed-url="${TOP_FEED_URL}" \
             --shopping-feed-url="${SHOP_FEED_URL}"
 
-      - name: feed 브랜치 이미지 업로드 + Instagram 발행
+      - name: 릴스 합성 (1080×1920 · 9:16 · 7초 MP4)
+        env:
+          MODE: ${{ steps.mode.outputs.mode }}
+        run: |
+          set -euo pipefail
+          node collector/ig_reels.mjs \
+            --mode="${MODE}" \
+            --card="downloads/ig_${MODE}.png" \
+            --out="downloads/ig_${MODE}.mp4" \
+            --duration=7
+
+      - name: feed 브랜치 동영상 업로드 + Instagram Reels 발행
         id: publish
         env:
           MODE: ${{ steps.mode.outputs.mode }}
@@ -135,13 +162,14 @@ jobs:
           if [ "${SHOULD_PUBLISH}" != "true" ]; then
             echo "드라이런 또는 발행 스위치 OFF → feed 업로드·발행을 건너뜁니다"
             node collector/ig_publish.mjs \
-              --image="downloads/ig_${MODE}.jpg" \
+              --media-type=REELS \
+              --video="downloads/ig_${MODE}.mp4" \
               --caption-file="downloads/ig_${MODE}_caption.txt" \
               --dry-run=true
             exit 0
           fi
 
-          # 1) feed 브랜치 ig/<mode>.jpg 커밋·푸시 (최대 3회 재시도 · app/data/feed.json 은 건드리지 않음)
+          # 1) feed 브랜치 ig/<mode>.mp4 · ig/<mode>.jpg 커밋·푸시 (최대 3회 재시도 · app/data/feed.json 은 건드리지 않음)
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           WT="${RUNNER_TEMP}/oneultop-feed-wt"
@@ -153,14 +181,15 @@ jobs:
             git fetch --depth=1 origin +refs/heads/feed:refs/remotes/origin/feed
             git worktree add --detach "${WT}" origin/feed
             mkdir -p "${WT}/ig"
+            cp "downloads/ig_${MODE}.mp4" "${WT}/ig/${MODE}.mp4"
             cp "downloads/ig_${MODE}.jpg" "${WT}/ig/${MODE}.jpg"
-            git -C "${WT}" add "ig/${MODE}.jpg"
+            git -C "${WT}" add "ig/${MODE}.mp4" "ig/${MODE}.jpg"
             if git -C "${WT}" diff --cached --quiet; then
-              echo "feed 브랜치 이미지가 이미 같습니다 — 커밋 생략"
+              echo "feed 브랜치 동영상·카드가 이미 같습니다 — 커밋 생략"
               push_ok=1
               break
             fi
-            git -C "${WT}" commit -m "ig: ${MODE} card $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
+            git -C "${WT}" commit -m "ig: ${MODE} reels + card $(TZ=Asia/Seoul date '+%Y-%m-%d %H:%M KST')"
             if git -C "${WT}" push origin HEAD:feed; then
               push_ok=1
               break
@@ -169,18 +198,19 @@ jobs:
             sleep 3
           done
           if [ "${push_ok}" != "1" ]; then
-            echo "::error::feed 브랜치에 ig/${MODE}.jpg 를 올리지 못했습니다 (Settings → Actions → Workflow permissions 가 Read and write 인지 확인)"
+            echo "::error::feed 브랜치에 ig/${MODE}.mp4 를 올리지 못했습니다 (Settings → Actions → Workflow permissions 가 Read and write 인지 확인)"
             exit 1
           fi
 
-          # 2) Instagram 발행 — 공개 URL 확인 → 컨테이너 생성 → status_code 폴링 → media_publish
+          # 2) Instagram Reels 발행 — 공개 URL 확인 → 컨테이너 생성(media_type=REELS) → status_code 폴링(20회×5초) → media_publish
           node collector/ig_publish.mjs \
-            --image-url="https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/${MODE}.jpg" \
+            --media-type=REELS \
+            --video-url="https://raw.githubusercontent.com/seongjoocho/oneultop/feed/ig/${MODE}.mp4" \
             --cache-bust="$(date +%s)" \
             --caption-file="downloads/ig_${MODE}_caption.txt" \
             --dry-run=false
 
-      - name: 카드·캡션 아티팩트 보관 (디버그용)
+      - name: 카드·릴스·캡션 아티팩트 보관 (디버그용)
         if: always()
         uses: actions/upload-artifact@v4
         with:
@@ -188,6 +218,7 @@ jobs:
           path: |
             downloads/ig_${{ steps.mode.outputs.mode }}.png
             downloads/ig_${{ steps.mode.outputs.mode }}.jpg
+            downloads/ig_${{ steps.mode.outputs.mode }}.mp4
             downloads/ig_${{ steps.mode.outputs.mode }}_caption.txt
             downloads/ig_${{ steps.mode.outputs.mode }}_meta.json
           if-no-files-found: ignore
