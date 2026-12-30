@@ -13,11 +13,12 @@ name: 오늘의탑·오늘의쇼핑 Instagram 자동 발행 (@oneultop.kr)
 # ※ 이 파일은 .github/workflows/ig-autopost.yml 의 원본 사본이다(워크플로 스코프 없이 푸시할 때는 이 파일을 그 경로로 복사).
 
 on:
-  schedule:
-    # UTC 23:30 = KST 08:30 (아침 · 오늘의탑)
-    - cron: '30 23 * * *'
-    # UTC 10:30 = KST 19:30 (저녁 · 오늘의쇼핑)
-    - cron: '30 10 * * *'
+  # 갤럭시북 작업 스케줄러(OneulTop_SNS_0830/1930)로 이관해 비활성화
+  # schedule:
+  #   # UTC 23:30 = KST 08:30 (아침 · 오늘의탑)
+  #   - cron: '30 23 * * *'
+  #   # UTC 10:30 = KST 19:30 (저녁 · 오늘의쇼핑)
+  #   - cron: '30 10 * * *'
   workflow_dispatch:
     inputs:
       mode:
