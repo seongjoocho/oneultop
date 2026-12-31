@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-30T23:52:25.344Z",
+  "updatedAt": "2026-12-31T10:30:21.774Z",
   "posted": {
     "2026-12-29:morning": {
       "state": "posted",
@@ -53,6 +53,12 @@
       "imagePath": "ig/threads_morning.jpg",
       "topicTag": "이슈",
       "topicTagDropped": false
+    },
+    "2026-12-31:evening": {
+      "state": "posting",
+      "startedAt": "2026-12-31T10:30:20.770Z",
+      "slot": "evening",
+      "kind": "shopping"
     }
   }
 }
