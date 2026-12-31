@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TEST_ADS, loadConfig, resolveConfig } from '../scripts/config.mjs';
 import { FEED_CACHE_KEY, RAW_FEED_URLS, createFeedLoader, fetchLatestFeed, isFeedUrl, pickLatestFeed } from '../src/feed.js';
+import { PUSH_TEXT, pushAction, pushView } from '../src/push.js';
 
 const feed = (updatedAt) => ({ meta: { updatedAt }, items: [{ id: 'a' }] });
 const OLD = feed('2026-01-01T00:00:00Z');
@@ -82,6 +83,45 @@ test('feed raw 둘 다 실패하면 사이트 폴백 피드를 사용한다', as
 
 test('현재 app.config.json 은 유효함', () => {
   resolveConfig(loadConfig());
+});
+
+test('OneSignal App ID: UUID 형식만 허용하고, 비어 있으면 null 로 둔다', () => {
+  const raw = loadConfig();
+  assert.equal(resolveConfig(raw).oneSignal.appId, '42a25d14-8abc-4a73-ac1d-83f3c1202468');
+
+  raw.oneSignal = { appId: 'not-a-uuid' };
+  assert.throws(() => resolveConfig(raw), /oneSignal\.appId/);
+
+  raw.oneSignal = { appId: '' };
+  assert.equal(resolveConfig(raw).oneSignal.appId, null);
+
+  delete raw.oneSignal;
+  assert.equal(resolveConfig(raw).oneSignal.appId, null);
+});
+
+test('알림 스위치 상태: 권한·구독·재요청 가능 여부로 켬/끔/안내/설정 이동을 가른다', () => {
+  const ask = pushView({ hasPermission: false, optedIn: false, canAsk: true });
+  assert.deepEqual(ask, { checked: false, state: 'ask', text: PUSH_TEXT.ask });
+
+  const denied = pushView({ hasPermission: false, optedIn: false, canAsk: false });
+  assert.deepEqual(denied, { checked: false, state: 'denied', text: PUSH_TEXT.denied });
+
+  const on = pushView({ hasPermission: true, optedIn: true, canAsk: false });
+  assert.deepEqual(on, { checked: true, state: 'on', text: PUSH_TEXT.on });
+
+  const off = pushView({ hasPermission: true, optedIn: false, canAsk: false });
+  assert.deepEqual(off, { checked: false, state: 'off', text: PUSH_TEXT.off });
+});
+
+test('알림 스위치 동작: 켜면 권한 요청 → 구독, 거부 상태면 설정 열기, 끄면 구독 해지', () => {
+  const s = (hasPermission, optedIn, canAsk) => ({ hasPermission, optedIn, canAsk });
+  assert.equal(pushAction(s(false, false, true), true), 'requestPermission');
+  assert.equal(pushAction(s(false, false, false), true), 'openSettings');
+  assert.equal(pushAction(s(true, false, false), true), 'optIn');
+  assert.equal(pushAction(s(true, true, false), true), 'noop');
+  assert.equal(pushAction(s(true, true, false), false), 'optOut');
+  assert.equal(pushAction(s(true, false, false), false), 'noop');
+  assert.equal(pushAction(s(false, false, false), false), 'noop');
 });
 
 test('테스트 광고 모드는 Google 데모 ID 사용', () => {

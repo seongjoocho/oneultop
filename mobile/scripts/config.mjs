@@ -21,6 +21,8 @@ export const TEST_ADS = {
 };
 
 const ID_KEYS = [['appId', '~'], ['bannerId', '/'], ['nativeId', '/']];
+/* OneSignal App ID — UUID 8-4-4-4-12 형식 */
+const ONESIGNAL_ID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function loadConfig(file = join(MOBILE_DIR, 'app.config.json')) {
   return JSON.parse(readFileSync(file, 'utf8'));
@@ -29,12 +31,17 @@ export function loadConfig(file = join(MOBILE_DIR, 'app.config.json')) {
 export function resolveConfig(raw) {
   const errors = [];
   const { version, siteUrl, linkMode, admob } = raw;
+  const oneSignalAppId = String(raw.oneSignal?.appId ?? '').trim();
 
   if (!/^\d+\.\d+\.\d+$/.test(version?.name ?? '')) errors.push('version.name 은 1.0.0 형식이어야 합니다.');
   if (!Number.isInteger(version?.build) || version.build < 1) errors.push('version.build 는 1 이상의 정수여야 합니다.');
   if (!/^https:\/\/[^/]+$/.test(siteUrl ?? '')) errors.push('siteUrl 은 https:// 로 시작하고 끝에 / 가 없어야 합니다.');
   if (!['inapp', 'external'].includes(linkMode)) errors.push('linkMode 는 "inapp" 또는 "external" 이어야 합니다.');
   if (typeof admob?.useTestAds !== 'boolean') errors.push('admob.useTestAds 는 true 또는 false 여야 합니다.');
+  /* oneSignal 은 아직 안 쓰는 빌드도 있어 통째로 비어 있으면 허용(null)하지만, 값이 있으면 App ID 형식을 검사합니다. */
+  if (oneSignalAppId && !ONESIGNAL_ID_RE.test(oneSignalAppId)) {
+    errors.push('oneSignal.appId 는 OneSignal App ID(UUID 8-4-4-4-12) 형식이어야 합니다.');
+  }
 
   const ads = {};
   /* 실제 광고 모드에서 한 플랫폼의 세 ID 가 모두 비어 있으면 "아직 그 플랫폼 앱을 등록하지 않음(보류)"으로 본다.
@@ -64,5 +71,5 @@ export function resolveConfig(raw) {
   }
 
   if (errors.length) throw new Error(`app.config.json 오류:\n- ${errors.join('\n- ')}`);
-  return { version, siteUrl, linkMode, useTestAds: admob.useTestAds, ads, pending };
+  return { version, siteUrl, linkMode, useTestAds: admob.useTestAds, ads, pending, oneSignal: { appId: oneSignalAppId || null } };
 }

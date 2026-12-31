@@ -35,7 +35,7 @@ await build({
   target: ['es2020', 'safari15'],
   minify: true,
   define: {
-    __APP_CONFIG__: JSON.stringify({ siteUrl: cfg.siteUrl, linkMode: cfg.linkMode, useTestAds: cfg.useTestAds, ads: cfg.ads }),
+    __APP_CONFIG__: JSON.stringify({ siteUrl: cfg.siteUrl, linkMode: cfg.linkMode, useTestAds: cfg.useTestAds, ads: cfg.ads, oneSignalAppId: cfg.oneSignal.appId }),
   },
 });
 cpSync(join(MOBILE_DIR, 'src', 'native.css'), join(WWW_DIR, 'native', 'native.css'));

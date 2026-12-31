@@ -1,7 +1,8 @@
 {
-  "version": { "name": "1.3.2", "build": 6 },
+  "version": { "name": "1.4.0", "build": 7 },
   "siteUrl": "https://oneultop.vercel.app",
   "linkMode": "inapp",
+  "oneSignal": { "appId": "42a25d14-8abc-4a73-ac1d-83f3c1202468" },
   "admob": {
     "useTestAds": false,
     "android": {
