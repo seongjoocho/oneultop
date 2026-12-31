@@ -1,6 +1,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
+import { mkdtemp, mkdir, writeFile, stat, rm } from 'node:fs/promises';
+import os from 'node:os';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import {
@@ -12,11 +14,14 @@ import {
   QZ_SELECTOR_TIMEOUT_MS,
   QZ_UNAVAILABLE_COOLDOWN_MS,
   QZ_OFFSCREEN_ARGS,
+  QZ_AUTO_RESET_STREAK,
   hasQuasarzoneListMarkup,
   classifyQuasarzoneHtml,
   browserLaunchCandidates,
   launchBaseOptions,
   collectQuasarzoneViaBrowser,
+  collectQuasarzoneWithAutoReset,
+  resetQuasarzoneProfile,
   warmupQuasarzone,
   parseQuasarzoneBrowserCli,
 } from './quasarzone_browser.mjs';
@@ -333,4 +338,217 @@ test('v4.8.3 quasarzone 브라우저 CLI 옵션 파싱', () => {
   assert.equal(parseQuasarzoneBrowserCli(['--help']).help, true);
   assert.equal(parseQuasarzoneBrowserCli(['-h']).help, true);
   assert.equal(parseQuasarzoneBrowserCli([]).check, false);
+});
+
+/* ───────────── v4.8.7 조건부 자동 초기화 (blockedStreak >= 2 · 1회 삭제 · 1회 재시도) ───────────── */
+
+const QZ_CHALLENGE_FAIL = { ok: false, challenge: true, httpStatus: 403, message: '보안 챌린지 — 보안 확인 페이지 (잠시만 기다리십시오...)' };
+const QZ_NO_LIST_FAIL = { ok: false, challenge: false, httpStatus: 200, message: '목록 없음 — 목록 마크업(.v2-list-row) 없음 · 1KB' };
+const QZ_UNAVAILABLE_FAIL = { ok: false, unavailable: true, challenge: false, cooldownMs: 120 * 60 * 1000, message: '브라우저 수집기 준비 안 됨 — playwright-core 또는 Chrome/Edge 없음' };
+const QZ_OK_RESULT = { ok: true, challenge: false, status: 200, text: '<div class="v2-list-row"></div>', bytes: 32 };
+
+test('v4.8.7 resetQuasarzoneProfile: 전용 프로필 디렉터리를 통째로 삭제 · 없으면 조용히 nothing(no-throw)', async () => {
+  assert.equal(QZ_AUTO_RESET_STREAK, 2);
+  const base = await mkdtemp(path.join(os.tmpdir(), 'qz-profile-'));
+  const dir = path.join(base, '.quasarzone_profile');
+  await mkdir(path.join(dir, 'Default'), { recursive: true });
+  await writeFile(path.join(dir, 'Default', 'Cookies'), 'cf_clearance=abc');
+  const r = await resetQuasarzoneProfile(dir);
+  assert.equal(r.ok, true);
+  assert.equal(r.existed, true);
+  assert.equal(r.removed, true);
+  await assert.rejects(stat(dir), (e) => e.code === 'ENOENT');
+  // 이미 없으면 ok · existed:false · removed:false
+  const again = await resetQuasarzoneProfile(dir);
+  assert.equal(again.ok, true);
+  assert.equal(again.existed, false);
+  assert.equal(again.removed, false);
+  await rm(base, { recursive: true, force: true });
+});
+
+test('v4.8.7 resetQuasarzoneProfile: Windows 파일 잠금(EBUSY/EPERM)으로 삭제가 실패해도 던지지 않고 결과로 알린다', async () => {
+  const base = await mkdtemp(path.join(os.tmpdir(), 'qz-profile-lock-'));
+  const dir = path.join(base, '.quasarzone_profile');
+  await mkdir(dir, { recursive: true });
+  for (const code of ['EBUSY', 'EPERM']) {
+    const err = Object.assign(new Error(`${code}: resource busy or locked, rmdir '.quasarzone_profile'`), { code });
+    const r = await resetQuasarzoneProfile(dir, { rmImpl: async () => { throw err; } });
+    assert.equal(r.ok, false);
+    assert.equal(r.removed, false);
+    assert.equal(r.code, code);
+    assert.ok(r.message.includes(code));
+  }
+  // 프로필은 그대로 남아 있다(잠금 중이므로 지워지지 않음)
+  assert.equal((await stat(dir)).isDirectory(), true);
+  await rm(base, { recursive: true, force: true });
+});
+
+test('v4.8.7 조건부 초기화①: blockedStreak < 2 · 성공 · 챌린지 아닌 실패는 프로필을 지우지 않고 재시도도 없다', async () => {
+  // (a) 성공은 blockedStreak 가 높아도 프로필 유지 · 삭제/재시도 없음 (cf_clearance 쿠키 보존)
+  {
+    let attempts = 0, resets = 0;
+    const r = await collectQuasarzoneWithAutoReset({
+      prevBlockedStreak: 5,
+      attempt: async () => { attempts += 1; return QZ_OK_RESULT; },
+      resetProfile: async () => { resets += 1; return { ok: true, existed: true, removed: true }; },
+    });
+    assert.equal(r.ok, true);
+    assert.equal(attempts, 1);
+    assert.equal(resets, 0, '성공 시 삭제 금지');
+    assert.equal(r.resetAttempted, false);
+    assert.equal(r.retried, false);
+  }
+  // (b) 직전 0회 + 이번 403 챌린지 → 이번 실패로 blockedStreak 1 (< 2) → 삭제 안 함 · 재시도 없음
+  {
+    let attempts = 0, resets = 0;
+    const r = await collectQuasarzoneWithAutoReset({
+      prevBlockedStreak: 0,
+      attempt: async () => { attempts += 1; return QZ_CHALLENGE_FAIL; },
+      resetProfile: async () => { resets += 1; return { ok: true, existed: true, removed: true }; },
+    });
+    assert.equal(r.ok, false);
+    assert.equal(r.challenge, true);
+    assert.equal(attempts, 1, '재시도 없음');
+    assert.equal(resets, 0, 'blockedStreak < 2 → 삭제 금지');
+    assert.equal(r.blockedStreakAfter, 1);
+    assert.equal(r.resetAttempted, false);
+    assert.equal(r.retried, false);
+  }
+  // (c) blockedStreak >= 2 여도 챌린지가 아닌 실패(목록 없음 · 브라우저 없음)는 프로필을 건드리지 않는다
+  for (const fail of [QZ_NO_LIST_FAIL, QZ_UNAVAILABLE_FAIL]) {
+    let attempts = 0, resets = 0;
+    const r = await collectQuasarzoneWithAutoReset({
+      prevBlockedStreak: 4,
+      attempt: async () => { attempts += 1; return fail; },
+      resetProfile: async () => { resets += 1; return { ok: true, existed: true, removed: true }; },
+    });
+    assert.equal(r.ok, false);
+    assert.equal(attempts, 1);
+    assert.equal(resets, 0, '챌린지 아닌 실패 → 삭제 금지');
+    assert.equal(r.resetAttempted, false);
+    assert.equal(r.retried, false);
+  }
+});
+
+test('v4.8.7 조건부 초기화②: blockedStreak >= 2(직전 1 + 이번 403 = 2) → 프로필 1회 삭제 후 1회만 재시도 · 성공하면 복구', async () => {
+  let attempts = 0, resets = 0;
+  const logs = [];
+  const r = await collectQuasarzoneWithAutoReset({
+    prevBlockedStreak: 1,
+    attempt: async () => { attempts += 1; return attempts === 1 ? QZ_CHALLENGE_FAIL : QZ_OK_RESULT; },
+    resetProfile: async () => { resets += 1; return { ok: true, existed: true, removed: true }; },
+    log: (m) => logs.push(m),
+  });
+  assert.equal(attempts, 2, '첫 시도 1회 + 재시도 1회');
+  assert.equal(resets, 1, '프로필 삭제 1회');
+  assert.equal(r.ok, true);
+  assert.equal(r.text, QZ_OK_RESULT.text);
+  assert.equal(r.resetAttempted, true);
+  assert.equal(r.resetOk, true);
+  assert.equal(r.retried, true);
+  assert.equal(r.blockedStreakAfter, 2);
+  assert.ok(logs.some((m) => m.includes('프로필 초기화')));
+});
+
+test('v4.8.7 조건부 초기화③: 재시도도 403 실패 → 딱 2회 시도에서 멈추고(무한 재시도 없음) 기존 백오프 240분이 적용된다', async () => {
+  let attempts = 0, resets = 0;
+  const logs = [];
+  const r = await collectQuasarzoneWithAutoReset({
+    prevBlockedStreak: 2,
+    attempt: async () => { attempts += 1; return QZ_CHALLENGE_FAIL; },
+    resetProfile: async () => { resets += 1; return { ok: true, existed: true, removed: true }; },
+    log: (m) => logs.push(m),
+  });
+  assert.equal(attempts, 2, '이미 2 이상인 상태에서도 삭제 1회 + 재시도 1회 = 총 2회, 그 이상 없음');
+  assert.equal(resets, 1);
+  assert.equal(r.ok, false);
+  assert.equal(r.challenge, true);
+  assert.equal(r.httpStatus, 403);
+  assert.equal(r.retried, true);
+  assert.equal(r.blockedStreakAfter, 3);
+  assert.ok(logs.some((m) => m.includes('재시도도 실패')));
+  // collect.mjs 의 기존 백오프 계산 그대로: blockedStreak >= 2 + 403 → 240분
+  const cd = buildSites().find((s) => s.id === 'quasarzone').cooldown;
+  const T = '2026-12-31T16:16:00.000Z';
+  assert.equal(cooldownUntilMs(cd, { ok: false, checkedAt: T, httpStatus: r.httpStatus, blockedStreak: r.blockedStreakAfter }), Date.parse(T) + 240 * 60 * 1000);
+});
+
+test('v4.8.7 조건부 초기화④: 프로필 삭제 예외(EBUSY/EPERM) → 크래시 없음 · 로그만 · 재시도 없이 첫 실패 결과 그대로', async () => {
+  // resetProfile 이 던지는 경우
+  {
+    let attempts = 0;
+    const logs = [];
+    const r = await collectQuasarzoneWithAutoReset({
+      prevBlockedStreak: 3,
+      attempt: async () => { attempts += 1; return QZ_CHALLENGE_FAIL; },
+      resetProfile: async () => { throw Object.assign(new Error('EBUSY: resource busy or locked, rmdir'), { code: 'EBUSY' }); },
+      log: (m) => logs.push(m),
+    });
+    assert.equal(attempts, 1, '삭제 실패 시 재시도 없음');
+    assert.equal(r.ok, false);
+    assert.equal(r.challenge, true);
+    assert.equal(r.resetAttempted, true);
+    assert.equal(r.resetOk, false);
+    assert.equal(r.retried, false);
+    assert.ok(logs.some((m) => m.includes('EBUSY')), '명확한 실패 로그');
+  }
+  // 실제 resetQuasarzoneProfile 이 { ok:false } 를 돌려주는 경우
+  {
+    const base = await mkdtemp(path.join(os.tmpdir(), 'qz-profile-perm-'));
+    const dir = path.join(base, '.quasarzone_profile');
+    await mkdir(dir, { recursive: true });
+    let attempts = 0;
+    const logs = [];
+    const r = await collectQuasarzoneWithAutoReset({
+      prevBlockedStreak: 2,
+      attempt: async () => { attempts += 1; return QZ_CHALLENGE_FAIL; },
+      resetProfile: (d) => resetQuasarzoneProfile(d, { rmImpl: async () => { throw Object.assign(new Error('EPERM: operation not permitted, rmdir'), { code: 'EPERM' }); } }),
+      profileDir: dir,
+      log: (m) => logs.push(m),
+    });
+    assert.equal(attempts, 1);
+    assert.equal(r.resetOk, false);
+    assert.equal(r.retried, false);
+    assert.ok(logs.some((m) => m.includes('EPERM')));
+    assert.equal((await stat(dir)).isDirectory(), true, '잠긴 프로필은 그대로 보존');
+    await rm(base, { recursive: true, force: true });
+  }
+});
+
+test('v4.8.7 통합: 가짜 브라우저로 403 챌린지 → 프로필 1회 삭제 → 1회 재시도에서 실제 목록 HTML 성공(파싱 8건)', async () => {
+  const html = fixture('quasarzone-saleinfo.html');
+  const deps = fakeDeps({
+    pages: [
+      { status: 403, title: '잠시만 기다리십시오...', html: CHALLENGE_PAGE, selectorMissing: true },
+      { status: 200, title: '핫 딜 | 퀘이사존 QUASARZONE', html },
+    ],
+  });
+  let resets = 0;
+  const res = await collectQuasarzoneWithAutoReset({
+    prevBlockedStreak: 1,
+    attempt: () => collectQuasarzoneViaBrowser({ _deps: deps }),
+    resetProfile: async () => { resets += 1; return { ok: true, existed: true, removed: true }; },
+  });
+  assert.equal(res.ok, true);
+  assert.equal(resets, 1);
+  assert.equal(deps.calls.launch.length, 2, '첫 시도 1회 + 재시도 1회뿐');
+  assert.equal(deps.calls.goto.length, 2);
+  assert.equal(parseQuasarzone(res.text).length, 8);
+});
+
+test('v4.8.7 collect.mjs 배선: quasarzone collect(prevSt) 이전 blockedStreak 로 조건부 초기화 경유 · main 이 site.collect(prevSt) · 타 사이트 시그니처 그대로', () => {
+  const src = readFileSync(path.join(__dirname, 'collect.mjs'), 'utf8');
+  assert.ok(src.includes('collectQuasarzoneWithAutoReset({'));
+  assert.ok(src.includes("import { collectQuasarzoneViaBrowser, collectQuasarzoneWithAutoReset } from './quasarzone_browser.mjs'"));
+  assert.ok(src.includes('prevBlockedStreak: Number(prevSt?.blockedStreak) || 0'));
+  assert.ok(src.includes('attempt: () => collectQuasarzoneViaBrowser({ url: this.url })'));
+  assert.ok(src.includes('const res = await site.collect(prevSt);'));
+  assert.equal(src.includes('site.collect()'), false, '인자 없는 호출은 남아 있지 않다');
+  const sites = buildSites();
+  const qz = sites.find((s) => s.id === 'quasarzone');
+  assert.equal(qz.collect.length, 1, 'quasarzone collect(prevSt)');
+  assert.equal(qz.collect.toString().includes('collectQuasarzoneWithAutoReset'), true);
+  for (const id of ['dcinside', 'fmkorea']) {
+    assert.equal(sites.find((s) => s.id === id).collect.length, 0, `${id} collect() 시그니처 유지`);
+  }
 });

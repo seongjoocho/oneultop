@@ -14,6 +14,12 @@
  *  - 1회 실행에 1페이지(https://quasarzone.com/bbs/qb_saleinfo)만 · 새로고침·다음 페이지·추가 이동 없음.
  *  - 내부 자동 재시도 0회. 챌린지(403 · '잠시만 기다리십시오...')가 남아 있으면 그대로 실패를 돌려주고
  *    collect.mjs 의 쿨다운(120분 → 최대 240분 백오프)이 다음 시도를 막는다.
+ *  - v4.8.7 — 조건부 자동 초기화: collect.mjs 가 넘긴 직전 blockedStreak 로 이번 실패까지 합친 연속 차단이
+ *    2 이상(blockedStreak >= 2)이고 실패가 Cloudflare 챌린지(403)일 때만 전용 프로필 collector/.quasarzone_profile 을
+ *    1회 삭제하고 '딱 1회'만 새로 시도한다(collectQuasarzoneWithAutoReset). 정상 통과 쿠키(cf_clearance)는 유지 —
+ *    성공 · blockedStreak < 2 · 챌린지가 아닌 실패는 프로필을 건드리지 않는다. 재시도도 실패하면 기존 백오프
+ *    (120분→최대 240분)를 그대로 따르고 무한 재시도는 없다. Windows 파일 잠금(EBUSY/EPERM)으로 삭제가 실패해도
+ *    던지지 않고 명확한 로그만 남긴다(수집기 크래시 금지).
  *  - Playwright(playwright-core)는 동적 import 로만 불러온다 → 미설치여도 나머지 24곳 수집은 그대로 동작.
  *  - 프로필은 전용 폴더 collector/.quasarzone_profile/ 만 쓴다 (사용자 기본 Chrome 프로필 절대 미사용).
  *  - 성공 시 기존 collect.mjs 의 parseQuasarzone 그대로 파싱한다(성인·NSFW 하드 필터 유지).
@@ -34,7 +40,7 @@
  */
 
 import path from 'node:path';
-import { mkdir } from 'node:fs/promises';
+import { mkdir, rm, stat } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
 
@@ -49,6 +55,8 @@ export const QZ_NAV_TIMEOUT_MS = 25000;
 /** .v2-list-row 셀렉터 대기 최대 20초 (보안 확인을 스스로 통과해 다시 그려지는 시간 포함) */
 export const QZ_SELECTOR_TIMEOUT_MS = 20000;
 export const QZ_WARMUP_MAX_MS = 300000;
+/** v4.8.7 — 조건부 자동 초기화 기준: Cloudflare 403 연속 차단(blockedStreak)이 이 값 이상일 때만 프로필을 지우고 1회 재시도 */
+export const QZ_AUTO_RESET_STREAK = 2;
 /** playwright-core 또는 Chrome/Edge 가 없을 때 — 이 시간 동안은 다시 시도하지 않고 조용히 건너뛴다 */
 export const QZ_UNAVAILABLE_COOLDOWN_MS = 120 * 60 * 1000;
 /** 화면 밖 headed 창 인자 — 2026-12-29 19:58~19:59 갤럭시북 실측 조합 그대로 */
@@ -307,6 +315,81 @@ export async function collectQuasarzoneViaBrowser({
   } finally {
     if (context) await safeClose(context);
   }
+}
+
+/* ─────────────────────────── v4.8.7 조건부 자동 초기화 (blockedStreak >= 2 · 1회만 재시도) ─────────────────────────── */
+
+/**
+ * 전용 프로필 디렉터리(collector/.quasarzone_profile)를 통째로 지운다.
+ *  - 갤럭시북 Windows 에서는 Chrome/Edge 프로세스 종료 지연으로 EBUSY·EPERM·ENOTEMPTY 가 날 수 있다.
+ *    Node fs.rm 의 maxRetries 는 그 오류들을 짧게 재시도하고, 그래도 실패하면 아래 catch 가 삼킨다.
+ *  - 절대 던지지 않는다 — { ok, existed, removed, code?, message? } 를 돌려주고 호출부가 로그만 남긴다.
+ */
+export async function resetQuasarzoneProfile(profileDir = QZ_BROWSER_PROFILE_DIR, { rmImpl = rm, statImpl = stat } = {}) {
+  try {
+    await statImpl(profileDir);
+  } catch (err) {
+    /* 프로필이 아직 없으면 지울 것도 없다 */
+    if (err?.code === 'ENOENT') return { ok: true, existed: false, removed: false, profileDir };
+    /* stat 이 다른 이유(EPERM 등)로 실패하면 삭제는 그대로 시도한다 */
+  }
+  try {
+    await rmImpl(profileDir, { recursive: true, force: true, maxRetries: 8, retryDelay: 250 });
+    return { ok: true, existed: true, removed: true, profileDir };
+  } catch (err) {
+    return {
+      ok: false, existed: true, removed: false, profileDir,
+      code: err?.code || null, message: oneLine(err),
+    };
+  }
+}
+
+/**
+ * 퀘이사존 전용 — Cloudflare 403 연속 차단(blockedStreak >= 2)일 때만 조건부 자동 초기화 + 1회 재시도.
+ *  - attempt(): collectQuasarzoneViaBrowser({ url }) 를 1회 부른 결과를 돌려준다.
+ *  - 이번 실패까지 합친 연속 차단 nextStreak(직전 blockedStreak + 1)이 QZ_AUTO_RESET_STREAK(2) 이상이고
+ *    실패가 Cloudflare 챌린지(403 · 보안 확인)일 때만 resetProfile() 로 전용 프로필을 지우고 attempt() 를 '딱 1회' 더 부른다.
+ *  - 성공(ok) · blockedStreak < 2 · 챌린지가 아닌 실패(목록 없음 · 브라우저 없음 등)는 프로필을 건드리지 않는다
+ *    → 정상 통과 쿠키(cf_clearance) 유지.
+ *  - 프로필 삭제가 파일 잠금(EBUSY/EPERM)으로 실패해도 던지지 않고, 재시도 없이 첫 실패 결과를 그대로 돌려준다.
+ *  - 재시도도 실패하면 그 결과를 그대로 돌려주고 끝 — 무한 재시도 없음. collect.mjs 가 기존 백오프/쿨다운을 적용한다.
+ *  attempt · resetProfile · profileDir · log 는 호출부/단위 테스트용 주입(기본값은 실제 수집 · 실제 프로필 삭제 · 무출력).
+ */
+export async function collectQuasarzoneWithAutoReset({
+  prevBlockedStreak = 0,
+  attempt,
+  resetProfile = resetQuasarzoneProfile,
+  profileDir = QZ_BROWSER_PROFILE_DIR,
+  log = () => {},
+} = {}) {
+  const first = await attempt();
+  if (first?.ok) return { ...first, resetAttempted: false, retried: false, blockedStreakAfter: 0 };
+  const nextStreak = Math.max(0, Number(prevBlockedStreak) || 0) + 1;
+  const isChallenge = first?.challenge === true || Number(first?.httpStatus) === 403;
+  if (nextStreak < QZ_AUTO_RESET_STREAK || !isChallenge) {
+    return { ...first, resetAttempted: false, retried: false, blockedStreakAfter: nextStreak };
+  }
+  log(`[quasarzone] Cloudflare 차단 ${nextStreak}회 연속 — 전용 프로필 초기화 시도(collector/.quasarzone_profile)`);
+  let reset;
+  try { reset = await resetProfile(profileDir); } catch (err) { reset = { ok: false, code: err?.code || null, message: oneLine(err) }; }
+  if (!reset?.ok) {
+    log(`[quasarzone] 프로필 자동 초기화 실패(${reset?.code || '오류'}: ${String(reset?.message || '알 수 없음').slice(0, 140)}) — 재시도 없이 기존 백오프 적용`);
+    return {
+      ...first, resetAttempted: true, resetOk: false, retried: false,
+      resetError: reset?.message || null, blockedStreakAfter: nextStreak,
+    };
+  }
+  log(`[quasarzone] 프로필 초기화 완료(${reset.existed ? '삭제' : '이미 없음'}) — 1회만 재시도`);
+  const second = await attempt();
+  if (second?.ok) {
+    log('[quasarzone] 프로필 초기화 후 재시도 성공');
+    return { ...second, resetAttempted: true, resetOk: true, retried: true, blockedStreakAfter: nextStreak };
+  }
+  log(`[quasarzone] 프로필 초기화 후 재시도도 실패(${second?.challenge ? '챌린지' : '오류'}) — 추가 재시도 없이 기존 백오프 적용`);
+  return {
+    ...second, resetAttempted: true, resetOk: true, retried: true,
+    firstFailure: first?.message || null, blockedStreakAfter: nextStreak,
+  };
 }
 
 /* ─────────────────────────── 1회 수동 통과 (--warmup) ─────────────────────────── */

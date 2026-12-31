@@ -55,7 +55,7 @@ import { SAMPLES } from './samples.mjs';
 import { applyCrossHot } from './crosshot.mjs';
 import { applyTopics } from './topic_classifier.mjs';
 import { collectFmkoreaViaBrowser } from './fmkorea_browser.mjs';
-import { collectQuasarzoneViaBrowser } from './quasarzone_browser.mjs';
+import { collectQuasarzoneViaBrowser, collectQuasarzoneWithAutoReset } from './quasarzone_browser.mjs';
 import { collectDcinsideViaBrowser } from './dcinside_browser.mjs';
 
 const execFileP = promisify(execFile);
@@ -3069,11 +3069,19 @@ function buildSites() {
       //   qb_saleinfo 1페이지만 1회 수집(collector/quasarzone_browser.mjs) · 내부 자동 재시도 0회 · parseQuasarzone 그대로.
       //   성공 후 최소 120분 간격 · 챌린지(403·잠시만 기다리십시오…)·오류·브라우저 없음 → 120분→최대 240분 백오프.
       //   (2026-12-29 19:58 실측: headless:true → HTTP 403 차단 · headless:false → 즉시 통과 33행)
+      // v4.8.7 — 조건부 자동 초기화: 직전 blockedStreak 로 이번 실패까지 합친 연속 차단이 2 이상이고
+      //   Cloudflare 챌린지(403)이면 전용 프로필(collector/.quasarzone_profile)을 1회 삭제하고 딱 1회만 재시도한다.
+      //   정상 통과 쿠키(cf_clearance)는 유지(성공 · blockedStreak < 2 · 챌린지 아닌 실패는 삭제 안 함) ·
+      //   재시도도 실패하면 기존 백오프(120→240분) 그대로 · 무한 재시도 없음 · 삭제 예외(EBUSY/EPERM)도 삼키고 로그만.
       cooldown: { okIntervalMs: 120 * 60 * 1000, blockBackoffMs: 120 * 60 * 1000, maxBackoffMs: 240 * 60 * 1000 },
-      async collect() {
+      async collect(prevSt) {
         const t0 = Date.now();
         try {
-          const res = await collectQuasarzoneViaBrowser({ url: this.url });
+          const res = await collectQuasarzoneWithAutoReset({
+            prevBlockedStreak: Number(prevSt?.blockedStreak) || 0,
+            attempt: () => collectQuasarzoneViaBrowser({ url: this.url }),
+            log: (m) => { if (!OPTS.quiet) console.log(m); },
+          });
           if (!res.ok) {
             /* 챌린지 → httpStatus 403 으로 기존 차단 백오프 · 브라우저/playwright 없음 → cooldownMs(120분) 요청 없이 스킵.
                v4.8.3 — 퀘이사존은 어느 실패든 cooldownBackoff 로 120분→최대 240분 백오프를 쓴다 */
@@ -3339,7 +3347,7 @@ async function main() {
       log(`${label}  ⏸ 쿨다운 (${toKst(untilIso)} 이후 재시도) → ${prevItems.length ? `이전 수집분 ${prevItems.length}건 유지` : '표시할 항목 없음'}`);
     } else {
       try {
-        const res = await site.collect();
+        const res = await site.collect(prevSt);
         // allowEmpty 사이트는 정상 0건을 오류로 보지 않는다(현재 해당 사이트 없음 — 메커니즘만 유지)
         if (!res.items.length && site.allowEmpty !== true) throw Object.assign(new CollectError('페이지는 응답했지만 게시글 0건 (마크업 변경 가능성)', { httpStatus: res.httpStatus, bytes: res.bytes }), { ms: res.ms });
         const ranked = withRank(res.items, site);
