@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:30:45.389Z",
+  "updatedAt": "2026-12-31T23:30:18.294Z",
   "posted": {
     "2026-12-29:morning": {
       "state": "posted",
@@ -66,6 +66,12 @@
       "imagePath": "ig/threads_evening.jpg",
       "topicTag": "뷰티",
       "topicTagDropped": false
+    },
+    "2027-01-01:morning": {
+      "state": "posting",
+      "startedAt": "2026-12-31T23:30:16.999Z",
+      "slot": "morning",
+      "kind": "top"
     }
   }
 }
