@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T23:30:18.294Z",
+  "updatedAt": "2026-12-31T23:30:47.726Z",
   "posted": {
     "2026-12-29:morning": {
       "state": "posted",
@@ -68,10 +68,17 @@
       "topicTagDropped": false
     },
     "2027-01-01:morning": {
-      "state": "posting",
+      "state": "posted",
       "startedAt": "2026-12-31T23:30:16.999Z",
       "slot": "morning",
-      "kind": "top"
+      "kind": "top",
+      "postedAt": "2026-12-31T23:30:47.726Z",
+      "postId": "18370381693247326",
+      "replyId": "18077858570787662",
+      "mediaType": "IMAGE",
+      "imagePath": "ig/threads_morning.jpg",
+      "topicTag": "맛집",
+      "topicTagDropped": false
     }
   }
 }
