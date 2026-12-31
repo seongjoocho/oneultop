@@ -28,6 +28,7 @@ npm run check:release  # 테스트 광고 ID·미입력 이메일이 남아 있�
 |---|---|
 | `version.name` / `version.build` | 스토어 버전입니다. 새로 올릴 때마다 `build`를 1씩 올립니다. |
 | `linkMode` | `inapp`은 인앱 브라우저, `external`은 기기 기본 브라우저로 원문을 엽니다. |
+| `oneSignal.appId` | OneSignal App ID입니다. iOS 1.4+ 푸시 알림에 쓰며, 비어 있으면 알림 기능 없이 빌드됩니다. |
 | `admob.useTestAds` | `true`이면 Google 테스트 광고를 사용합니다. |
 | `admob.android` / `admob.ios` | 실제 `appId`(`~` 포함), `bannerId`, `nativeId`(`/` 포함)를 입력합니다. |
 
@@ -51,6 +52,13 @@ cp keystore.properties.example keystore.properties   # 비밀번호 입력
 
 결과물은 `app/build/outputs/bundle/release/app-release.aab`입니다.
 키 파일과 `keystore.properties`는 git에 올라가지 않으므로 따로 백업합니다. 두 파일이 없으면 서명되지 않은 AAB가 만들어지며 Play Console에 올릴 수 없습니다.
+
+## iOS 푸시 알림 (OneSignal · 1.4+)
+
+- SDK: `@onesignal/capacitor-plugin` (Capacitor 8 SPM · `cap sync ios`가 `CapApp-SPM/Package.swift`에 연결)
+- 앱 시작 시에는 `OneSignal.initialize(appId)`만 하고, **시스템 알림 권한 팝업은 설정 시트의 「알림」 스위치를 사용자가 직접 켤 때만** 띄웁니다(`src/push.js` · `src/native.js`).
+- iOS 프로젝트: `App/App.entitlements`(`aps-environment`) · `Info.plist` `UIBackgroundModes=remote-notification` · `capacitor.config.json` `ios.handleApplicationNotifications: false`
+- 실제 발송을 받으려면 Apple Developer에서 `com.oneultop.app` App ID의 **Push Notifications** capability(프로파일 재발급)와 OneSignal 앱(`oneultop`)에 APNs `.p8` 키가 등록되어 있어야 합니다.
 
 ## iOS 올리기
 

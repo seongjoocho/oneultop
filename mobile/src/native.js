@@ -3,11 +3,13 @@
    app/ 원본은 그대로 두고, 빌드 때 www/index.html 에만 주입됩니다.
    ============================================================ */
 import { Capacitor, CapacitorHttp, SystemBars, SystemBarsStyle } from '@capacitor/core';
+import OneSignal from '@onesignal/capacitor-plugin';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { mountNativeSlot, showPrivacyOptions, startAds } from './ads.js';
 import { FEED_CACHE_KEY, createFeedLoader, fetchLatestFeed, isFeedUrl } from './feed.js';
+import { PUSH_TEXT, pushAction, pushView } from './push.js';
 
 const CONFIG = __APP_CONFIG__;
 const platform = Capacitor.getPlatform();
@@ -239,6 +241,121 @@ function handleBack() {
   else App.minimizeApp();
 }
 
+/* ───────── v1.4 — iOS 푸시 알림 (OneSignal) ─────────
+   · 앱 시작 시에는 OneSignal.initialize 만 하고, 시스템 알림 권한 팝업은 설정 시트의 「알림」 스위치를
+     사용자가 직접 켤 때만 띄운다. 알림을 켜지 않아도 앱은 그대로 동작한다 (Guideline 4.5.4 · 5.1.1).
+   · 스위치 UI 는 app/ 원본을 건드리지 않고 설정 시트(#setExtras)에 이 스크립트가 끼워 넣는다. iOS 앱 전용. */
+const PUSH_APP_ID = CONFIG.oneSignalAppId;
+const pushEnabled = platform === 'ios' && !!PUSH_APP_ID;
+const pushState = { ready: false, busy: false, dom: null };
+
+function readPushState() {
+  return Promise.all([
+    OneSignal.Notifications.hasPermission(),
+    OneSignal.Notifications.canRequestPermission(),
+    OneSignal.User.pushSubscription.getOptedInAsync(),
+  ]).then(([hasPermission, canAsk, optedIn]) => ({ hasPermission: !!hasPermission, canAsk: !!canAsk, optedIn: !!optedIn }));
+}
+
+async function refreshPushUi() {
+  const dom = pushState.dom;
+  if (!pushEnabled || !dom) return;
+  if (!pushState.ready) {
+    dom.input.checked = false;
+    dom.input.disabled = true;
+    dom.desc.textContent = PUSH_TEXT.loading;
+    return;
+  }
+  try {
+    const v = pushView(await readPushState());
+    dom.input.checked = v.checked;
+    dom.desc.textContent = v.text;
+  } catch (err) {
+    console.warn('[오늘의탑] 알림 상태 확인 실패', err);
+  }
+}
+
+async function onPushToggle() {
+  const dom = pushState.dom;
+  if (!pushEnabled || !dom) return;
+  if (!pushState.ready) { dom.input.checked = false; return; }
+  if (pushState.busy) return;
+  pushState.busy = true;
+  const wantOn = dom.input.checked;
+  try {
+    const action = pushAction(await readPushState(), wantOn);
+    if (action === 'requestPermission') {
+      /* 처음 묻는 경우: iOS 시스템 권한 팝업 → 허용하면 구독을 켠다 */
+      const granted = await OneSignal.Notifications.requestPermission(false);
+      if (granted) await OneSignal.User.pushSubscription.optIn();
+    } else if (action === 'openSettings') {
+      /* 예전에 거부한 경우: iOS 설정 앱의 이 앱 알림 화면을 연다 */
+      await OneSignal.Notifications.requestPermission(true);
+      notifyToast('설정에서 알림을 허용한 뒤 돌아와 주세요');
+    } else if (action === 'optIn') {
+      await OneSignal.User.pushSubscription.optIn();
+    } else if (action === 'optOut') {
+      await OneSignal.User.pushSubscription.optOut();
+      notifyToast('알림을 꺼 두었어요');
+    }
+  } catch (err) {
+    console.warn('[오늘의탑] 알림 설정 변경 실패', err);
+    notifyToast('알림 설정을 바꾸지 못했어요');
+  }
+  pushState.busy = false;
+  await refreshPushUi();
+}
+
+function mountPushSection() {
+  if (!pushEnabled || pushState.dom) return;
+  const setExtras = document.getElementById('setExtras');
+  if (!setExtras) return;
+  const sec = document.createElement('section');
+  sec.className = 'set-sec ot-push-sec';
+  sec.id = 'otPushSec';
+  sec.setAttribute('aria-label', '알림');
+  sec.innerHTML =
+    '<h3 class="set-h">알림 <span class="set-h-sub">인기글이 올라오면 알려 드려요</span></h3>' +
+    '<label class="set-switch-row" for="otPushToggle">' +
+      '<span class="set-switch-text">' +
+        '<strong>인기글 알림 받기</strong>' +
+        `<span id="otPushDesc">${PUSH_TEXT.loading}</span>` +
+      '</span>' +
+      '<span class="switch">' +
+        '<input type="checkbox" id="otPushToggle" disabled>' +
+        '<span class="switch-track" aria-hidden="true"></span>' +
+      '</span>' +
+    '</label>';
+  setExtras.insertBefore(sec, setExtras.firstChild);
+  const input = sec.querySelector('#otPushToggle');
+  const desc = sec.querySelector('#otPushDesc');
+  input.addEventListener('change', onPushToggle);
+  pushState.dom = { input, desc };
+}
+
+async function initPush() {
+  if (!pushEnabled) return;
+  mountPushSection();
+  const dom = pushState.dom;
+  if (!dom) return;
+  try {
+    await OneSignal.initialize(PUSH_APP_ID);
+  } catch (err) {
+    console.warn('[오늘의탑] 알림 초기화 실패', err);
+    dom.desc.textContent = PUSH_TEXT.unavailable;
+    return;
+  }
+  pushState.ready = true;
+  dom.input.disabled = false;
+  OneSignal.Notifications.addEventListener('permissionChange', () => { refreshPushUi(); });
+  OneSignal.User.pushSubscription.addEventListener('change', () => { refreshPushUi(); });
+  await refreshPushUi();
+  /* 설정 시트가 열릴 때마다 · 앱으로 돌아올 때마다 최신 권한 상태를 다시 읽는다 */
+  const sheet = document.getElementById('onboarding');
+  if (sheet) new MutationObserver(() => { if (!sheet.hidden) refreshPushUi(); }).observe(sheet, { attributes: true, attributeFilter: ['hidden'] });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshPushUi(); });
+}
+
 document.addEventListener('DOMContentLoaded', () => {
   new MutationObserver(decorateFeed).observe(document.getElementById('feed'), { childList: true });
   decorateFeed();
@@ -251,6 +368,7 @@ document.addEventListener('DOMContentLoaded', () => {
   new MutationObserver(syncSystemBars).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSystemBars(); });
   if (platform === 'android') App.addListener('backButton', handleBack);
+  initPush();
   const adIds = CONFIG.ads[platform];
   if (!adIds) return; // 이 플랫폼은 아직 AdMob ID 미입력(보류) — 광고 없이 동작
   startAds({

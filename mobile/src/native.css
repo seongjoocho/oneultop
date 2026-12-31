@@ -19,3 +19,6 @@
 /* 약관 링크 */
 .ot-legal { display: flex; justify-content: center; gap: 4px; margin-top: 4px; }
 .ot-legal a { padding: 10px 8px; text-decoration: underline; text-underline-offset: 2px; }
+
+/* v1.4 — 설정 시트 「알림」 스위치: 알림 초기화 전에는 잠금 상태로 흐리게 */
+.ot-push-sec .switch input:disabled + .switch-track { opacity: 0.45; }
