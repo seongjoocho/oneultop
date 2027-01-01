@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T23:30:47.726Z",
+  "updatedAt": "2027-01-01T11:10:28.120Z",
   "posted": {
     "2026-12-29:morning": {
       "state": "posted",
@@ -79,6 +79,12 @@
       "imagePath": "ig/threads_morning.jpg",
       "topicTag": "맛집",
       "topicTagDropped": false
+    },
+    "2027-01-01:evening": {
+      "state": "posting",
+      "startedAt": "2027-01-01T11:10:27.366Z",
+      "slot": "evening",
+      "kind": "shopping"
     }
   }
 }
