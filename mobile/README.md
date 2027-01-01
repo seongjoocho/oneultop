@@ -60,6 +60,12 @@ cp keystore.properties.example keystore.properties   # 비밀번호 입력
 - iOS 프로젝트: `App/App.entitlements`(`aps-environment`) · `Info.plist` `UIBackgroundModes=remote-notification` · `capacitor.config.json` `ios.handleApplicationNotifications: false`
 - 실제 발송을 받으려면 Apple Developer에서 `com.oneultop.app` App ID의 **Push Notifications** capability(프로파일 재발급)와 OneSignal 앱(`oneultop`)에 APNs `.p8` 키가 등록되어 있어야 합니다.
 
+## 공유 (Capacitor Share · 1.4.1+)
+
+- SDK: `@capacitor/share` (Capacitor 8 · `cap sync ios/android`가 `CapApp-SPM/Package.swift`·`capacitor.settings.gradle`에 연결)
+- `src/native.js`가 앱에서 `navigator.share`를 Capacitor Share(OS 공유 시트)로 덮어씁니다. `app/js/app.js`의 공유 버튼(순위+제목+웹 링크)이 웹(Web Share API·클립보드 폴백)과 같은 코드로 동작합니다.
+- 인자 정리는 `src/share.js`(`toSharePayload`·`canShare`).
+
 ## iOS 올리기
 
 Xcode에서 App 타깃 → Signing & Capabilities → Team을 선택한 뒤 Product → Archive → Distribute App을 실행합니다.

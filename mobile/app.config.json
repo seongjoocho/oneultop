@@ -1,5 +1,5 @@
 {
-  "version": { "name": "1.4.0", "build": 7 },
+  "version": { "name": "1.4.1", "build": 8 },
   "siteUrl": "https://oneultop.vercel.app",
   "linkMode": "inapp",
   "oneSignal": { "appId": "42a25d14-8abc-4a73-ac1d-83f3c1202468" },

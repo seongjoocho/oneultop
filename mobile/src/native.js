@@ -7,9 +7,11 @@ import OneSignal from '@onesignal/capacitor-plugin';
 import { App } from '@capacitor/app';
 import { Browser } from '@capacitor/browser';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
+import { Share } from '@capacitor/share';
 import { mountNativeSlot, showPrivacyOptions, startAds } from './ads.js';
 import { FEED_CACHE_KEY, createFeedLoader, fetchLatestFeed, isFeedUrl } from './feed.js';
 import { PUSH_TEXT, pushAction, pushView } from './push.js';
+import { canShare, toSharePayload } from './share.js';
 
 const CONFIG = __APP_CONFIG__;
 const platform = Capacitor.getPlatform();
@@ -17,6 +19,21 @@ const root = document.documentElement;
 root.classList.add('ot-app');
 /* v4.9.2 — 앱스토어 리뷰 안내를 iOS 에서만 보여 주기 위한 플랫폼 표식(Android 앱은 CSS 로 숨김) */
 if (platform === 'ios' || platform === 'android') root.classList.add(`ot-platform-${platform}`);
+
+/* ───────── v1.4.1 — 네이티브 공유: app.js 의 navigator.share({title,text}) 가 Capacitor Share(OS 공유 시트)를 열도록 덮어쓴다 ───────── */
+if (Capacitor.isNativePlatform()) {
+  try {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data = {}) => {
+        if (!canShare(data)) return;
+        await Share.share(toSharePayload(data, platform));
+      },
+    });
+  } catch (err) {
+    console.warn('[오늘의탑] 네이티브 공유 브리지 설정 실패', err);
+  }
+}
 
 /* ───────── 피드: 원격 최신본 + 오프라인 폴백 ───────── */
 const webFetch = window.fetch.bind(window);

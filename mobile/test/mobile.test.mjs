@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { TEST_ADS, loadConfig, resolveConfig } from '../scripts/config.mjs';
 import { FEED_CACHE_KEY, RAW_FEED_URLS, createFeedLoader, fetchLatestFeed, isFeedUrl, pickLatestFeed } from '../src/feed.js';
 import { PUSH_TEXT, pushAction, pushView } from '../src/push.js';
+import { canShare, toSharePayload } from '../src/share.js';
 
 const feed = (updatedAt) => ({ meta: { updatedAt }, items: [{ id: 'a' }] });
 const OLD = feed('2026-01-01T00:00:00Z');
@@ -83,6 +84,24 @@ test('feed raw 둘 다 실패하면 사이트 폴백 피드를 사용한다', as
 
 test('현재 app.config.json 은 유효함', () => {
   resolveConfig(loadConfig());
+});
+
+test('네이티브 공유 인자: 웹 Share 모양을 Capacitor Share 로 정리하고 빈 값은 뺀다', () => {
+  assert.deepEqual(
+    toSharePayload({ title: ' 오늘의탑 실시간 3위: 제목 ', text: ' 오늘의탑 실시간 3위: 제목 https://oneultop.vercel.app/?tab=all&sort=popular ' }, 'ios'),
+    {
+      title: '오늘의탑 실시간 3위: 제목',
+      text: '오늘의탑 실시간 3위: 제목 https://oneultop.vercel.app/?tab=all&sort=popular',
+    },
+  );
+  assert.deepEqual(toSharePayload({ title: 'ㅇㅇ', text: '', url: ' https://oneultop.vercel.app/?tab=humor&sort=popular ' }, 'android'), {
+    title: 'ㅇㅇ',
+    url: 'https://oneultop.vercel.app/?tab=humor&sort=popular',
+    dialogTitle: '공유하기',
+  });
+  assert.deepEqual(toSharePayload({}, 'ios'), {});
+  assert.equal(canShare({ title: 'a' }), true);
+  assert.equal(canShare({}), false);
 });
 
 test('OneSignal App ID: UUID 형식만 허용하고, 비어 있으면 null 로 둔다', () => {

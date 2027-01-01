@@ -4104,3 +4104,247 @@ html[data-theme="dark"] .review-prompt-go { color: #0F1115; }
 @media (prefers-reduced-motion: reduce) {
   .review-link, .review-prompt { transition-duration: 0.001s !important; }
 }
+
+/* ============================================================
+   오늘의탑 v5.0 (앱 1.4.1) — 읽은 글 흐림 · 내 취향 우선 · 신뢰 한 줄 · 1초 공유 · 앱 받기 · unslop 6규칙
+   ① 간격 4의 배수  ② 모서리 버튼 8px / 카드 12px  ③ 왼쪽 시작선 20px 정렬
+   ④ 아이콘 한 벌 · 글자색  ⑤ 굵기 700/800 절제(크기·색 농도로 위계)  ⑥ 강조색 1개
+   ============================================================ */
+
+/* ── 1) 읽은 글: 라이트/다크 모두 확실히 낮춘 대비 ──
+   제목은 500 굵기 + 흐린 색, 출처·메타·순위는 한 단계 더 낮춰 '이미 본 글'이 한눈에 구분된다 */
+.card.is-read:not(.hero) { background: transparent; border-color: transparent; }
+.card.is-read .card-title,
+.card.hero.is-read .card-title { color: #8C96A8; font-weight: 500; letter-spacing: -0.01em; }
+.card.is-read .card-meta,
+.card.is-read .card-meta .meta-site { color: #A9B2BF; }
+.card.is-read .card-meta .meta-num.is-hot,
+.card.is-read .card-meta .meta-cross,
+.card.is-read .card-meta .meta-rise { color: #A9B2BF; font-weight: 500; }
+.card.is-read .rank,
+.card.is-read .rank.r-top { color: #C3CAD4; }
+.card.is-read .read-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #EDF0F4;
+  color: #7C8798;
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+.card.is-read .card-meta .read-tag { margin-right: 4px; }
+.card.hero.is-read { background: var(--accent-tint); }
+html[data-theme="dark"] .card.is-read .card-title,
+html[data-theme="dark"] .card.hero.is-read .card-title { color: #6A7280; font-weight: 500; }
+html[data-theme="dark"] .card.is-read .card-meta,
+html[data-theme="dark"] .card.is-read .card-meta .meta-site { color: #59616E; }
+html[data-theme="dark"] .card.is-read .card-meta .meta-num.is-hot,
+html[data-theme="dark"] .card.is-read .card-meta .meta-cross,
+html[data-theme="dark"] .card.is-read .card-meta .meta-rise { color: #59616E; }
+html[data-theme="dark"] .card.is-read .rank,
+html[data-theme="dark"] .card.is-read .rank.r-top { color: #3F4653; }
+html[data-theme="dark"] .card.is-read .read-tag { background: #1C212B; color: #6F7787; }
+
+/* ── 2) 1초 공유 버튼(항목 옆) + ⋮ 더보기 ── */
+.card { padding: 16px 20px; column-gap: 12px; grid-template-columns: 24px minmax(0, 1fr); }
+.card.no-rank { padding-left: 20px; }
+.card-body { padding-right: 60px; }
+.card.hero .card-body { padding-right: 0; }
+.card .card-actions { top: 4px; right: 4px; gap: 0; }
+.card .act-btn.share-btn,
+.card .act-btn.more-btn { border-radius: 8px; }
+.card .act-btn.share-btn { color: var(--sub); }
+.card .act-btn:active, .card .act-btn.is-pressing { background: var(--accent-tint); transform: scale(0.96); }
+html[data-theme="dark"] .card .act-btn.share-btn { color: var(--sub); }
+html[data-theme="dark"] .card .act-btn:active, html[data-theme="dark"] .card .act-btn.is-pressing { background: var(--elev-2); }
+.card.hero .card-actions { position: static; gap: 0; margin-left: auto; margin-right: -8px; }
+
+/* ── 3) 신뢰 표시 한 줄: 출처(커뮤니티 수) · 업데이트 시각 ── */
+.trust-line {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin: 0;
+  padding: 8px 20px 4px;
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.trust-line .trust-ico { display: inline-flex; width: 14px; height: 14px; color: var(--mute); flex: 0 0 auto; }
+.trust-line .trust-ico svg { width: 14px; height: 14px; }
+.trust-line .trust-src { color: var(--sub); }
+.trust-line .dot { margin: 0 4px; font-style: normal; color: var(--faint); }
+html[data-theme="dark"] .trust-line .trust-src { color: var(--sub); }
+
+/* ── 4) 내 취향 3~5곳 우선 + 나머지 커뮤니티 접기/더 보기 ── */
+.taste-rest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 8px 20px 4px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--card);
+}
+.taste-rest-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.taste-rest-text strong { font-size: 13px; font-weight: 600; color: var(--text); letter-spacing: -0.015em; }
+.taste-rest-text span { font-size: 11.5px; font-weight: 500; color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.taste-more {
+  flex: 0 0 auto;
+  height: 32px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent-tint);
+  color: var(--accent);
+  font-size: 12.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.taste-more:active, .taste-more.is-pressing { opacity: 0.75; }
+.taste-rest-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 20px 0;
+  padding: 12px 0 4px;
+  border-top: 1px solid var(--line);
+}
+.taste-rest-label { font-size: 12px; font-weight: 500; color: var(--mute); letter-spacing: -0.01em; }
+.taste-collapse {
+  height: 28px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--sub);
+  font-size: 12px;
+  font-weight: 500;
+}
+.taste-collapse:active, .taste-collapse.is-pressing { background: var(--accent-tint); }
+html[data-theme="dark"] .taste-rest { background: var(--card); border-color: var(--line); }
+html[data-theme="dark"] .taste-more { background: var(--elev-2); }
+html[data-theme="dark"] .taste-collapse:active, html[data-theme="dark"] .taste-collapse.is-pressing { background: var(--elev-2); }
+
+/* ── 5) 웹 하단 '앱으로 매일 받기' 버튼 1개 (Capacitor 앱 html.ot-app 에서는 숨김) ── */
+.app-cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin: 16px 20px 0;
+  height: 48px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--accent);
+  color: #FFFFFF;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  transition: opacity 140ms ease, transform 140ms var(--spring);
+}
+.app-cta:active, .app-cta.is-pressing { opacity: 0.86; }
+.app-cta-ico { display: inline-flex; width: 18px; height: 18px; flex: 0 0 auto; }
+.app-cta-ico svg { width: 18px; height: 18px; }
+.app-cta-sub { font-size: 11.5px; font-weight: 500; opacity: 0.82; letter-spacing: 0; }
+html[data-theme="dark"] .app-cta { color: #0F1115; }
+html.ot-app .app-cta { display: none !important; }
+
+/* ── 6) unslop 6규칙 — 홈 피드 카드 + 상단 칩·정렬 줄 정리 ── */
+
+/* 모서리: 버튼 8px · 카드 12px (원형 배지·아바타 제외) */
+.card.hero { border-radius: 12px; margin: 8px 20px 4px; padding: 16px; }
+.card.hero .card-hit { border-radius: 12px; }
+.filter-slot { border-radius: 8px; }
+.filter-btn:focus-visible, .filter-x:focus-visible { border-radius: 8px; }
+.filter-pill { border-radius: 8px; padding: 0 8px 0 12px; gap: 4px; }
+.sort-seg { border-radius: 8px; height: 32px; padding: 4px; gap: 0; }
+.sort-btn { border-radius: 8px; height: 24px; padding: 0 8px; }
+.trend-chip { border-radius: 8px; height: 28px; padding: 0 8px; gap: 4px; }
+.trend-chip.is-active { padding: 0 8px; }
+.trend-clear, .trend-toggle { border-radius: 8px; }
+.mynew-chip, .mynew-clear { border-radius: 8px; }
+.header-actions .new-pill { border-radius: 8px; padding: 0 8px; }
+.feed-more { border-radius: 8px; height: 48px; margin: 12px 20px 4px; gap: 8px; }
+.empty-btn { border-radius: 8px; }
+.review-prompt-go, .review-prompt-later { border-radius: 8px; }
+
+/* 간격 4의 배수 · 왼쪽 시작선 20px 정렬 */
+.header-row { padding: 4px 8px 0 20px; }
+.header-sub { gap: 4px; padding: 0 20px 4px; }
+.filter-bar { padding: 4px 20px 8px; gap: 8px; }
+.filter-btn { padding: 0 12px; gap: 8px; }
+.active-filters { gap: 8px; padding: 8px 20px 4px; }
+.cross-wrap { padding: 8px 20px 0; }
+.mynew-block { margin: 0; padding: 0 20px 4px; gap: 4px; }
+.mynew-row { gap: 8px; }
+.trend-row { padding: 4px 20px 12px; gap: 8px; }
+.trend-guide { padding: 0 20px 8px; }
+.sort-guide { margin: 4px 20px; gap: 8px; }
+.card-meta, .card.hero .card-meta { margin-top: 8px; }
+.card-meta .dot { margin: 0 4px; }
+.hero-top { min-height: 28px; margin: -8px -8px -4px 0; gap: 8px; }
+.hero-top-left { gap: 8px; }
+.hero-live { gap: 4px; }
+.card.hero .card-title { margin: 4px 0 0; }
+
+/* 굵기 절제: 700은 1위 제목·활성 상태에만, 나머지는 크기와 색 농도로 위계 */
+#totalCount { font-weight: 600; }
+.brand-name { font-weight: 700; }
+.rank, .rank.r-top, .rank.r2, .rank.r3 { font-weight: 600; }
+.meta-site { font-weight: 500; }
+.meta-num.is-hot, .meta-cross, .meta-rise { font-weight: 600; }
+.new-chip { font-weight: 600; }
+.hero-live { font-weight: 600; }
+.read-tag { font-weight: 500; }
+.sort-label { font-weight: 500; }
+.sort-btn { font-weight: 500; }
+.sort-btn.is-on { font-weight: 600; }
+.filter-btn { font-weight: 500; }
+.filter-slot.is-on .filter-btn { font-weight: 600; }
+.filter-pill { font-weight: 600; }
+.trend-label { font-weight: 500; }
+.trend-chip { font-weight: 500; }
+.trend-chip.is-active { font-weight: 600; }
+.trend-chip em { font-weight: 500; }
+.cross-ribbon-main, .cross-ribbon-arrow { font-weight: 600; }
+.header-actions .new-pill { font-weight: 600; }
+.feed-more, .feed-more-count { font-weight: 600; }
+.taste-rest-text strong, .taste-more { font-weight: 600; }
+
+/* 설정 시트: 관심 커뮤니티(내 취향) 선택 수 안내 */
+.onb-sites-h { margin-top: 16px; }
+.onb-count { margin: 8px 0 0; font-size: 12.5px; font-weight: 600; color: var(--mute); letter-spacing: -0.01em; font-variant-numeric: tabular-nums; }
+.onb-count.is-ok { color: var(--accent); }
+.onb-count + .onb-sites { margin-top: 8px; }
+.onb-start:disabled { opacity: 0.45; }
+
+/* v5.0 — 첫 실행(관심 커뮤니티 선택): 제목·카운터·버튼은 시트에 고정하고 28곳 목록만 안에서 스크롤해
+   '선택 완료·건너뛰기'가 항상 보이게 한다 */
+#onbSheet.is-first { display: flex; flex-direction: column; overflow: hidden; }
+#onbSheet.is-first > * { flex: 0 0 auto; }
+#onbSheet.is-first .onb-sites {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  padding-bottom: 4px;
+  align-content: start;
+}
+#onbSheet.is-first .onb-hint:not([hidden]) { margin-bottom: 4px; }
+#onbSheet.is-first .onb-hint[hidden] { display: none !important; }
+#onbSheet.is-first .onb-start { margin-top: 12px; }
+#onbSheet.is-first .onb-skip { margin-top: 4px; }
+#onbSheet.is-first .onb-row { margin-top: 8px; }
+#onbSheet.is-first .onb-count { margin-top: 12px; }

@@ -1,5 +1,9 @@
 /* ============================================================
-   오늘의탑 v4.9 — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   오늘의탑 v5.0 (앱 1.4.1) — 앱 로직 (순수 ES 모듈, 의존성 없음)
+   - v5.0 (2027-01-01): 1.4.1 통합 패치 — 읽은 글 흐리게(라이트/다크 확실히 낮춘 대비) · 내 취향 커뮤니티 3~5곳 첫 실행/설정 선택 → 홈 우선 표시 + 나머지 접기/더 보기
+           · 신뢰 표시 한 줄(출처·업데이트 시각) + formatTimeAgo 단일 형식(시각 누락은 수집 시각으로 보완)
+           · 1초 바이럴 공유 버튼(순위+제목+웹 링크 · Capacitor Share/Web Share → 클립보드 폴백) · 웹 하단 '앱으로 매일 받기'
+           · unslop 6규칙 홈 피드 정리(모서리 8/12px · 간격 4의 배수 · 왼쪽 시작선 20px · 굵기 절제) · ?v=490
    - v4.9.2 (2026-12-30): 1.3.2 통합 패치 — 앱스토어 리뷰 유도(설정 시트 하단 링크 + 3번째 방문·저장 1회/글 10개 열람 1회 배너 · Android 숨김) · ?v=483 · app.js ?v=486
    - v4.9.1 (2026-12-30): QA 통합 패치 — 커뮤니티 시트 건수=전체 피드 보유 기준(급상승 정렬 0건 오해 제거) · '지금 화제' 칩 줄 페이드 마스크
            · 새 글 pill 999+ 누적(seen 500개 절단) 수정 · '이전 목록이에요'=실패/3시간 이상 오래된 피드에만 · 교차 리본 모바일 '22곳' 유지
@@ -129,6 +133,12 @@ const REVIEW_KEY = 'oneultop.review.prompt.v1';   // v4.9.2 — 앱스토어 리
 const REVIEW_URL = 'https://apps.apple.com/kr/app/id6851751349?action=write-review';
 const LAST_TABS = ['all', 'humor', 'hotdeal', 'saved'];
 
+/* v5.0 (1.4.1) — 내 취향 커뮤니티 3~5곳 · 1초 공유 · 웹 '앱으로 매일 받기' */
+const TASTE_MIN = 3;
+const TASTE_MAX = 5;
+const SHARE_SITE = 'https://oneultop.vercel.app';
+const APP_STORE_URL = 'https://apps.apple.com/kr/app/id6851751349';
+
 /* v4.5.8 — 링크 딥링크: ?tab=(all·humor·hotdeal) · ?sort=(popular·rising·latest) · 해시(#tab=…&sort=…)도 동일 */
 const LINK_TABS = ['all', 'humor', 'hotdeal'];
 function readDeepLink() {
@@ -257,6 +267,7 @@ const ICON = {
   emptyFeed: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 9h10M7 13h7"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>',
   history: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.2 2"/></svg>',
+  download: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="M8 12l4 4 4-4"/><path d="M5 20h14"/></svg>',
 };
 
 const DEFAULT_SITES = [
@@ -359,7 +370,11 @@ const state = {
   topicTipShown: false,       // '지금 화제 = 주제 필터' 첫 토스트 1회 표시 여부
   /* v4.6.1 */
   feedLimit: 60,              // 지금 화면에 그리는 카드 상한 (더 보기 누를 때마다 +60)
-  feedKey: '',                // 탭·칩·정렬·필터·피드 갱신이 바뀌면 feedLimit 를 60으로 되돌린다
+  feedKey: '',                // 탭·칩·정렬·필터가 바뀌면 feedLimit 를 60으로 되돌린다
+  /* v5.0 (1.4.1) — 내 취향 우선 표시 · 나머지 접기/더 보기 */
+  taste: null,                // 관심 커뮤니티 id 배열 (3~5곳) · null = 전체
+  tasteExpanded: false,       // 나머지 커뮤니티 펼침 상태
+  tasteCount: 0,              // 이번 렌더에서 취향 커뮤니티 글이 차지한 카드 수
 };
 
 let reviewRec = null;               // v4.9.2 — { visits, saves, views, shown, shownAt, action }
@@ -659,7 +674,7 @@ function recentTimeLabel(at) {
   if (hr < 24) return `${hr}시간 전 봤어요`;
   const day = Math.floor(hr / 24);
   if (day < 7) return `${day}일 전 봤어요`;
-  return formatKst(new Date(t).toISOString()).replace(/ 갱신$/, '') + ' 봤어요';
+  return `${formatTimeAgo(t)} 봤어요`;
 }
 
 function persistHidden() {
@@ -856,19 +871,10 @@ function markVisitNow() {
   storageSet(LAST_SEEN_KEY, Date.now());
 }
 
-/** v4.2 — 상대시간(짧게): 방금 / N분 전 / N시간 전 / N일 전 */
+/** v4.2 — 상대시간(짧게) — v5.0: formatTimeAgo 단일 형식으로 통일 */
 function relTime(iso) {
   const t = Date.parse(iso || '');
-  if (!t) return '';
-  const diff = Math.max(0, Date.now() - t);
-  const min = Math.floor(diff / 60000);
-  if (min < 1) return '방금';
-  if (min < 60) return `${min}분 전`;
-  const hr = Math.floor(min / 60);
-  if (hr < 24) return `${hr}시간 전`;
-  const day = Math.floor(hr / 24);
-  if (day < 7) return `${day}일 전`;
-  return formatKst(iso).replace(/ 갱신$/, '');
+  return Number.isFinite(t) ? formatTimeAgo(t) : '';
 }
 
 /** v4.4 — 작성 시간 표기 단일 형식: 방금 / N분 전 / N시간 전 / N일 전 / MM-DD */
@@ -931,6 +937,12 @@ function normalizeDisplayTime(raw) {
   const ms = parseDisplayTimeMs(s);
   if (ms == null) return s;
   return formatTimeAgo(ms);
+}
+
+/** v5.0 — 작성 시각이 비어 있는 소스(인스티즈·네이트판 등)도 수집 시각으로 formatTimeAgo 표기를 채운다 (시간 누락 보완) */
+function timeFallbackLabel(item) {
+  const t = itemTime(item);
+  return t > 0 ? formatTimeAgo(t) : '';
 }
 
 /* ─────────────────────────── v4.5 공정 3단 정렬 ───────────────────────────
@@ -1015,9 +1027,16 @@ const popularCapAt = (pos) => (pos <= 10 ? 2 : pos <= 20 ? 3 : pos <= 30 ? 4 : I
 const latestCapAt = (pos) => (pos <= 20 ? 3 : pos <= 50 ? 5 : Infinity);
 /** 급상승 상한: 1~20위 커뮤당 3개 */
 const risingCapAt = (pos) => (pos <= 20 ? 3 : Infinity);
+/** v5.0 — 내 취향 3~5곳 전용 완화 상한: 고른 곳이 3~5곳뿐이라 기본 상한(2개)에서는 금방 멈춘다.
+ *  한 곳이 도배되지 않도록 연속 2개 규칙은 그대로 두고, 구간 상한만 pos/(곳수-1) 이상으로 넓혀
+ *  상한 때문에 목록이 중간에 끊기지 않게 한다. */
+function tasteCaps(k) {
+  const capAt = (minCap) => (pos) => Math.max(minCap, Math.ceil(pos / Math.max(1, k - 1)));
+  return { popular: capAt(3), rising: capAt(3), latest: capAt(3) };
+}
 
 /** 인기순 — 공정 공식 점수로 정렬 후 구간별 커뮤 상한·연속 제한 */
-function rankPopularList(items, tab) {
+function rankPopularList(items, tab, capAt = popularCapAt) {
   if (items.length <= 1) return items;
   const nowMs = Date.now();
   /* 제외: 나이 48시간↑ & 화력 0(방치).
@@ -1054,11 +1073,11 @@ function rankPopularList(items, tab) {
     const S = (0.45 * localP[i] + 0.55 * globalP[i]) * decay * cross * rise;
     return { it, i: origIdx[i], S };
   }).sort((a, b) => b.S - a.S || a.i - b.i).map((x) => x.it);
-  return fairInterleave(scored, popularCapAt);
+  return fairInterleave(scored, capAt);
 }
 
 /** 급상승 — 직전 회차 대비 반응이 빨라진 글 (ΔH 최소컷 · 어뷰징 제외 · 핫딜 제외) */
-function rankRisingList(items) {
+function rankRisingList(items, capAt = risingCapAt) {
   const feedUpdated = Date.parse(state.feed?.meta?.updatedAt || '');
   const scored = [];
   items.forEach((it, i) => {
@@ -1088,11 +1107,11 @@ function rankRisingList(items) {
     scored.push({ it, i, S });
   });
   scored.sort((a, b) => b.S - a.S || a.i - b.i);
-  return fairInterleave(scored.map((x) => x.it), risingCapAt);
+  return fairInterleave(scored.map((x) => x.it), capAt);
 }
 
 /** 최신순 — 순수 작성시각 desc. time:null 은 firstSeen 대입(같은 시각 묶음에선 뒤로), 새 글 점 ● 은 표시만 */
-function sortLatestList(items) {
+function sortLatestList(items, capAt = latestCapAt) {
   if (items.length <= 1) return items;
   const keyed = items.map((it, i) => {
     const real = parseDisplayTimeMs(it.time);
@@ -1108,7 +1127,7 @@ function sortLatestList(items) {
     if (a.guessed !== b.guessed) return a.guessed - b.guessed;
     return a.i - b.i;
   });
-  return fairInterleave(keyed.map((k) => k.it), latestCapAt);
+  return fairInterleave(keyed.map((k) => k.it), capAt);
 }
 
 function toast(msg) {
@@ -1320,7 +1339,11 @@ function enabledSiteIds() {
 }
 
 function persistPrefs() {
-  storageSet(PREFS_KEY, { hideSensitive: state.hideSensitive, sites: state.enabled ? enabledSiteIds() : null });
+  storageSet(PREFS_KEY, {
+    hideSensitive: state.hideSensitive,
+    sites: state.enabled ? enabledSiteIds() : null,
+    taste: Array.isArray(state.taste) && state.taste.length ? state.taste : null,
+  });
 }
 
 function isSensitive(it) {
@@ -1467,7 +1490,7 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
   const parts = [`<span class="meta-site">${esc(short)}</span>`];
   if (item.category === '인기') parts.push('<span>인기</span>');
   else if (item.category && item.category !== '핫딜') parts.push(`<span>${esc(item.category)}</span>`);
-  const timeLabel = normalizeDisplayTime(item.time);
+  const timeLabel = normalizeDisplayTime(item.time) || timeFallbackLabel(item);
   if (timeLabel) parts.push(`<span>${esc(timeLabel)}</span>`);
   if (item.comments != null) parts.push(`<span class="meta-num${hot ? ' is-hot' : ''}" title="댓글">댓글 ${fmt(item.comments)}</span>`);
   /* v4.5.1 — 조회 0 은 표기 생략 (댓글 0 숨김과 같은 원칙) */
@@ -1486,12 +1509,16 @@ function cardHTML(item, rank, saved, staggerIdx = -1) {
     parts.push(`<span class="meta-cross" title="${esc(tip)}">⚡ ${esc(cross.count)}곳 화제</span>`);
   }
   if (oldSource) parts.push('<span class="meta-old" title="3시간 이상 지난 소스 데이터">이전</span>');
-  /* v4.5.1 — 메타 줄바꿈 시 가운뎃점이 다음 줄 맨 앞에 오지 않도록 점을 앞 항목 span 안쪽 끝에 넣는다 */
-  const metaHTML = parts.map((p, i) => (i < parts.length - 1 ? p.replace(/<\/span>$/, '<i class="dot" aria-hidden="true">·</i></span>') : p)).join(' ');
+  /* v4.5.1 — 메타 줄바꿈 시 가운뎃점이 다음 줄 맨 앞에 오지 않도록 점을 앞 항목 span 안쪽 끝에 넣는다
+     v5.0 — 읽은 글은 첫 로드부터 메타 맨 앞에 '읽음' 배지를 보여 준다 (paintReadCard 의 클릭 직후 배지와 같은 모양) */
+  const metaParts = isRead ? ['<span class="read-tag" title="읽은 글">읽음</span>', ...parts] : parts;
+  const metaHTML = metaParts.map((p, i) => (i < metaParts.length - 1 ? p.replace(/<\/span>$/, '<i class="dot" aria-hidden="true">·</i></span>') : p)).join(' ');
   const newTag = isNew ? '<span class="new-chip" title="이전에 본 뒤 새로 올라온 글">NEW</span>' : '';
 
-  /* v4.0 — 액션은 ⋮ 1개만 (공유 · 저장 · 이 글 숨기기 · 신고하기는 액션 시트 안에 보존) */
+  /* v4.0 — 액션은 ⋮ 1개만 (공유 · 저장 · 이 글 숨기기 · 신고하기는 액션 시트 안에 보존)
+     v5.0 — 항목 옆 공유 버튼 1개 추가(1초 바이럴 공유: 순위 + 제목 + 웹 링크) + ⋮ 더보기 */
   const actions = `<div class="card-actions">
+      <button class="act-btn share-btn" type="button" data-action="share" aria-label="공유" title="공유">${ICON.share}</button>
       <button class="act-btn more-btn${state.menuId === item.id ? ' is-open' : ''}" type="button" data-action="menu" aria-label="더보기" aria-haspopup="dialog" aria-expanded="${state.menuId === item.id}" title="더보기">${ICON.more}</button>
     </div>`;
 
@@ -1546,6 +1573,57 @@ const NOTICE_HTML = `<footer class="notice">
     <p class="notice-line">제목·원문 링크만 제공 · 출처/제외 요청: <a class="notice-mail" href="mailto:seongjooc@gmail.com">seongjooc@gmail.com</a></p>
     <p class="notice-sub">저작권은 각 원작자와 커뮤니티에 있습니다.</p>
   </footer>`;
+
+/** v5.0 — 신뢰 표시 한 줄: 출처(커뮤니티 수) · 업데이트 시각 (formatTimeAgo 단일 형식) */
+function trustLineHTML() {
+  const n = siteList().length;
+  const t = Date.parse(state.feed?.meta?.updatedAt || '');
+  const when = Number.isFinite(t) ? `${formatTimeAgo(t)} 업데이트` : '업데이트 시각 없음';
+  return `<div class="trust-line" role="note" aria-label="출처 ${n}곳 · ${esc(when)}">
+    <span class="trust-ico" aria-hidden="true">${ICON.check}</span>
+    <span class="trust-src">출처 ${n}곳</span>
+    <i class="dot" aria-hidden="true">·</i>
+    <span id="trustTime">${esc(when)}</span>
+  </div>`;
+}
+
+/** v5.0 — 웹(브라우저) 하단 '앱으로 매일 받기' 버튼 1개 (Capacitor 네이티브 앱 html.ot-app 에서는 숨김) */
+function appCtaHTML() {
+  if (isNativeApp()) return '';
+  return `<a class="app-cta" href="${APP_STORE_URL}" target="_blank" rel="noopener" data-app-cta aria-label="앱으로 매일 받기 — App Store에서 오늘의탑 받기">
+    <span class="app-cta-ico" aria-hidden="true">${ICON.download}</span>
+    <span class="app-cta-text">앱으로 매일 받기</span>
+    <span class="app-cta-sub">App Store</span>
+  </a>`;
+}
+
+/** 피드 공통 꼬리: 웹 앱 받기 버튼(웹 전용) + 안내 */
+function feedFootHTML() {
+  return `${appCtaHTML()}${NOTICE_HTML}`;
+}
+
+/** v5.0 — 내 취향 3~5곳을 우선 보여 줄 조건 (홈 기본 목록: 탭 필터·주제·키워드 필터 없음) */
+function tasteActive() {
+  return state.tab !== 'saved'
+    && Array.isArray(state.taste) && state.taste.length >= TASTE_MIN
+    && state.site === 'all' && state.theme === 'all' && !state.topic && !state.kwNewOnly;
+}
+
+/** v5.0 — 내 취향 글 뒤에 붙는 '다른 커뮤니티 N곳' 접기/더 보기 안내 */
+function tasteRestHTML(info, collapsed) {
+  const names = info.restSiteIds.map((id) => siteList().find((s) => s.id === id)?.short || id);
+  const preview = names.slice(0, 4).join(' · ') + (names.length > 4 ? ` 외 ${names.length - 4}곳` : '');
+  if (collapsed) {
+    return `<div class="taste-rest" data-taste-rest>
+      <div class="taste-rest-text"><strong>다른 커뮤니티 ${info.restSiteIds.length}곳 · ${fmt(info.restCount)}건</strong><span>${esc(preview)}</span></div>
+      <button class="taste-more" type="button" data-taste-more aria-expanded="false">더 보기</button>
+    </div>`;
+  }
+  return `<div class="taste-rest-head" data-taste-rest>
+    <span class="taste-rest-label">다른 커뮤니티 ${info.restSiteIds.length}곳</span>
+    <button class="taste-collapse" type="button" data-taste-collapse aria-expanded="true">접기</button>
+  </div>`;
+}
 
 /** v3.2.1 — '지금 화제' 칩 줄: 칩을 탭하면 해당 키워드 글만 모아 보는 필터 (교차 키워드가 없으면 빈 문자열)
  *  v3.4 — 기본은 1줄(가로 스크롤 없이 overflow hidden + 우측 '전체 N개 ⌄' 버튼),
@@ -1647,26 +1725,26 @@ const FILTER_RESET_BTN = '<button class="empty-btn" type="button" data-filter-re
 
 function emptyHTML(tab) {
   if (tab === 'saved') {
-    return `<div class="empty">${ICON.emptyBookmark}<strong>저장한 글이 없어요</strong><span>마음에 드는 글을 담아보세요.</span></div>${NOTICE_HTML}`;
+    return `<div class="empty">${ICON.emptyBookmark}<strong>저장한 글이 없어요</strong><span>마음에 드는 글을 담아보세요.</span></div>${feedFootHTML()}`;
   }
   if (state.topic) {
-    return `<div class="empty">${ICON.emptyFeed}<strong>‘${esc(state.topic)}’에 맞는 글이 없어요</strong><span>필터를 초기화하면 전체 글을 볼 수 있어요.</span>${FILTER_RESET_BTN}</div>${NOTICE_HTML}`;
+    return `<div class="empty">${ICON.emptyFeed}<strong>‘${esc(state.topic)}’에 맞는 글이 없어요</strong><span>필터를 초기화하면 전체 글을 볼 수 있어요.</span>${FILTER_RESET_BTN}</div>${feedFootHTML()}`;
   }
   if (state.theme !== 'all' || state.site !== 'all') {
     const tm = state.theme !== 'all' ? TOPIC_MAP[state.theme] : null;
     const sm = state.site !== 'all' ? siteList().find((s) => s.id === state.site) : null;
     const what = [tm ? tm.label : '', sm ? (sm.name || state.site) : ''].filter(Boolean).join(' · ');
-    return `<div class="empty">${ICON.emptyFeed}<strong>${esc(what)}에 맞는 글이 없어요</strong><span>다른 주제나 커뮤니티를 골라 보세요.</span>${FILTER_RESET_BTN}</div>${NOTICE_HTML}`;
+    return `<div class="empty">${ICON.emptyFeed}<strong>${esc(what)}에 맞는 글이 없어요</strong><span>다른 주제나 커뮤니티를 골라 보세요.</span>${FILTER_RESET_BTN}</div>${feedFootHTML()}`;
   }
   const hint = state.hideSensitive
     ? '정치·민감·욕설 글 숨기기를 끄거나 잠시 뒤 새로고침해 보세요.'
     : '아래로 당기거나 새로고침 버튼을 눌러 보세요.';
-  return `<div class="empty">${ICON.emptyFeed}<strong>표시할 글이 없어요</strong><span>${hint}</span></div>${NOTICE_HTML}`;
+  return `<div class="empty">${ICON.emptyFeed}<strong>표시할 글이 없어요</strong><span>${hint}</span></div>${feedFootHTML()}`;
 }
 
 /** v4.5 — 급상승 후보 0건: 담백한 빈 상태 + 인기순 이동 버튼 */
 function risingEmptyHTML() {
-  return `<div class="empty rising-empty">${ICON.emptyFeed}<strong>아직 직전 회차와 비교할 데이터가 부족해요</strong><span>다음 수집이 끝나면 급상승 글을 보여 드릴게요.</span><button class="empty-btn" type="button" data-sort-jump="popular">인기순으로 보기</button>${state.theme !== 'all' || state.site !== 'all' ? FILTER_RESET_BTN : ''}</div>${NOTICE_HTML}`;
+  return `<div class="empty rising-empty">${ICON.emptyFeed}<strong>아직 직전 회차와 비교할 데이터가 부족해요</strong><span>다음 수집이 끝나면 급상승 글을 보여 드릴게요.</span><button class="empty-btn" type="button" data-sort-jump="popular">인기순으로 보기</button>${state.theme !== 'all' || state.site !== 'all' ? FILTER_RESET_BTN : ''}</div>${feedFootHTML()}`;
 }
 
 /** v4.0 — 홈 상단 '최근 본 글' 1줄 바는 저장함 > 최근 본 글 안으로 이동했다 (첫 화면 클린) */
@@ -1720,32 +1798,37 @@ function sourceWarnHTML() {
   return `<div class="source-warn" role="status">${esc(name)} 연결이 잠시 지연되고 있어요. 이전 글을 보여 드려요.</div>`;
 }
 
-function renderFeed(items, tab, trendBase) {
+function renderFeed(items, tab, trendBase, tasteInfo = null) {
   const base = trendBase || items;
   const savedSeg = tab === 'saved' ? savedSegHTML() : '';
   /* v3.5 — 저장함 > 최근 본 글 세그먼트: 전체 히스토리 목록 */
   if (tab === 'saved' && state.savedSeg === 'recent') {
     state.visibleIds = [];
     state.animateNext = false;
-    el.feed.innerHTML = savedSeg + recentHistoryHTML() + NOTICE_HTML;
+    el.feed.innerHTML = savedSeg + recentHistoryHTML() + feedFootHTML();
     syncTrendToggle();
     updateNextBar();
     return;
   }
   const recent = tab !== 'saved' ? recentBarHTML() : '';
   const srcWarn = sourceWarnHTML();
+  /* v5.0 — 신뢰 표시 한 줄: 출처·업데이트 시각 */
+  const trust = tab !== 'saved' ? trustLineHTML() : '';
   const mynew = tab !== 'saved' ? myNewRowHTML(base) : '';
   const trend = tab !== 'saved' ? trendRowHTML(base, state.topic) : '';
   const isRising = tab !== 'saved' && state.sortMode === 'rising';
   const risingGuide = isRising && items.length
     ? `<div class="sort-guide" role="note"><i class="sort-guide-ico" aria-hidden="true">▲</i>직전 대비 증가율·댓글 비중 점수 순</div>`
     : '';
-  state.visibleIds = items.map((it) => it.id);
+  /* v5.0 — 내 취향 우선: 접혀 있으면 지금 보이는 목록은 취향 커뮤니티 글까지 (다음 글 바가 숨은 글을 가리키지 않게) */
+  const tasteCollapsed = !!tasteInfo && !tasteInfo.expanded;
+  const visibleList = tasteCollapsed ? items.slice(0, tasteInfo.tasteCount) : items;
+  state.visibleIds = visibleList.map((it) => it.id);
   const staggerCount = state.animateNext ? STAGGER_MAX : 0;
   state.animateNext = false;
   if (!items.length) {
     const emptyBlock = isRising && base.length ? risingEmptyHTML() : emptyHTML(tab);
-    el.feed.innerHTML = recent + savedSeg + srcWarn + mynew + trend + emptyBlock;
+    el.feed.innerHTML = recent + savedSeg + srcWarn + trust + mynew + trend + emptyBlock;
     syncTrendToggle();
     updateNextBar();
     return;
@@ -1754,6 +1837,7 @@ function renderFeed(items, tab, trendBase) {
   if (recent) html.push(recent);
   if (savedSeg) html.push(savedSeg);
   if (srcWarn) html.push(srcWarn);
+  if (trust) html.push(trust);
   if (mynew) html.push(mynew);
   if (trend) html.push(trend);
   if (risingGuide) html.push(risingGuide);
@@ -1762,18 +1846,29 @@ function renderFeed(items, tab, trendBase) {
   /* v4.6.1 — 분할 렌더: 처음 FEED_CHUNK 장만 그리고 나머지는 '더 보기' 버튼으로 60장씩 이어 붙인다 */
   const limit = Math.min(items.length, Math.max(FEED_CHUNK, state.feedLimit || FEED_CHUNK));
   let shown = 0;
+  let stoppedAtTaste = false;
   for (let i = 0; i < limit; i++) {
+    /* v5.0 — 내 취향 글 뒤: 접혀 있으면 '다른 커뮤니티 N곳' 접기 블록을 넣고 멈춘다 · 펼쳐 있으면 구분 줄 뒤에 이어 그린다 (순위는 이어서 매김 — 펼쳐도 번호가 바뀌지 않는다) */
+    if (tasteInfo && i === tasteInfo.tasteCount) {
+      if (tasteCollapsed) {
+        html.push(tasteRestHTML(tasteInfo, true));
+        stoppedAtTaste = true;
+        break;
+      }
+      html.push(tasteRestHTML(tasteInfo, false));
+    }
     const item = items[i];
     if (ranked) shown += 1;
     const rank = ranked ? shown : null;
     html.push(cardHTML(item, rank, state.saved.has(item.id), i < staggerCount ? i : -1));
     if (ranked && shown === 10) html.push(adNativeHTML()); // 피드 중간 네이티브 광고 자리 (10번째 뒤 · 하단 배너 슬롯과 겹침 방지)
   }
-  if (items.length > limit) {
-    const rest = items.length - limit;
+  if (!stoppedAtTaste && items.length > limit) {
+    /* 접혀 있을 땐 내 취향 글의 남은 양만 센다 (나머지 커뮤니티는 그 뒤의 '더 보기' 블록이 맡는다) */
+    const rest = tasteCollapsed ? Math.max(0, tasteInfo.tasteCount - limit) : items.length - limit;
     html.push(`<button class="feed-more" type="button" data-feed-more aria-label="글 더 보기 (남은 ${rest}건)">더 보기 <span class="feed-more-count">${rest}건</span></button>`);
   }
-  html.push(NOTICE_HTML);
+  html.push(feedFootHTML());
   el.feed.innerHTML = html.join('');
   syncTrendToggle();
   updateNextBar();
@@ -1895,13 +1990,17 @@ function renderSavedDot({ pop = false } = {}) {
 
 function renderUpdatedAt() {
   const iso = state.feed?.meta?.updatedAt;
+  const trust = document.getElementById('trustTime');
   if (!iso) {
     el.updatedAt.textContent = state.feed ? '갱신 시각 없음' : '불러오는 중…';
     el.updatedAt.removeAttribute('title');
+    if (trust) trust.textContent = '업데이트 시각 없음';
     return;
   }
+  const t = Date.parse(iso);
   el.updatedAt.textContent = relTime(iso);
   el.updatedAt.title = formatKst(iso);
+  if (trust) trust.textContent = Number.isFinite(t) ? `${formatTimeAgo(t)} 업데이트` : '업데이트 시각 없음';
 }
 
 function updateNewPill() {
@@ -1916,11 +2015,11 @@ function updateNewPill() {
   el.newPostBtn.setAttribute('aria-hidden', show ? 'false' : 'true');
 }
 
-/** 현재 정렬(인기순·급상승·최신순)을 적용한 목록 */
-function sortFeedList(list) {
-  if (state.sortMode === 'rising') return rankRisingList(list);
-  if (state.sortMode === 'latest') return sortLatestList(list);
-  return rankPopularList(list, state.tab);
+/** 현재 정렬(인기순·급상승·최신순)을 적용한 목록 — caps 를 주으면 구간 상한을 바꾼다(내 취향 전용 tasteCaps) */
+function sortFeedList(list, caps = null) {
+  if (state.sortMode === 'rising') return rankRisingList(list, caps?.rising || risingCapAt);
+  if (state.sortMode === 'latest') return sortLatestList(list, caps?.latest || latestCapAt);
+  return rankPopularList(list, state.tab, caps?.popular || popularCapAt);
 }
 
 function render() {
@@ -1961,6 +2060,8 @@ function render() {
   let list;
   let trendBase = null;
   let hiddenCount = 0;
+  let tasteInfo = null;
+  state.tasteCount = 0;
   el.filterCount.hidden = true; // v4.4 — 저장함 카운트는 세그먼트 탭이 담당 (중복 텍스트 제거)
   if (state.tab === 'saved') {
     if (state.savedSeg === 'recent') {
@@ -1985,6 +2086,24 @@ function render() {
     list = res.list;
     /* v4.5 — 공정 3단: 인기순(공정 공식) | 급상승(ΔH) | 최신순(작성시각 desc) */
     list = sortFeedList(list);
+    /* v5.0 (1.4.1) — 내 취향 3~5곳 우선 표시: 고른 커뮤니티 글을 먼저(그 안에서 공정 정렬) 보여 주고 나머지는 접어 둔다 */
+    if (tasteActive()) {
+      const tasteSet = new Set(state.taste);
+      const mine = list.filter((it) => tasteSet.has(it.site));
+      const rest = list.filter((it) => !tasteSet.has(it.site));
+      if (mine.length && rest.length) {
+        const mineSorted = sortFeedList(mine, tasteCaps(state.taste.length));
+        const restSorted = sortFeedList(rest);
+        list = [...mineSorted, ...restSorted];
+        tasteInfo = {
+          tasteCount: mineSorted.length,
+          restCount: restSorted.length,
+          restSiteIds: [...new Set(restSorted.map((it) => it.site))],
+          expanded: !!state.tasteExpanded,
+        };
+        state.tasteCount = mineSorted.length;
+      }
+    }
     trendBase = res.trendBase;
     hiddenCount = res.hiddenCount;
     el.filterCount.textContent = state.kwNewOnly
@@ -1999,25 +2118,27 @@ function render() {
   if (el.savedTools) el.savedTools.hidden = !(state.tab === 'saved' && state.savedSeg === 'bookmark');
 
   /* v4.4 — 상단 '• N건' = 지금 실제로 보이는 카드 수 (전체 350 · 개드립 19 · 저장함 1 …) — 필터 변경 시 실시간 갱신
-     v4.8 — 필터 이름은 상단 버튼과 활성 pill 이 보여 주므로 상태줄은 건수만 */
+     v4.8 — 필터 이름은 상단 버튼과 활성 pill 이 보여 주므로 상태줄은 건수만
+     v5.0 — 내 취향 우선에서 나머지가 접혀 있으면 보이는 카드 수(취향 글)만 센다 */
   const shownCount = state.tab === 'saved'
     ? (state.savedSeg === 'recent' ? state.recent.length : list.length)
-    : list.length;
+    : (tasteInfo && !tasteInfo.expanded ? tasteInfo.tasteCount : list.length);
   el.totalCount.textContent = `${shownCount}건`;
 
-  /* v4.6.1 — 화면 조건(탭·칩·정렬·필터·피드 갱신)이 바뀌면 분할 렌더 상한을 처음 60장으로 되돌린다 */
-  const feedViewKey = [state.tab, state.theme, state.site, state.sortMode, state.topic || '', state.kwNewOnly ? 1 : 0, state.hideSensitive ? 1 : 0, state.savedSeg, data.meta?.updatedAt || ''].join('|');
-  if (feedViewKey !== state.feedKey) {
-    state.feedKey = feedViewKey;
+  /* v4.6.1 — 화면 조건(탭·칩·정렬·필터)이 바뀌면 분할 렌더 상한을 처음 60장으로 되돌린다
+     v5.0 — 피드 갱신(updatedAt)으로는 되돌리지 않는다: 돌아왔을 때 보던 스크롤·순위를 그대로 잇는다 · 내 취향이 바뀌면 되돌린다 */
+  const feedViewKey = [state.tab, state.theme, state.site, state.sortMode, state.topic || '', state.kwNewOnly ? 1 : 0, state.hideSensitive ? 1 : 0, state.savedSeg, (state.taste || []).join(',')].join('|');
+  if (state.feedKey && feedViewKey !== state.feedKey) {
     state.feedLimit = FEED_CHUNK;
   }
+  state.feedKey = feedViewKey;
 
   renderFilters();
   renderTabs();
   renderSavedBadge();
   renderSavedDot();
   renderSortSeg();
-  renderFeed(list, state.tab, trendBase);
+  renderFeed(list, state.tab, trendBase, tasteInfo);
   updateNewPill();
 }
 
@@ -2143,30 +2264,39 @@ async function copyText(text) {
   }
 }
 
-/* v4.5.2 — 공유 바이럴 1줄: 공유 텍스트 맨 끝에 사이트 링크 한 줄만 붙인다 */
-const SHARE_FOOTER = '오늘의탑에서 모아보기 · https://oneultop.vercel.app';
+/* v5.0 — 1초 바이럴 공유: 순위 + 제목 + 웹 링크 한 줄.
+   Capacitor 네이티브 앱은 native.js 가 navigator.share 를 Capacitor Share(OS 공유 시트)로 넘기고,
+   웹은 Web Share API → 미지원 브라우저는 클립보드 복사 + 짧은 토스트. */
+function shareRankOf(id) {
+  const at = (state.visibleIds || []).indexOf(id);
+  return at >= 0 ? at + 1 : null;
+}
 
-function withShareFooter(text) {
-  const base = String(text ?? '').replace(/\s+$/, '');
-  if (base.includes(SHARE_FOOTER)) return base;
-  return base ? `${base}\n\n${SHARE_FOOTER}` : SHARE_FOOTER;
+function buildShareMessage(id) {
+  const item = findItem(id);
+  if (!item) return null;
+  const rank = state.tab === 'saved' ? null : shareRankOf(id);
+  const tab = LINK_TABS.includes(state.tab) ? state.tab : 'all';
+  const url = `${SHARE_SITE}/?tab=${tab}&sort=${state.sortMode}`;
+  const title = String(item.title || '').trim();
+  const head = rank ? `오늘의탑 실시간 ${rank}위: ${title}` : `오늘의탑: ${title}`;
+  return { title: head, text: `${head} ${url}`, url };
 }
 
 async function shareItem(id) {
-  const item = findItem(id);
-  if (!item) return;
-  const url = item.url ? cleanUrl(item.url) : location.href;
+  const msg = buildShareMessage(id);
+  if (!msg) return;
   haptic(10);
   if (typeof navigator.share === 'function') {
     try {
-      await navigator.share({ title: item.title, text: withShareFooter(`[오늘의탑] ${item.title}`), url });
+      await navigator.share({ title: msg.title, text: msg.text });
       return;
     } catch (err) {
       if (err && err.name === 'AbortError') return;
     }
   }
-  const ok = await copyText(withShareFooter(url));
-  toast(ok ? '링크 복사했어요' : '링크를 복사하지 못했어요');
+  const ok = await copyText(msg.text);
+  toast(ok ? '공유 문구를 복사했어요' : '공유 문구를 복사하지 못했어요');
 }
 
 function acknowledgeNew(silent = false) {
@@ -2185,17 +2315,20 @@ function acknowledgeNew(silent = false) {
 
 /* ─────────────────────────── v3.2 사용성 4종 ─────────────────────────── */
 
-/* 3) 이어보기 — 탭/주제·커뮤니티 필터/동시 화제 필터별 스크롤 위치 (v4.7 state.theme 포함) */
+/* 3) 이어보기 — 탭/주제·커뮤니티 필터/동시 화제 필터별 스크롤 위치 (v4.7 state.theme 포함 · v5.0 내 취향 포함) */
 function viewKey() {
-  return `${state.tab}|${state.theme}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}|${state.sortMode}`;
+  return `${state.tab}|${state.theme}|${state.site}|${state.topic || ''}|${state.kwNewOnly ? 'kwnew' : ''}|${state.sortMode}|${(state.taste || []).join(',')}`;
 }
 
-/* v4.5.3 — 앱 재오픈 복원용: 마지막 탭 · 정렬 · 스크롤 위치를 localStorage 에 저장 */
+/* v4.5.3 — 앱 재오픈 복원용: 마지막 탭 · 정렬 · 스크롤 위치를 localStorage 에 저장
+   v5.0 — 더 보기로 늘린 카드 상한(feedLimit) · 나머지 커뮤니티 펼침 상태도 함께 저장해 돌아왔을 때 보던 순위·스크롤을 그대로 잇는다 */
 function persistLastView(scrollY = window.scrollY || 0) {
   storageSet(LAST_VIEW_KEY, {
     tab: LAST_TABS.includes(state.tab) ? state.tab : 'all',
     sort: state.sortMode,
     scrollY: Math.max(0, Math.round(Number(scrollY) || 0)),
+    limit: state.feedLimit || FEED_CHUNK,
+    tasteExpanded: !!state.tasteExpanded,
   });
 }
 
@@ -2952,6 +3085,23 @@ function toggleKwNew(force) {
   else toast('전체 목록으로 돌아왔어요');
 }
 
+/* v5.0 — 내 취향 커뮤니티 우선 보기: 나머지 커뮤니티 접기/더 보기 */
+function setTasteExpanded(expanded) {
+  if (!state.taste || state.taste.length < TASTE_MIN) return;
+  const next = !!expanded;
+  if (state.tasteExpanded === next) return;
+  state.tasteExpanded = next;
+  /* 펼칠 때는 취향 글 뒤로 FEED_CHUNK 장이 보이도록 60의 배수로 끊어 올린다 (저장한 뒤 재실행해도 같은 카드 수로 복원) */
+  if (next) {
+    const need = (state.tasteCount || 0) + FEED_CHUNK;
+    state.feedLimit = Math.max(state.feedLimit || FEED_CHUNK, Math.ceil(need / FEED_CHUNK) * FEED_CHUNK);
+  }
+  haptic(8);
+  renderPreservingScroll();
+  persistLastView();
+  toast(next ? '다른 커뮤니티 글도 이어서 보여 드려요' : '내 취향 커뮤니티만 모아 볼게요');
+}
+
 /* v3.4 — ⚡ 지금 동시 화제 펼치기/접기 (재렌더 없이 제자리 토글 + 높이 FLIP 애니메이션) */
 function toggleTrendExpanded() {
   const block = el.feed?.querySelector('.trend-block');
@@ -3345,6 +3495,27 @@ function renderOnbSites() {
       <span class="onb-check" aria-hidden="true">${ICON.check}</span>
     </button>`;
   }).join('');
+  renderOnbCount();
+}
+
+/** v5.0 — 관심 커뮤니티(내 취향) 선택 수 안내 · 첫 실행은 3곳 이상 골라야 시작 버튼이 열린다 */
+function renderOnbCount() {
+  const n = state.onbSelected.size;
+  const first = state.onboardingMode === 'first';
+  const ok = n >= TASTE_MIN && n <= TASTE_MAX;
+  if (el.onbCount) {
+    el.onbCount.textContent = `${n}/${TASTE_MAX}곳 선택`;
+    el.onbCount.classList.toggle('is-ok', ok);
+  }
+  if (first) {
+    if (el.onbStart) el.onbStart.disabled = n < TASTE_MIN;
+    if (el.onbHint) {
+      el.onbHint.hidden = n >= TASTE_MIN;
+      if (n < TASTE_MIN) el.onbHint.textContent = `${TASTE_MIN}곳 이상 골라 주세요 (최대 ${TASTE_MAX}곳)`;
+    }
+  } else if (el.onbHint && el.onbHint.hidden === false && (n === 0 || ok)) {
+    el.onbHint.hidden = true;   // 설정 모드: 0곳(전체 보기) 또는 3~5곳이면 안내를 녹는다
+  }
 }
 
 function openOnboarding(mode = 'settings') {
@@ -3353,19 +3524,22 @@ function openOnboarding(mode = 'settings') {
   state.onboardingMode = mode;
   state.onboardingOpen = true;
 
-  const all = siteList().map((s) => s.id);
-  state.onbSelected = new Set(fresh ? all : enabledSiteIds());
+  /* v5.0 — 이 시트의 28곳 선택은 '내 취향(3~5곳)' — 첫 실행은 빈 선택으로 시작, 설정은 저장된 취향을 불러온다 */
+  state.onbSelected = new Set(fresh ? [] : (Array.isArray(state.taste) ? state.taste : []));
   el.onbHideSensitive.checked = fresh ? true : state.hideSensitive;
   if (el.hideSensitive) el.hideSensitive.checked = state.hideSensitive;
 
-  el.onbTitle.textContent = isFirst ? '보고 싶은 커뮤니티를 골라 주세요' : '설정';
+  el.onbTitle.textContent = isFirst ? '관심 있는 커뮤니티를 골라 주세요' : '설정';
   el.onbDesc.innerHTML = isFirst
-    ? `${siteList().length}곳의 오늘 인기글을 한 화면에 모아 보여 드려요.<br>관심 있는 곳만 골라도 돼요.`
+    ? `3~5곳만 골라 두면 홈 맨 위에 먼저 모아 보여 드려요.<br>나머지 ${siteList().length}곳은 접어 두고 필요할 때 펼쳐 볼 수 있어요.`
     : '화면과 필터를 설정할 수 있어요.';
-  el.onbStart.textContent = isFirst ? '오늘의탑 시작하기' : '저장하고 닫기';
+  el.onbStart.textContent = isFirst ? '선택 완료' : '저장하고 닫기';
+  if (el.onbStart) el.onbStart.disabled = isFirst;
   el.onbSkip.hidden = !isFirst;
-  el.onbSkip.textContent = mode === 'test' ? '닫기' : '기본 설정으로 시작';
+  el.onbSkip.textContent = mode === 'test' ? '닫기' : `건너뛰기 · 전체 ${siteList().length}곳 보기`;
   el.onbHint.hidden = true;
+  if (el.onbSitesH) el.onbSitesH.hidden = isFirst;   // 설정에서는 커뮤니티 선택 위에 제목 줄을 보여 준다
+  if (el.onbSheet) el.onbSheet.classList.toggle('is-first', isFirst);   // 첫 실행: 카운터·버튼을 시트 아래에 고정하고 목록만 스크롤
   /* v4.0 — 설정 시트에서는 숨기기 스위치가 맨 위(setExtras)에 있으므로 아래쪽 중복 행은 숨긴다 */
   const onbHideRow = el.onbHideSensitive?.closest('.onb-row');
   if (onbHideRow) onbHideRow.hidden = !isFirst;
@@ -3373,11 +3547,13 @@ function openOnboarding(mode = 'settings') {
   /* v4.9.2 — 앱스토어 리뷰 버튼은 설정 모드에서만 보여 준다 */
   if (el.reviewSec) el.reviewSec.hidden = isFirst;
 
-  /* v3.2 — 글씨 크기·키워드·읽음 초기화는 설정 시트에서만, 커뮤니티 선택 위에 보여 준다 */
+  /* v3.2 — 글씨 크기·키워드·읽음 초기화는 설정 시트에서만, 커뮤니티 선택 위에 보여 준다
+     v5.0 — 커뮤니티 선택 위 제목줄(onbSitesH)도 세트와 함께 움직인다 */
   if (el.setExtras) {
     el.setExtras.hidden = isFirst;
-    if (!isFirst && el.onbSites && el.setExtras.parentNode === el.onbSheet && el.setExtras.nextElementSibling !== el.onbSites) {
-      el.onbSheet.insertBefore(el.setExtras, el.onbSites);
+    const anchor = el.onbSitesH && el.onbSitesH.parentNode === el.onbSheet ? el.onbSitesH : el.onbSites;
+    if (!isFirst && anchor && el.setExtras.parentNode === el.onbSheet && el.setExtras.nextElementSibling !== anchor) {
+      el.onbSheet.insertBefore(el.setExtras, anchor);
     }
     if (!isFirst) {
       el.kwHighlightInput.value = '';
@@ -3413,26 +3589,33 @@ function closeOnboarding(vy = 0) {
 
 function applyOnboarding({ skip = false } = {}) {
   const allIds = siteList().map((s) => s.id);
-  let ids;
+  let ids = [];
   if (skip) {
     if (state.onboardingMode === 'test') {
       closeOnboarding();
       return;
     }
-    ids = allIds;
+    ids = [];   // 건너뛰기 = 내 취향 없이 전체 28곳을 한 목록으로
     state.hideSensitive = true;
     el.onbHideSensitive.checked = true;
   } else {
     ids = allIds.filter((id) => state.onbSelected.has(id));
-    if (!ids.length) {
+    const fresh = state.onboardingMode === 'first';
+    if (fresh ? (ids.length < TASTE_MIN || ids.length > TASTE_MAX) : (ids.length > 0 && (ids.length < TASTE_MIN || ids.length > TASTE_MAX))) {
       el.onbHint.hidden = false;
+      el.onbHint.textContent = fresh
+        ? `${TASTE_MIN}곳 이상 ${TASTE_MAX}곳 이하로 골라 주세요`
+        : `${TASTE_MIN}곳 이상 골라 주세요 · 모두 해제하고 저장하면 전체 보기`;
+      haptic(6);
       return;
     }
     /* v4.0 — 설정 시트의 스위치(#hideSensitive)가 기준 · 첫 실행 모드는 기존 행 기준 */
     state.hideSensitive = state.onboardingMode === 'settings' ? (el.hideSensitive?.checked ?? state.hideSensitive) : el.onbHideSensitive.checked;
   }
 
-  state.enabled = ids.length === allIds.length ? null : ids;
+  /* v5.0 — 고른 3~5곳은 '내 취향'으로 저장(홈 우선 표시 + 나머지 접기) · 건너뛰기/전체 해제는 null(전체 목록) */
+  state.taste = ids.length ? ids : null;
+  state.tasteExpanded = false;
   el.hideSensitive.checked = state.hideSensitive;
   el.onbHideSensitive.checked = state.hideSensitive;
   if (state.site !== 'all' && !enabledSiteIds().includes(state.site)) state.site = 'all';
@@ -3445,7 +3628,9 @@ function applyOnboarding({ skip = false } = {}) {
   state.animateNext = true;
   render();
   haptic(10, 'success');
-  toast(wasSettings ? '설정을 저장했어요' : '오늘의탑을 시작해요');
+  toast(wasSettings
+    ? (state.taste ? '내 취향을 저장했어요' : '전체 커뮤니티를 한 목록으로 보여 드려요')
+    : (state.taste ? '내 취향으로 홈을 정리했어요' : `전체 ${allIds.length}곳으로 시작해요`));
 }
 
 /* v4.6.4 — Android 뒤로가기 스택: 열린 시트(커뮤니티·카드 액션·설정/온보딩) → 전체 TOP 홈 탭. 처리했으면 true */
@@ -3942,8 +4127,14 @@ function bindEvents() {
       state.feedLimit = (state.feedLimit || FEED_CHUNK) + FEED_CHUNK;
       haptic(6);
       renderPreservingScroll();
+      persistLastView();
       return;
     }
+    /* v5.0 — 내 취향 우선: 나머지 커뮤니티 더 보기 / 접기 */
+    const tasteMore = e.target.closest('[data-taste-more]');
+    if (tasteMore) { e.preventDefault(); setTasteExpanded(true); return; }
+    const tasteCollapse = e.target.closest('[data-taste-collapse]');
+    if (tasteCollapse) { e.preventDefault(); setTasteExpanded(false); return; }
     /* v4.5 — 급상승 빈 상태의 '인기순으로 보기' 버튼 */
     const sortJump = e.target.closest('[data-sort-jump]');
     if (sortJump) { e.preventDefault(); applySortMode(sortJump.dataset.sortJump); return; }
@@ -4184,16 +4375,20 @@ function bindEvents() {
     }
   }, { passive: true });
 
-  // 온보딩 / 설정 시트
+  // 온보딩 / 설정 시트 (v5.0 — 관심 커뮤니티 3~5곳 선택 · 최대 5곳)
   el.onbSites.addEventListener('click', (e) => {
     const btn = e.target.closest('[data-onb-site]');
     if (!btn) return;
     const id = btn.dataset.onbSite;
     if (state.onbSelected.has(id)) state.onbSelected.delete(id);
-    else state.onbSelected.add(id);
+    else if (state.onbSelected.size >= TASTE_MAX) {
+      haptic(6);
+      toast(`관심 커뮤니티는 최대 ${TASTE_MAX}곳까지 고를 수 있어요`);
+      return;
+    } else state.onbSelected.add(id);
     btn.setAttribute('aria-pressed', state.onbSelected.has(id) ? 'true' : 'false');
-    if (state.onbSelected.size) el.onbHint.hidden = true;
     haptic(5);
+    renderOnbCount();
   });
   el.onbStart.addEventListener('click', () => applyOnboarding());
   el.onbSkip.addEventListener('click', () => applyOnboarding({ skip: true }));
@@ -4276,7 +4471,7 @@ async function init() {
     'header', 'feed', 'tabbar', 'updatedAt', 'totalCount', 'staleBadge', 'filterCount',
     'refreshBtn', 'openSavedBtn', 'settingsBtn', 'savedBadge', 'hideSensitive', 'clearSavedBtn', 'toast',
     'newPostBtn', 'newPostText', 'ptr', 'ptrText',
-    'onboarding', 'onbSheet', 'onbTitle', 'onbDesc', 'onbSites', 'onbHideSensitive', 'onbHint', 'onbStart', 'onbSkip', 'onbClose',
+    'onboarding', 'onbSheet', 'onbTitle', 'onbDesc', 'onbSites', 'onbHideSensitive', 'onbHint', 'onbStart', 'onbSkip', 'onbClose', 'onbCount', 'onbSitesH',
     'setExtras', 'fontSeg', 'kwHighlightInput', 'kwHighlightAdd', 'kwHighlightChips',
     'kwMuteInput', 'kwMuteAdd', 'kwMuteChips', 'readResetBtn', 'readCount',
     'nextBar', 'nextBarPrev', 'nextBarNext', 'nextBarTitle', 'nextBarClose', 'nextBarDir',
@@ -4343,6 +4538,12 @@ async function init() {
     const wasLegacyAll = LEGACY_ALL_SITES.every((id) => picked.includes(id));
     state.enabled = wasLegacyAll ? null : (picked.length ? picked : null);
   }
+  /* v5.0 — 내 취향 커뮤니티 3~5곳 복원 (앱 재실행에도 유지) */
+  if (Array.isArray(prefs?.taste)) {
+    const known = new Set(siteList().map((s) => s.id));
+    const picked = prefs.taste.filter((id) => known.has(id));
+    state.taste = picked.length >= TASTE_MIN && picked.length <= TASTE_MAX ? picked : null;
+  }
   el.hideSensitive.checked = state.hideSensitive;
 
   // 마지막 확인 시점(본 적 있는 글 id) 복원
@@ -4370,6 +4571,10 @@ async function init() {
     if (LAST_TABS.includes(lastView.tab)) state.tab = lastView.tab;
     const lastY = Number(lastView.scrollY);
     if (state.tab !== 'saved' && Number.isFinite(lastY) && lastY > 0) state.restoreY = Math.round(lastY);
+    /* v5.0 — 더 보기로 늘린 카드 상한과 나머지 커뮤니티 펼침 상태도 함께 복원 (보던 순위·스크롤 유지) */
+    const lastLimit = Number(lastView.limit);
+    if (Number.isFinite(lastLimit) && lastLimit >= FEED_CHUNK) state.feedLimit = Math.min(FEED_CHUNK * 20, Math.round(lastLimit / FEED_CHUNK) * FEED_CHUNK);
+    state.tasteExpanded = !!lastView.tasteExpanded;
   }
   if (state.tab === 'saved') {
     state.savedSeg = 'bookmark';
@@ -4449,9 +4654,11 @@ async function init() {
   }, 80));
 
   /* v3.5 — 첫 실행 온보딩 팝업 제거: 앱을 열자마자 바로 인기글을 보여 준다.
-     (커뮤니티 취향·화면 모드 등은 우상단 설정 버튼에서만 바꿔요. ?onboarding=1 은 설정 시트 테스트용) */
+     v5.0 — 다만 첫 실행에는 '관심 커뮤니티 3~5곳' 선택 시트를 한 번 띄운다 (설명 슬라이드·로그인 없음 · 건너뛰기 가능 · 설정에서 다시 변경).
+     ?onboarding=1 은 설정 시트 열기 */
   const query = new URLSearchParams(location.search).get('onboarding');
   if (query === '1') openOnboarding('settings');
+  else if (!state.onboarded) openOnboarding('first');
 }
 
 /* v3.5 — 「14점 수렴 → 오탑」 브랜드 스플래시 인트로 (v4.2.2 약 1.4초 · 무음 · 세션당 1회 · prefers-reduced-motion 시 점 없이 150ms 페이드)
