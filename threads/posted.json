@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:10:28.120Z",
+  "updatedAt": "2027-01-01T11:10:51.798Z",
   "posted": {
     "2026-12-29:morning": {
       "state": "posted",
@@ -81,10 +81,17 @@
       "topicTagDropped": false
     },
     "2027-01-01:evening": {
-      "state": "posting",
+      "state": "posted",
       "startedAt": "2027-01-01T11:10:27.366Z",
       "slot": "evening",
-      "kind": "shopping"
+      "kind": "shopping",
+      "postedAt": "2027-01-01T11:10:51.798Z",
+      "postId": "18206155021387431",
+      "replyId": "18120744476112699",
+      "mediaType": "IMAGE",
+      "imagePath": "ig/threads_evening.jpg",
+      "topicTag": "뷰티",
+      "topicTagDropped": false
     }
   }
 }
