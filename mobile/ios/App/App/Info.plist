@@ -74,6 +74,8 @@
 	</dict>
 	<key>NSUserTrackingUsageDescription</key>
 	<string>관심사에 맞는 광고를 보여 드리기 위해 기기의 광고 식별자를 사용합니다. 허용하지 않아도 앱의 모든 기능을 이용할 수 있습니다.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>오늘의탑은 위치 권한을 직접 요청하지 않으며, 이 항목은 연동된 푸시 알림 라이브러리(OneSignal)가 위치 기능을 참조하기 위해 포함되어 있습니다.</string>
 	<key>GADApplicationIdentifier</key>
 	<string>ca-app-pub-6790577552144462~7021743184</string>
 	<key>SKAdNetworkItems</key>
